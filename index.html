@@ -3,11 +3,41 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Digital Discrete FET Calculator</title>
-<meta name="description" content="The 1972 HP-35 calculator rebuilt gate by gate, running on one zoomable circuit board where every transistor lights up.">
-<!-- the short address of the web page: opens the calculator -->
-<meta http-equiv="refresh" content="0; url=Discrete-HP35.html">
-<style>body { background: #071a10; color: #e9f5ec; font: 16px system-ui, sans-serif; padding: 2rem; } a { color: #7cc0ff; }</style>
+<title>Digital Discrete Processors</title>
+<meta name="description" content="How a processor works, from a handful of transistors up to a computer that plays a game. Each machine is one circuit board you can zoom into while it runs.">
+<style>
+:root { color-scheme: dark; --bg: #071a10; --board: #0d3b25; --edge: #2c5a42; --silk: #f1efe2; --soft: #b7c7bd; --blue: #7cc0ff; --go: #2e8bff; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--silk); font: 17px/1.55 system-ui, sans-serif; }
+main { max-width: 980px; margin: 0 auto; padding: 40px 20px 56px; }
+h1 { margin: 0 0 12px; font-size: clamp(28px, 6vw, 44px); line-height: 1.1; text-wrap: balance; }
+.lead { margin: 0 0 32px; max-width: 62ch; color: var(--soft); }
+ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 18px; }
+li { display: grid; grid-template-columns: 300px minmax(0, 1fr); background: var(--board); border: 2px solid var(--edge); border-radius: 8px; overflow: hidden; }
+li img { width: 100%; height: 100%; min-height: 180px; object-fit: cover; display: block; border-right: 2px solid var(--edge); }
+.soon-pic { min-height: 180px; display: grid; place-items: center; border-right: 2px solid var(--edge); background: repeating-linear-gradient(90deg, transparent 0 22px, rgba(63,143,99,.22) 22px 24px), #0a2a1a; color: var(--soft); font-weight: 600; }
+.txt { padding: 20px 22px; }
+.step { margin: 0; color: var(--soft); font-size: 14px; }
+h2 { margin: 2px 0 8px; font-size: 24px; line-height: 1.2; }
+.txt p { margin: 0 0 14px; }
+.go { display: inline-block; padding: 9px 18px; border-radius: 6px; background: var(--go); color: #fff; font-weight: 650; text-decoration: none; }
+.go:hover { background: #4d9dff; } a:focus-visible { outline: 3px solid #ffe14d; outline-offset: 3px; }
+.wait { color: var(--soft); font-weight: 600; }
+.how { margin: 36px 0 0; max-width: 66ch; color: var(--soft); } .how b { color: var(--silk); } .how a { color: var(--blue); }
+@media (max-width: 720px) { li { grid-template-columns: minmax(0, 1fr); } li img, .soon-pic { border-right: 0; border-bottom: 2px solid var(--edge); max-height: 220px; } .soon-pic { display: none; } }
+</style>
 </head>
-<body><p>Opening the calculator. If nothing happens, <a href="Discrete-HP35.html">click here</a>.</p></body>
+<body>
+<main>
+<h1>Digital Discrete Processors</h1>
+<p class="lead">How a processor works, starting from a handful of transistors and ending with a computer that plays a game. Each machine is one circuit board. Zoom in while it runs, from the whole board down to a single transistor, and watch the ones and zeros move.</p>
+<ol>
+<li><div class="soon-pic" aria-hidden="true">not built yet</div><div class="txt"><p class="step">Machine 1</p><h2>4-bit adder</h2><p>Eight switches, four full adders and a row of lights. Set two numbers and watch the carry ripple along. Every processor has one of these at its heart.</p><span class="wait">Coming next</span></div></li>
+<li><div class="soon-pic" aria-hidden="true">not built yet</div><div class="txt"><p class="step">Machine 2</p><h2>Tiny 8-bit computer</h2><p>A complete computer with 16 bytes of memory. Pick a program or write your own, then watch it run one step at a time.</p><span class="wait">Planned</span></div></li>
+<li><img src="pictures/discrete_hp35_whole_board.png" alt="The HP-35 calculator circuit board"><div class="txt"><p class="step">Machine 3</p><h2>HP-35 calculator</h2><p>The first scientific pocket calculator, from 1972, rebuilt from its patent and running its own program.</p><a class="go" href="Discrete-HP35.html">Run it</a></div></li>
+<li><div class="soon-pic" aria-hidden="true">not built yet</div><div class="txt"><p class="step">Machine 4</p><h2>Snake machine</h2><p>A bigger processor in the style of the one in an Arduino, with a grid of lights for a screen. Play Snake while you watch it think.</p><span class="wait">Planned</span></div></li>
+</ol>
+<p class="how"><b>What the lights mean.</b> A transistor shines bright blue when it is part of a gate that is putting out a 1. There are no chips on these boards, only single transistors, diodes, resistors, switches and lights. They are simulations and drawings; none has been built. The <a href="https://github.com/realwork/Digital-Discrete-Processors">project page</a> has the source, the downloads and the credits.</p>
+</main>
+</body>
 </html>

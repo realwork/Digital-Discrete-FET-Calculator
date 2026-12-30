@@ -1,25 +1,39 @@
-# Digital Discrete FET Calculator
+# Digital Discrete Processors
 
-**[Run it in your browser](https://realwork.github.io/Digital-Discrete-FET-Calculator/)**: nothing to download or install.
+How a processor works, starting from a handful of transistors and ending with a computer that plays a game. Each machine
+is one circuit board you can zoom into while it runs, from the whole board down to a single transistor, and watch the
+ones and zeros move.
+
+**[Run them in your browser](https://realwork.github.io/Digital-Discrete-Processors/)**: nothing to download or install.
+
+<!-- series -->
+| | Machine | What it is | |
+|---|---|---|---|
+| 1 | **4-bit adder** | Eight switches, four full adders and a row of lights. Set two numbers and watch the carry ripple along. Every processor has one of these at its heart. | planned |
+| 2 | **Tiny 8-bit computer** | A complete computer with 16 bytes of memory. Pick a program or write your own, then watch it run one step at a time. | planned |
+| 3 | **HP-35 calculator** | The first scientific pocket calculator, from 1972, rebuilt from its patent and running its own program. | [Run it](https://realwork.github.io/Digital-Discrete-Processors/Discrete-HP35.html) |
+| 4 | **Snake machine** | A bigger processor in the style of the one in an Arduino, with a grid of lights for a screen. Play Snake while you watch it think. | planned |
+<!-- /series -->
+
+There are no chips on these boards: only single transistors, diodes, resistors, switches and LEDs, with every pin wired.
+They are simulations and drawings; none has been built. They are made for teaching, and free to use.
+
+## HP-35 calculator
 
 The 1972 HP-35, the first scientific pocket calculator, rebuilt gate by gate from its patent
-([US 4,001,569](https://patents.google.com/patent/US4001569A/en)) and running HP's own program. The whole machine is drawn
-as one circuit board you can zoom into while it calculates, down to every transistor. Press the keys and watch the ones
-and zeros move through the registers and the adder. The board you see here is called Discrete HP35.
+([US 4,001,569](https://patents.google.com/patent/US4001569A/en)) and running HP's own program. Press the keys and watch
+the ones and zeros move through the registers and the adder.
 
 ![The keys and digits, with the adder and register A lighting up beside them](pictures/discrete_hp35_keys_and_display.png)
 
 - 2,554 gates, 760 register cells and 4,429 diodes, about 40,600 transistors in all
-- No chips anywhere: only single transistors, diodes, resistors and LEDs, every pin wired
 - Works as an HP-35: type `355` `ENTER` `113` `÷` and it answers 3.14159292
 
-It is a simulation and a drawing. No such board has been built.
-
-## Run it
+### Run it
 
 | Your computer | File | How |
 |---|---|---|
-| Any, or a phone | [The web page](https://realwork.github.io/Digital-Discrete-FET-Calculator/) | Click the link. |
+| Any, or a phone | [The web page](https://realwork.github.io/Digital-Discrete-Processors/Discrete-HP35.html) | Click the link. |
 | Windows, Mac or Linux | [`Discrete-HP35.html`](Discrete-HP35.html) | Open the link, click **Download raw file**, then double-click the file. It opens in your web browser, with nothing to install and no internet needed. |
 | Linux | [`Discrete-HP35-x86_64.AppImage`](Discrete-HP35-x86_64.AppImage) | Download it, make it executable (`chmod +x`), then double-click. It needs `python3-gi` and `gir1.2-webkit2-4.1`. |
 
@@ -31,14 +45,14 @@ button shows the keys and digits, with the adder beside them on a wide screen. *
 
 ![The whole board: user interface, arithmetic chip, timing chip and the three ROMs](pictures/discrete_hp35_whole_board.png)
 
-## The first version
+### The first version
 
 HP-35 Patent Rebuild is the same machine on an earlier board layout, with the copper traces lighting up:
 [`HP35-Patent-Rebuild-x86_64.AppImage`](HP35-Patent-Rebuild-x86_64.AppImage) for Linux, and
 [`HP35-Patent-Rebuild-Windows.zip`](HP35-Patent-Rebuild-Windows.zip) for Windows (unzip it, then double-click
 `HP-35 Patent Rebuild.cmd`).
 
-## How it is made
+### How it is made
 
 | Path | What |
 |---|---|

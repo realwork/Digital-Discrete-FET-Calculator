@@ -3,6 +3,8 @@
 const PARTK = { SWITCH: 3, LAMP: 3, LED7: 3, KEY: 3, STEPBTN: 3, RUNSW: 3 };   // drawn this many times bigger than the transistors, as they are in life
 const LAMPS = { red: ['#ff3b2f', '#ffb3a8', '#3a1210', '255,59,47'], amber: ['#ffab1f', '#ffe9b8', '#38260a', '255,171,31'], green: ['#3dff7c', '#d2ffe0', '#0d3319', '61,255,124'] };
 KIND_TEXT.SWITCH = ['Slide switch', 'Slid to 1 it joins its line to 5 V; slid to 0 it joins it to 0 V. Tap it to flip it.'];
+KIND_TEXT.PIXEL = ['Light of the screen', 'One LED with its resistor. It shows what the memory cell above it holds.'];
+KIND_TEXT.TIMER = ['Slow oscillator', 'The same circuit as the clock with bigger capacitors: it ticks a few times a second.'];
 KIND_TEXT.LAMP = ['Light', 'An LED with a 1 kΩ resistor. It shines while its line is a 1.'];
 /* slide switch: the middle leg is the line, which leaves at either side (or, with `one`, at the right only); the outer
    legs go to 0 V and 5 V */
@@ -27,16 +29,30 @@ function lampLay() {
   Object.assign(T, { w: 38, h: 40, pinY: { i: y } });
   return (LAYS.LAMP = finishLay(T));
 }
+/* a light of a screen: one big square LED on the output of its own memory cell, its resistor under it */
+function pixelLay() {
+  if (LAYS.PIXEL) return LAYS.PIXEL;
+  const T = newLay(); traceTop(T, 'i', [0, 10], [14, 10]); traceTop(T, 'INT', [18, 130], [18, 138], [34, 138]);
+  T.chips.push(['R', 37, 138, false, null, '102']); traceTop(T, 'GND', [40, 138], [48, 138]); pvia(T, 50, 138, 'GND');
+  Object.assign(T, { w: 128, h: 146, pinY: { i: 10 } }); return (LAYS.PIXEL = finishLay(T));
+}
 { const base = partGeo;
   partGeo = (p) => {
+    if (p.kind === 'TIMER') return base({ ...p, kind: 'OSC' });
     const pin = (x, y, net, dir) => ({ x, y, net, dir }), of = (T, pins, keys) => ({ w: T.w, h: T.h, T, pins, keys, ni: pins.map((q) => nidx(q.net)) });
     const g = p.kind === 'RUNSW' ? of(switchLay(1), [pin(60, 48, R(p.out), 'out')], ['o']) : p.kind === 'SWITCH' ? of(switchLay(p.one), p.one ? [pin(60, 48, R(p.out), 'out')] : [pin(60, 48, R(p.out), 'out'), pin(0, 48, R(p.out), 'out')], p.one ? ['o'] : ['o', 'o'])
-      : p.kind === 'LAMP' ? of(lampLay(), [pin(0, 24, R(p.ins[0]), 'in')], ['i']) : base(p);
+      : p.kind === 'LAMP' ? of(lampLay(), [pin(0, 24, R(p.ins[0]), 'in')], ['i']) 
+      : p.kind === 'PIXEL' ? of(pixelLay(), [pin(0, 10, R(p.ins[0]), 'in')], ['i']) : base(p);
     const k = p.k || PARTK[p.kind]; if (!k) return g;
     return { ...g, k, w: g.w * k, h: g.h * k, pins: g.pins.map((q) => ({ ...q, x: q.x * k, y: q.y * k })) };
   }; }
 { const base = partBody;
   partBody = (p, T, st, s, fine) => {
+    if (p.kind === 'TIMER') { base({ ...p, kind: 'OSC' }, T, st, s, fine); return; }
+    if (p.kind === 'PIXEL') {
+      const on = st[T.k.i] === 1; ctx.fillStyle = on ? '#2bdc62' : '#0c2416'; rr(6, 4, 120, 124, 14); ctx.fillStyle = on ? '#8dffb0' : '#11331f'; rr(18, 16, 96, 100, 26); if (on) { ctx.fillStyle = '#e2ffe9'; rr(38, 36, 56, 60, 22); }
+      return;
+    }
     if (p.kind !== 'SWITCH' && p.kind !== 'LAMP' && p.kind !== 'RUNSW') { base(p, T, st, s, fine); return; }
     const on = st[p.kind === 'LAMP' ? T.k.i : T.k.o] === 1, print = (t, x, y, fz, min = 5) => { if (fz * s < min) return; ctx.font = `700 ${fz}px "IBM Plex Sans Condensed", "Arial Narrow", sans-serif`; ctx.textAlign = 'center'; ctx.fillText(t, x, y); ctx.textAlign = 'start'; };
     ctx.fillStyle = COL.silk;
@@ -85,7 +101,7 @@ function finish(I, W, w, h, items, ports, tier, pad, fz, more) {
     const all = L.ports, fz = L.fz; L.ports = side; if (L.titleAt) L.fz = 0; base(I, hl); L.ports = all; L.fz = fz;
     if (L.titleAt && L.titleAt[2] * s >= 5.5) { ctx.fillStyle = hl ? COL.hl : COL.silk; ctx.font = `700 ${L.titleAt[2]}px "IBM Plex Sans Condensed", "Arial Narrow", sans-serif`; ctx.fillText(L.name, I.ax + L.titleAt[0], I.ay + L.titleAt[1]); }
     if (4 * s >= 6) { ctx.font = '500 4px "IBM Plex Mono", monospace'; ctx.fillStyle = 'rgba(241,239,226,.85)'; for (const q of L.ports) if (!side.includes(q)) ctx.fillText(q.label, I.ax + q.x + 1.6, I.ay + q.y + (q.y ? -2.5 : 5.5)); }
-    for (const [t, x, y, fz, al, face] of L.notes || []) { if (fz * s < 5.5) continue; ctx.fillStyle = COL.silk; ctx.font = `${face || 700} ${fz}px "IBM Plex Sans Condensed", "Arial Narrow", sans-serif`; ctx.textAlign = al || 'left'; ctx.fillText(t, I.ax + x, I.ay + y); ctx.textAlign = 'start'; }
+    for (const [t, x, y, fz, al, face] of L.notes || []) { if (fz * s < (fz === L.titles ? 7 : 5.5)) continue; ctx.fillStyle = COL.silk; ctx.font = `${face || 700} ${fz}px "IBM Plex Sans Condensed", "Arial Narrow", sans-serif`; ctx.textAlign = al || 'left'; ctx.fillText(t, I.ax + x, I.ay + y); ctx.textAlign = 'start'; }
   }; }
 
 /* ---------------------------------------------------------------- the frame: lights over the board, then the names of blocks too small to carry their own */

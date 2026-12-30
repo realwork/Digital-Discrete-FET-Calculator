@@ -4,7 +4,7 @@
 Each machine is a folder here: machine.js is its circuit (gates and parts, nothing else), page.js its floorplan and its
 panel, panel.html the panel's markup.  The engine, the board drawing and the lights are the HP-35's own, cut out of
 logic/ and hp35/ as they are; every cut and swap is checked, so a change there that breaks one stops the build."""
-import os, re, sys
+import json, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ROOT, 'hp35'))
 import build2
@@ -13,6 +13,8 @@ MACHINES = {
                   about='A 4-bit adder drawn as one circuit board of single transistors. Set two numbers with the switches and watch the carry move along.'),
     'computer': dict(file='Discrete-Computer.html', title='Tiny 8-bit computer', cls='TinyMachine',
                      about='A complete 8-bit computer with 16 bytes of memory, drawn as one circuit board of single transistors. Pick a program or write your own and watch it run.'),
+    'snake': dict(file='Discrete-Snake.html', title='Snake machine', cls='SnakeMachine',
+                  about='An 8-bit processor that plays Snake on 256 lights, drawn as one circuit board of single transistors. Play it, or slow it down and watch every instruction.'),
 }
 def read(*p): return open(os.path.join(*p), encoding='utf-8').read()
 def cut(s, x, y):
@@ -57,11 +59,15 @@ def style():
     s = cut(read(ROOT, 'hp35', 'board_src.html'), "<style>\n", "/* the machine readout beside the calculator")
     return re.sub(r'^<style>\n/\*.*?\*/\n', '', s, count=1, flags=re.S)
 
+def machine(D):   # the circuit, and before it the program it runs if that is a file of its own
+    asm = [f for f in sorted(os.listdir(D)) if f.endswith('.asm')]
+    return ''.join(f'const {os.path.splitext(f)[0].upper()}_ASM = {json.dumps(read(D, f))};\n' for f in asm) + read(D, 'machine.js')
+
 def build(name):
     m = MACHINES[name]; D = os.path.join(HERE, name)
     views = swap(read(ROOT, 'logic', 'views.js'), 1, 'const MC = new Calculator();', f'const MC = new {m["cls"]}();')
     b = swap(board(), 1, "'LOGIC-GATE CALCULATOR'", 'MACHINE.title.toUpperCase()')
-    js = '\n'.join([engine(), read(HERE, 'parts.js'), read(D, 'machine.js'), swap(views, 1, 'const eqFor =', 'let eqFor ='), b, read(HERE, 'shared.js'), page_code(), read(D, 'layout.js') if os.path.exists(os.path.join(D, 'layout.js')) else '', read(D, 'page.js')])
+    js = '\n'.join([engine(), read(HERE, 'parts.js'), machine(D), swap(views, 1, 'const eqFor =', 'let eqFor ='), b, read(HERE, 'shared.js'), read(HERE, 'route.js'), page_code(), read(D, 'layout.js') if os.path.exists(os.path.join(D, 'layout.js')) else '', read(D, 'page.js')])
     s = read(HERE, 'page.html')
     if os.path.exists(os.path.join(D, 'style.css')): s = s.replace('</style>', read(D, 'style.css') + '</style>', 1)
     for tag, text in (('/*STYLE*/', style()), ('<!--PANEL-->', read(D, 'panel.html')), ('/*CODE*/', js), ('{{TITLE}}', m['title']), ('{{ABOUT}}', m['about'])): assert tag in s, tag; s = s.replace(tag, text)

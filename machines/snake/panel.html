@@ -1,0 +1,13 @@
+<div class="card panel game" id="panel" role="group" aria-label="The game and its program">
+      <div class="ph"><h2>Snake</h2><span class="pts">Score <b id="pts">0</b> · best <b id="best">0</b></span><button class="hide" id="hideF" type="button">hide ▾</button></div>
+      <div class="play">
+        <canvas id="tv" role="img" aria-label="Copy of the screen on the board. Tap it to zoom to the real one."></canvas>
+        <div class="pad" role="group" aria-label="Buttons of the game"><button class="key" type="button" data-key="up" aria-label="Up">▲</button><button class="key" type="button" data-key="left" aria-label="Left">◀</button><button class="key" type="button" data-key="right" aria-label="Right">▶</button><button class="key" type="button" data-key="down" aria-label="Down">▼</button><span class="hint">arrow keys<br>or W A S D</span></div>
+      </div>
+      <div class="row"><button class="btn go" type="button" id="runB">Run</button><button class="btn" type="button" id="stepB" title="One tick of the clock">Step</button><button class="btn" type="button" id="instB" title="On to the start of the next instruction">Instruction</button><button class="btn" type="button" id="resetB" title="Start the program again from the top">Reset</button></div>
+      <div class="row seg" role="group" aria-label="Clock speed"><button class="btn" type="button" data-hz="play">Play speed</button><button class="btn" type="button" data-hz="250">Fast</button><button class="btn" type="button" data-hz="12">Medium</button><button class="btn" type="button" data-hz="1.5">Slow</button></div>
+      <div class="row seg" id="paceR" role="group" aria-label="Pace of the snake"><span>Snake</span><button class="btn" type="button" data-pace="3">Calm</button><button class="btn" type="button" data-pace="5">Normal</button><button class="btn" type="button" data-pace="8">Quick</button></div>
+      <div class="code" id="code" tabindex="0" role="region" aria-label="The program"></div>
+      <dl class="regs" id="regs"></dl>
+      <div class="now"><b id="nowT"></b><p id="say"></p></div>
+    </div>

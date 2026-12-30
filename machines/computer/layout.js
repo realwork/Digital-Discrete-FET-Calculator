@@ -217,7 +217,6 @@ function twoRows(I, items, ports, tier, pad, top, bottom, edge, more) {
     if (b > a) W.run(n, [[a, y], [b, y]], false); for (const [p, it, x] of e) { const py = it.y + p.y; W.segs.push([x, y, x, py, 1, nidx(n), 1], [x, py, it.x + p.x, py, 0, nidx(n), 2]); W.vias.push([x, y, nidx(n)], [x, py, nidx(n)]); } }
   const H = y0 + h1 + 12 + nets.length * 5 + 12 + Math.max(...bottom.map((n) => by(n).h)) + 14; finish(I, W, w, H, items, K.out, tier, pad, 22, Object.assign({ titleAt: [0, 0, 0] }, more));
 }
-const isSup = (n) => n === R('VDD') || n === R('GND');
 HINTS.CLOCK8 = { custom(I, items, ports, tier, pad) { twoRows(I, items, ports, tier, pad, ['runsw', 'step', 'rk', 'ps', 'wk'], ['osc', 'ng', 'sel', 'nh', 'ck', 'por', 'rs', 'np', 'deb', 'wa'], {}); } };
 HINTS.FIX3 = { col: { n0: 1, n1: 1, n2: 1, n3: 1, o1: 2, o2: 2, a5: 2, a3: 2, a2: 2, a1: 3, a4: 3, a6: 3, a7: 3, y3: 4, y2: 4, y1: 4, y0: 4 }, bands: 1 };
 HINTS.TODEC = { bands: 1, col: { c1: 1, c2: 1, c3: 1, c4: 1, c6: 2, c5: 2, c7: 2 } };

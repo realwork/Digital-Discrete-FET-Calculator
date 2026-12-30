@@ -12,7 +12,7 @@ ones and zeros move.
 | 1 | **4-bit adder** | Eight switches, four full adders and a row of lights. Set two numbers and watch the carry ripple along. Every processor has one of these at its heart. | [Run it](https://realwork.github.io/Digital-Discrete-Processors/Discrete-Adder.html) |
 | 2 | **Tiny 8-bit computer** | A complete computer with 16 bytes of memory. Pick a program or write your own, then watch it run one step at a time. | [Run it](https://realwork.github.io/Digital-Discrete-Processors/Discrete-Computer.html) |
 | 3 | **HP-35 calculator** | The first scientific pocket calculator, from 1972, rebuilt from its patent and running its own program. | [Run it](https://realwork.github.io/Digital-Discrete-Processors/Discrete-HP35.html) |
-| 4 | **Snake machine** | A bigger processor in the style of the one in an Arduino, with a grid of lights for a screen. Play Snake while you watch it think. | planned |
+| 4 | **Snake machine** | A bigger processor that speaks the language of the chip in an Arduino, with a grid of lights for a screen. Play Snake while you watch it think. | [Run it](https://realwork.github.io/Digital-Discrete-Processors/Discrete-Snake.html) |
 <!-- /series -->
 
 There are no chips on these boards: only single transistors, diodes, resistors, switches and LEDs, with every pin wired.
@@ -51,6 +51,37 @@ eight lines, a column for each bit, and every register is a row hanging on it. 8
 | `JMP n` | go on from address n |
 | `JC n` / `JZ n` | jump if the last sum carried / if the last answer was 0 |
 | `OUT` / `HLT` / `NOP` | show A / stop / do nothing |
+
+## Snake machine
+
+An 8-bit processor that plays Snake. The screen is 16 × 16 lights and each light has its own memory cell, so to the
+processor the screen is just 32 more bytes of memory. The game is a grid of diodes that you can read off the board: 155
+instructions, one to a column, with their words printed above them. 41,604 transistors and 2,516 diodes, every one of
+them simulated while you play.
+
+![The snake at 16 points, and the processor in the middle of an instruction](pictures/discrete_snake.png)
+
+- Play with the arrow keys, W A S D, the buttons in the panel, or the four buttons on the board
+- **Slow**, **Step** and **Instruction** stop the rush: the program is listed with the line being carried out, and the
+  panel says in words what it does and which numbers are on the buses
+- **Bus** outlines the blocks that talk and listen, at the slower speeds
+- **Game**, **Core**, **Program** and **Control** zoom to a part of the board. The small screen in the panel keeps
+  the game in view wherever you are
+- Watch the memory: the snake lives there, one byte for each piece, and crawls down through it as it goes
+
+The instructions are part of the AVR language, that of the chip in an Arduino, with the same machine code; the game is in
+[`machines/snake/game.asm`](machines/snake/game.asm). The circuit is not Atmel's or Microchip's. It was made for this
+board from the published list of what each instruction does.
+
+| | |
+|---|---|
+| `add` `sub` `and` `or` `eor` `mov` | two registers |
+| `subi` `andi` `ori` `ldi` | a register and a number |
+| `inc` `dec` `lsr` | one register |
+| `cp` `cpi` | compare, and remember only whether it was equal or less |
+| `ld` `st` | read or write the byte that X points to |
+| `in` `out` | the buttons, the timer and the score |
+| `rjmp` `ijmp` `breq` `brne` `brcs` `brcc` | go on somewhere else |
 
 ## HP-35 calculator
 
@@ -115,11 +146,16 @@ Open `hp35/test.html` after building to run the tests: the gates are compared wi
 
 Built with the help of Claude Code. Not made or endorsed by HP.
 
-## How the smaller machines are made
+## How the other machines are made
 
 `machines/` has a folder for each: `machine.js` is the circuit and nothing else; its floorplan and its panel are in
-`layout.js` and `page.js`. They run on the HP-35's own simulator and board drawing. `python3 machines/build.py` builds the
-pages, and `python3 series.py` updates the start page.
+`layout.js` and `page.js`. They run on the HP-35's own simulator and board drawing, and `route.js` lays the wires of the
+Snake machine. `python3 machines/build.py` builds the pages, and `python3 series.py` updates the start page. Change
+`game.asm` and build again, and the diodes of the program move to match.
 
-`python3 machines/test.py` checks the circuits (it needs Chromium or Chrome). The adder makes all its 256 sums; the
-computer runs 400 random programs beside a model of what each instruction should do, compared after every one.
+`python3 machines/test.py` checks the circuits (it needs Chromium or Chrome):
+
+- the adder makes all its 256 sums
+- the computer runs 400 random programs beside a model of what each instruction should do, compared after every one
+- the Snake machine does the same with 20,000 random instructions, then plays whole games beside a separate model of
+  Snake: after every step the lights, the score and the snake in memory have to be the same

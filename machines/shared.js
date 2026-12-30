@@ -4,16 +4,17 @@ const PARTK = { SWITCH: 3, LAMP: 3, LED7: 3, KEY: 3, STEPBTN: 3, RUNSW: 3 };   /
 const LAMPS = { red: ['#ff3b2f', '#ffb3a8', '#3a1210', '255,59,47'], amber: ['#ffab1f', '#ffe9b8', '#38260a', '255,171,31'], green: ['#3dff7c', '#d2ffe0', '#0d3319', '61,255,124'] };
 KIND_TEXT.SWITCH = ['Slide switch', 'Slid to 1 it joins its line to 5 V; slid to 0 it joins it to 0 V. Tap it to flip it.'];
 KIND_TEXT.LAMP = ['Light', 'An LED with a 1 kΩ resistor. It shines while its line is a 1.'];
-/* slide switch: the middle leg is the line, which leaves at either side; the outer legs go to 0 V and 5 V */
-function switchLay() {
-  if (LAYS.SWITCH) return LAYS.SWITCH;
+/* slide switch: the middle leg is the line, which leaves at either side (or, with `one`, at the right only); the outer
+   legs go to 0 V and 5 V */
+function switchLay(one) {
+  const key = one ? 'SWITCH1' : 'SWITCH'; if (LAYS[key]) return LAYS[key];
   const T = newLay(), y = (v) => v + 13;
   traceTop(T, 'GND', [18, y(26)], [18, y(29)]); pvia(T, 18, y(30.3), 'GND');
   traceTop(T, 'VDD', [42, y(26)], [42, y(29)]); pvia(T, 42, y(30.3), 'VDD');
-  traceTop(T, 'o', [30, y(26)], [30, y(35)]); traceTop(T, 'o', [0, y(35)], [60, y(35)]);
+  traceTop(T, 'o', [30, y(26)], [30, y(35)]); traceTop(T, 'o', [one ? 30 : 0, y(35)], [60, y(35)]);
   T.silk.push(['0V', 15.6, y(31.3), 2.6, 'right', 1.2], ['5V', 44.4, y(31.3), 2.6, 'left', 1.2]);
   Object.assign(T, { w: 60, h: 51, pinY: { o: y(35) } });
-  return (LAYS.SWITCH = finishLay(T));
+  return (LAYS[key] = finishLay(T));
 }
 /* a 5 mm LED: the line comes in on its long leg; the short leg goes through 1 kΩ to 0 V */
 function lampLay() {
@@ -29,18 +30,18 @@ function lampLay() {
 { const base = partGeo;
   partGeo = (p) => {
     const pin = (x, y, net, dir) => ({ x, y, net, dir }), of = (T, pins, keys) => ({ w: T.w, h: T.h, T, pins, keys, ni: pins.map((q) => nidx(q.net)) });
-    const g = p.kind === 'SWITCH' ? of(switchLay(), [pin(60, 48, R(p.out), 'out'), pin(0, 48, R(p.out), 'out')], ['o', 'o'])
+    const g = p.kind === 'RUNSW' ? of(switchLay(1), [pin(60, 48, R(p.out), 'out')], ['o']) : p.kind === 'SWITCH' ? of(switchLay(p.one), p.one ? [pin(60, 48, R(p.out), 'out')] : [pin(60, 48, R(p.out), 'out'), pin(0, 48, R(p.out), 'out')], p.one ? ['o'] : ['o', 'o'])
       : p.kind === 'LAMP' ? of(lampLay(), [pin(0, 24, R(p.ins[0]), 'in')], ['i']) : base(p);
     const k = p.k || PARTK[p.kind]; if (!k) return g;
     return { ...g, k, w: g.w * k, h: g.h * k, pins: g.pins.map((q) => ({ ...q, x: q.x * k, y: q.y * k })) };
   }; }
 { const base = partBody;
   partBody = (p, T, st, s, fine) => {
-    if (p.kind !== 'SWITCH' && p.kind !== 'LAMP') { base(p, T, st, s, fine); return; }
-    const on = st[p.kind === 'SWITCH' ? T.k.o : T.k.i] === 1, print = (t, x, y, fz, min = 5) => { if (fz * s < min) return; ctx.font = `700 ${fz}px "IBM Plex Sans Condensed", "Arial Narrow", sans-serif`; ctx.textAlign = 'center'; ctx.fillText(t, x, y); ctx.textAlign = 'start'; };
+    if (p.kind !== 'SWITCH' && p.kind !== 'LAMP' && p.kind !== 'RUNSW') { base(p, T, st, s, fine); return; }
+    const on = st[p.kind === 'LAMP' ? T.k.i : T.k.o] === 1, print = (t, x, y, fz, min = 5) => { if (fz * s < min) return; ctx.font = `700 ${fz}px "IBM Plex Sans Condensed", "Arial Narrow", sans-serif`; ctx.textAlign = 'center'; ctx.fillText(t, x, y); ctx.textAlign = 'start'; };
     ctx.fillStyle = COL.silk;
-    if (p.kind === 'SWITCH') {
-      print(p.mark, 30, 9.5, 11); print('0', 5, 27.5, 9); print('1', 55, 27.5, 9);
+    if (p.kind !== 'LAMP') {
+      if (p.kind === 'RUNSW') { print('CLOCK', 30, 9.5, 11); print('STEP', 0.5, 27.5, 7); print('RUN', 59, 27.5, 7); } else { print(p.mark, 30, 9.5, 11); print('0', 5, 27.5, 9); print('1', 55, 27.5, 9); }
       ctx.save(); ctx.translate(0, 12);
       ctx.fillStyle = '#d9c38a'; for (const lx of [18, 30, 42]) rr(lx - 2, 23.2, 4, 4, 0.6);          // solder pads
       ctx.fillStyle = lgrad('swlegs', 0, 21, 0, 26.5, TIN); for (const lx of [18, 30, 42]) rr(lx - 1.1, 21, 2.2, 5.5, 0.3);
@@ -81,7 +82,8 @@ function finish(I, W, w, h, items, ports, tier, pad, fz, more) {
 { const base = drawOutline;
   drawOutline = (I, hl) => {
     const L = I.L, s = S.s, side = L.ports.filter((q) => q.x === 0 || q.x === L.w);
-    if (side.length === L.ports.length) base(I, hl); else { const all = L.ports; L.ports = side; base(I, hl); L.ports = all; }
+    const all = L.ports, fz = L.fz; L.ports = side; if (L.titleAt) L.fz = 0; base(I, hl); L.ports = all; L.fz = fz;
+    if (L.titleAt && L.titleAt[2] * s >= 5.5) { ctx.fillStyle = hl ? COL.hl : COL.silk; ctx.font = `700 ${L.titleAt[2]}px "IBM Plex Sans Condensed", "Arial Narrow", sans-serif`; ctx.fillText(L.name, I.ax + L.titleAt[0], I.ay + L.titleAt[1]); }
     if (4 * s >= 6) { ctx.font = '500 4px "IBM Plex Mono", monospace'; ctx.fillStyle = 'rgba(241,239,226,.85)'; for (const q of L.ports) if (!side.includes(q)) ctx.fillText(q.label, I.ax + q.x + 1.6, I.ay + q.y + (q.y ? -2.5 : 5.5)); }
     for (const [t, x, y, fz, al, face] of L.notes || []) { if (fz * s < 5.5) continue; ctx.fillStyle = COL.silk; ctx.font = `${face || 700} ${fz}px "IBM Plex Sans Condensed", "Arial Narrow", sans-serif`; ctx.textAlign = al || 'left'; ctx.fillText(t, I.ax + x, I.ay + y); ctx.textAlign = 'start'; }
   }; }
@@ -89,15 +91,17 @@ function finish(I, W, w, h, items, ports, tier, pad, fz, more) {
 /* ---------------------------------------------------------------- the frame: lights over the board, then the names of blocks too small to carry their own */
 function paintOver() {
   paintLights();
+  const drawn = []; NAMES.sort((a, b) => b.L.w * b.L.h - a.L.w * a.L.h);   // where names would cover each other, the bigger block keeps its own
   if (LOOK.labels) for (const I of NAMES) {
     const L = I.L, s = S.s, fz = Math.max(10, Math.min(16, (L.w * s) / (L.name.length * 0.62) * 0.85)) / s, x = I.ax + L.pad, y = I.ay + 2 / s;
     ctx.font = `700 ${fz}px "IBM Plex Sans Condensed", "Arial Narrow", sans-serif`;
-    const tw = ctx.measureText(L.name).width; ctx.fillStyle = 'rgba(7,26,16,.9)'; ctx.fillRect(x - fz * 0.35, y - fz * 0.62, tw + fz * 0.7, fz * 1.24);
+    const tw = ctx.measureText(L.name).width, box = [x - fz * 0.35, y - fz * 0.62, x + tw + fz * 0.35, y + fz * 0.62];
+    if (drawn.some((b) => b[0] < box[2] && b[2] > box[0] && b[1] < box[3] && b[3] > box[1])) continue; drawn.push(box); ctx.fillStyle = 'rgba(7,26,16,.9)'; ctx.fillRect(x - fz * 0.35, y - fz * 0.62, tw + fz * 0.7, fz * 1.24);
     ctx.fillStyle = I === hoverI ? COL.hl : COL.silk; ctx.fillText(L.name, x, y + fz * 0.34);
   }
   NAMES.length = 0;
 }
-bigLabel = (I) => { NAMES.push(I); };
+bigLabel = (I) => { if (I.parent && I.parent.L.titles * S.s >= 7) return; NAMES.push(I); };   // not needed where the name printed on the board can be read
 
 /* ---------------------------------------------------------------- one gate delay at a time
    The simulator already works in steps: every gate that has something new to look at switches at the same moment, then
@@ -149,6 +153,7 @@ fitRect = (x, y, w, h, margin = 1.12) => fitFree(x, y, w, h, margin);
 function startBoard(places) {
   lay(MC.top); place(MC.top, 0, 0); indexGates();
   buttons(places); new ResizeObserver(resize).observe($('#stage')); resize(); Object.assign(S, wholeRect());
+  $('#fitB').addEventListener('click', () => { if (innerWidth < 900) $('#info').hidden = true; });   // on a small screen the card would cover the panel
   $('#hideF').addEventListener('click', () => showPanel(false)); $('#showF').addEventListener('click', () => showPanel(true));
   focusI = MC.top; if (document.fonts && document.fonts.ready) document.fonts.ready.then(requestDraw);
 }

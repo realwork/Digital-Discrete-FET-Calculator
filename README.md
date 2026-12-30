@@ -10,7 +10,7 @@ ones and zeros move.
 | | Machine | What it is | |
 |---|---|---|---|
 | 1 | **4-bit adder** | Eight switches, four full adders and a row of lights. Set two numbers and watch the carry ripple along. Every processor has one of these at its heart. | [Run it](https://realwork.github.io/Digital-Discrete-Processors/Discrete-Adder.html) |
-| 2 | **Tiny 8-bit computer** | A complete computer with 16 bytes of memory. Pick a program or write your own, then watch it run one step at a time. | planned |
+| 2 | **Tiny 8-bit computer** | A complete computer with 16 bytes of memory. Pick a program or write your own, then watch it run one step at a time. | [Run it](https://realwork.github.io/Digital-Discrete-Processors/Discrete-Computer.html) |
 | 3 | **HP-35 calculator** | The first scientific pocket calculator, from 1972, rebuilt from its patent and running its own program. | [Run it](https://realwork.github.io/Digital-Discrete-Processors/Discrete-HP35.html) |
 | 4 | **Snake machine** | A bigger processor in the style of the one in an Arduino, with a grid of lights for a screen. Play Snake while you watch it think. | planned |
 <!-- /series -->
@@ -28,6 +28,29 @@ each bit, as on paper, with the carry crossing to the left. 20 gates, 168 transi
 - Flip the switches on the board, or use the + and − buttons
 - **Slow motion** lets a change through one gate at a time. Try 15 + 1, where the carry runs through every column
 - **One column** zooms in until you see the transistors of a single full adder
+
+## Tiny 8-bit computer
+
+A complete computer: 16 bytes of memory, two registers, an adder and eleven instructions. Everything meets on one bus of
+eight lines, a column for each bit, and every register is a row hanging on it. 8,929 transistors and 312 diodes.
+
+![The computer working out the Fibonacci numbers](pictures/discrete_computer.png)
+
+- Pick a program: add, multiply, count, the Fibonacci numbers, doubling. Or choose a line in the list and type your own
+- **Step** moves the clock on by one tick and the panel says in words what just moved where. **Instruction** goes on to
+  the next instruction, and **Run** keeps going, from one step at a time to thousands a second
+- **Bus** outlines the block that puts its byte on the bus and the one that takes it
+- The switches on the board work too: slide PROGRAM to 1, set an address and a byte, press WRITE
+
+| | |
+|---|---|
+| `LDA n` | A = the byte at address n |
+| `ADD n` / `SUB n` | A = A plus / minus the byte at n |
+| `STA n` | the byte at n = A |
+| `LDI n` | A = n |
+| `JMP n` | go on from address n |
+| `JC n` / `JZ n` | jump if the last sum carried / if the last answer was 0 |
+| `OUT` / `HLT` / `NOP` | show A / stop / do nothing |
 
 ## HP-35 calculator
 
@@ -94,6 +117,9 @@ Built with the help of Claude Code. Not made or endorsed by HP.
 
 ## How the smaller machines are made
 
-`machines/` has a folder for each: `machine.js` is the circuit and nothing else, `page.js` its floorplan and panel. They
-run on the HP-35's own simulator and board drawing. `python3 machines/build.py` builds the pages, and `python3 series.py`
-updates the start page.
+`machines/` has a folder for each: `machine.js` is the circuit and nothing else; its floorplan and its panel are in
+`layout.js` and `page.js`. They run on the HP-35's own simulator and board drawing. `python3 machines/build.py` builds the
+pages, and `python3 series.py` updates the start page.
+
+`python3 machines/test.py` checks the circuits (it needs Chromium or Chrome). The adder makes all its 256 sums; the
+computer runs 400 random programs beside a model of what each instruction should do, compared after every one.

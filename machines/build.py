@@ -11,6 +11,8 @@ import build2
 MACHINES = {
     'adder': dict(file='Discrete-Adder.html', title='4-bit adder', cls='AdderMachine',
                   about='A 4-bit adder drawn as one circuit board of single transistors. Set two numbers with the switches and watch the carry move along.'),
+    'computer': dict(file='Discrete-Computer.html', title='Tiny 8-bit computer', cls='TinyMachine',
+                     about='A complete 8-bit computer with 16 bytes of memory, drawn as one circuit board of single transistors. Pick a program or write your own and watch it run.'),
 }
 def read(*p): return open(os.path.join(*p), encoding='utf-8').read()
 def cut(s, x, y):
@@ -32,6 +34,7 @@ def board():
     for n, a, b in build2.SWAPS:
         if s.count(a) == n and 'layDigits' not in b: s = s.replace(a, b); used += 1
     assert used == 21, f'{used} of the 21 drawing swaps found their text'   # the other 13 are for the HP-35's page and display
+    s = swap(s, 1, "if (dio.length > 40) return layMatrix(", "if (dio.length > 40 || (HINTS[I.type] || {}).matrix) return layMatrix(")
     s = swap(s, 1, "  if ((HINTS[I.type] || {}).selector) return laySelector(", "  if ((HINTS[I.type] || {}).custom) return HINTS[I.type].custom(I, items, ports, tier, pad, fz, lh);\n  if ((HINTS[I.type] || {}).selector) return laySelector(")
     D = read(ROOT, 'hp35', 'discrete.js')
     lights = (cut(D, "/* what the buttons switch:", "/* ---------------------------------------------------------------- layout: the display above the keyboard */")
@@ -58,8 +61,9 @@ def build(name):
     m = MACHINES[name]; D = os.path.join(HERE, name)
     views = swap(read(ROOT, 'logic', 'views.js'), 1, 'const MC = new Calculator();', f'const MC = new {m["cls"]}();')
     b = swap(board(), 1, "'LOGIC-GATE CALCULATOR'", 'MACHINE.title.toUpperCase()')
-    js = '\n'.join([engine(), read(HERE, 'parts.js'), read(D, 'machine.js'), views, b, read(HERE, 'shared.js'), page_code(), read(D, 'page.js')])
+    js = '\n'.join([engine(), read(HERE, 'parts.js'), read(D, 'machine.js'), swap(views, 1, 'const eqFor =', 'let eqFor ='), b, read(HERE, 'shared.js'), page_code(), read(D, 'layout.js') if os.path.exists(os.path.join(D, 'layout.js')) else '', read(D, 'page.js')])
     s = read(HERE, 'page.html')
+    if os.path.exists(os.path.join(D, 'style.css')): s = s.replace('</style>', read(D, 'style.css') + '</style>', 1)
     for tag, text in (('/*STYLE*/', style()), ('<!--PANEL-->', read(D, 'panel.html')), ('/*CODE*/', js), ('{{TITLE}}', m['title']), ('{{ABOUT}}', m['about'])): assert tag in s, tag; s = s.replace(tag, text)
     s = s.replace("'Arial Narrow'", "'Liberation Sans Narrow', 'Arial Narrow'").replace('"Arial Narrow"', '"Liberation Sans Narrow", "Arial Narrow"')
     assert 'fonts.googleapis' not in s

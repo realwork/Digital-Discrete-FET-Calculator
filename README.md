@@ -1,5 +1,7 @@
 # Digital Discrete FET Calculator
 
+**[Run it in your browser](https://realwork.github.io/Digital-Discrete-FET-Calculator/)**: nothing to download or install.
+
 The 1972 HP-35, the first scientific pocket calculator, rebuilt gate by gate from its patent
 ([US 4,001,569](https://patents.google.com/patent/US4001569A/en)) and running HP's own program. The whole machine is drawn
 as one circuit board you can zoom into while it calculates, down to every transistor. Press the keys and watch the ones
@@ -17,6 +19,7 @@ It is a simulation and a drawing. No such board has been built.
 
 | Your computer | File | How |
 |---|---|---|
+| Any, or a phone | [The web page](https://realwork.github.io/Digital-Discrete-FET-Calculator/) | Click the link. |
 | Windows, Mac or Linux | [`Discrete-HP35.html`](Discrete-HP35.html) | Open the link, click **Download raw file**, then double-click the file. It opens in your web browser, with nothing to install and no internet needed. |
 | Linux | [`Discrete-HP35-x86_64.AppImage`](Discrete-HP35-x86_64.AppImage) | Download it, make it executable (`chmod +x`), then double-click. It needs `python3-gi` and `gir1.2-webkit2-4.1`. |
 

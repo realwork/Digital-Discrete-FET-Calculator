@@ -1,0 +1,313 @@
+/* discrete.js: the HP-35 board, second version ("Discrete HP35").  hp35/build2.py pastes this after logic/board.js in a copy
+   of hp35/board.html, just before the page's own code, so the first version is never edited.
+
+   What is different:
+   - the LED digits sit in one row directly above the keyboard, at twice the size, so both fit on the screen together;
+   - a transistor that is on shines strong blue, and zoomed out every gate and register cell is one lamp, never smaller
+     than a pixel or two: blue while its output is 1, dark while it is 0;
+   - copper and gate outlines stay plain unless their button (Traces, Gates) is pressed. */
+
+/* what the buttons switch: lamps, copper coloured by its 1s, gate symbols filled while their output is 1, block names */
+const LOOK = { lights: true, traces: false, gates: false, labels: true };
+const BLUE = { on: '#2e8bff', hot: '#a8d4ff', dim: '#1b4a86', off: '#0a1a30', rgb: '30,120,255' };
+
+/* ---------------------------------------------------------------- layout: the display above the keyboard */
+const DIGITK = 3, KEYK = 3;   // how much bigger the LED digits and the keys are drawn (and laid out) than on the first board
+{ const base = partGeo;
+  partGeo = (p) => { const g = base(p), k = p.kind === 'LED7' ? DIGITK : p.kind === 'KEY' ? KEYK : 1; return k === 1 ? g : { ...g, k, w: g.w * k, h: g.h * k, pins: g.pins.map((q) => ({ ...q, x: q.x * k, y: q.y * k })) }; }; }
+
+/* The LED row.  Each digit has its eight segment gates stacked straight above it.  The eight segment lines run across,
+   one above each row of gates; a digit's select line comes in along the top and runs down the left of its gates; the
+   gates' outputs run down their right side and into the digit below. */
+function layDigits(I, items, ports, tier, pad, fz, lh) {
+  const segs = [], vias = [], by = new Map(items.map((it) => [it.name, it]));
+  const H1 = (x1, x2, y, net, role) => segs.push([x1, y, x2, y, 0, nidx(net), role]), V1 = (x, y1, y2, net) => segs.push([x, y1, x, y2, 1, nidx(net), 1]), via1 = (x, y, net) => vias.push([x, y, nidx(net)]);
+  const g0 = by.get('l14_0'), led0 = by.get('led14'), GW = g0.w, GH = g0.h, LW = led0.w, TR = 3.6;
+  const pitch = Math.ceil(Math.max(8 * TR + 14 + LW, GW + 6 + 8 * TR + 4 + 14)), X0 = pad + 26, port = new Map(ports.map((q) => [q.net, q]));
+  let y = lh + pad + 4;
+  const yS = range(15).map((n) => y + n * 7); y += 15 * 7 + 6;
+  const rowH = GH + 20, yRow = range(8).map((j) => y + 8 + j * rowH), yBus = yRow.map((v) => v - 6), yLed = y + 8 * rowH + 6;
+  const segNet = range(8).map((j) => by.get('l14_' + j).pins[1].net);
+  range(15).forEach((n) => {
+    const i = 14 - n, gx = X0 + n * pitch, xS = gx - 14, xD = gx - 7, led = by.get('led' + i), sel = by.get(`l${i}_0`).pins[0].net;
+    led.x = gx + GW + 6 + 8 * TR + 3; led.y = yLed;
+    let last = 0;
+    range(8).forEach((j) => {
+      const g = by.get(`l${i}_${j}`), [a, b, o] = g.pins, xt = gx + GW + 6 + j * TR; g.x = gx; g.y = yRow[j];
+      H1(xS, gx, g.y + a.y, sel, 2); via1(xS, g.y + a.y, sel); last = g.y + a.y;
+      V1(xD, yBus[j], g.y + b.y, b.net); via1(xD, yBus[j], b.net); via1(xD, g.y + b.y, b.net); H1(xD, gx, g.y + b.y, b.net, 2);
+      const yo = g.y + o.y, yp = led.y + led.pins[j].y;
+      H1(gx + GW, xt, yo, o.net, 0); via1(xt, yo, o.net); V1(xt, yo, yp, o.net); via1(xt, yp, o.net); H1(xt, led.x, yp, o.net, 2);
+    });
+    const q = port.get(sel); q.x = 0; q.y = yS[n]; H1(0, xS, yS[n], sel, 0); via1(xS, yS[n], sel); V1(xS, yS[n], last, sel);
+  });
+  segNet.forEach((net, j) => { const q = port.get(net); q.x = 0; q.y = yBus[j]; H1(0, X0 + 14 * pitch - 7, yBus[j], net, 0); });
+  for (const q of ports) q.idx = nidx(q.net);
+  I.L = { w: X0 + 14 * pitch + GW + 9 + 8 * TR + LW + 12 + pad, h: yLed + led0.h + 8 + pad, items, ports, segs, vias, tier, pad, fz, name: niceName(I).toUpperCase(), gates: 0, bands: 1, left: 0, tries: 1 };
+}
+
+/* the floorplan: the display with the keyboard right under it (and the clock, with its RUN and STEP, under that), then the
+   arithmetic chip, then the timing chip; ROMs 0 and 1; then ROM 2.
+   In the arithmetic chip the control (timing, instruction, decoder) is on top; below it, at the edge that faces the
+   keyboard and level with the digits and keys, the adder between registers B and A; then the stack as it reads, T Z Y X
+   from the top; then the display decoder and the memory.
+   In registers A, B and C every gate stands just before the cell it feeds, so the bits run along one chain, folded. */
+const chain = (bands, at) => ({ bands, col: Object.fromEntries(range(60).map((k) => ['r' + (k + 1), 62 - k]).concat(Object.entries(at).flatMap(([c, names]) => names.split(' ').map((n) => [n, +c])))) });
+const FLOOR = {
+  AREG: chain(9, { 0.1: 'nu rs nsr', 0.2: 'nf h60a0 h60a1', 0.3: 'h60o', 5.1: 'i56a0 i56a1 i56a2 i56a3', 5.2: 'i56a4 i56a5 i56a6', 5.3: 'i56o0', 5.4: 'i56ox', 6.3: 'i55a0 i55a1', 6.6: 'i55o', 7.3: 'i54a0 i54a1', 7.6: 'i54o', 8.3: 'i53a0 i53a1', 8.6: 'i53o', 9.3: 'i52a0 i52a1', 9.6: 'i52o' }),
+  CREG: chain(7, { 0.1: 'nu rs', 0.2: 'nf lc nsr', 5.1: 'i56a0 i56a1 i56a2 i56a3', 5.2: 'i56a4 i56a5 i56a6 i56a7', 5.3: 'i56o0 i56o1', 5.4: 'i56ox', 6.3: 'i55a0 i55a1 i55a2', 6.6: 'i55o', 7.3: 'i54a0 i54a1 i54a2', 7.6: 'i54o', 8.3: 'i53a0 i53a1 i53a2', 8.6: 'i53o', 9.3: 'i52a0 i52a1', 9.6: 'i52o' }),
+  BREG: chain(9, { 5.1: 'i56a0 i56a1 i56a2', 5.4: 'i56o nsr', 9.3: 'i52a0 i52a1', 9.6: 'i52o' }),
+  HP35: { first: ['display', 'keyboard', 'clock'], col: { display: 1, keyboard: 1, clock: 1, ar: 2, ct: 3, rom0: 4, rom1: 5, rom2: 6, isbus: 7, wsbus: 7 }, bandStart: ['rom0', 'rom2'], room: { left: 40, right: 40, top: 136 }, mid: { keyboard: 'display.leds' } },
+  DISPUNIT: { col: { anode: 1, cathode: 2, leds: 3 }, bandStart: ['cathode', 'leds'] },
+  ANODE14: { bands: 1 }, CATHODE14: { bands: 5 },
+  AR20: { col: { tim: 1, isr: 1, dec: 2, xina0: 4, xina1: 4, yina0: 4, yina1: 4, xino: 5, yino: 5, regb: 6, add: 6, rega: 6, regf: 7, rege: 7, regd: 7, regc: 7, disp: 8, regm: 8 }, bandStart: ['xina0'],
+    same: [['tim', 'isr'], ['xina0', 'xina1', 'yina0', 'yina1'], ['xino', 'yino'], ['regb', 'add', 'rega'], ['regf', 'rege', 'regd', 'regc'], ['disp', 'regm']] },
+  LEDS15: { digits: true },
+};
+/* lay the board out with that floorplan, then slide a block sideways where asked (its own wires stretch with it) */
+function layLights() {
+  Object.assign(HINTS, FLOOR);
+  const T = MC.top.items, first = FLOOR.HP35.first, rest = [...T].filter(([n]) => !first.includes(n)), top = first.map((n) => [n, T.get(n)]);   // a Map: the first column is stacked in its order
+  T.clear(); for (const [n, x] of top.concat(rest)) T.set(n, x);
+  lay(MC.top);
+  const L = MC.top.L, mid = HINTS[MC.top.type].mid || {};
+  for (const nm in mid) {
+    const it = L.items.find((x) => x.name === nm), [a, b] = mid[nm].split('.'), over = L.items.find((x) => x.name === a), leds = over.obj.L.items.find((x) => x.name === b).obj.L.items.filter((x) => x.obj.kind === 'LED7');
+    const ox = over.x + over.obj.L.items.find((x) => x.name === b).x, x0 = ox + Math.min(...leds.map((q) => q.x)), x1 = ox + Math.max(...leds.map((q) => q.x + q.w)), dx = Math.max(0, Math.round((x0 + x1) / 2 - it.w / 2 - it.x));
+    for (const p of it.pins) for (const s of L.segs) for (const e of [0, 2]) if (Math.abs(s[e] - it.x - p.x) < 0.01 && Math.abs(s[e + 1] - it.y - p.y) < 0.01) s[e] += dx;
+    it.x += dx;
+  }
+}
+/* the display and the keyboard are one thing to whoever uses the calculator, so they share an outline, USER INTERFACE.
+   It is silkscreen only: the machine inside is not changed.  The outline stands in the room the floorplan keeps free
+   around the two blocks (room), and behaves like any other block: it can be pointed at, tapped and gone up to. */
+let UI = null;
+function groupUI() {
+  const T = MC.top, D = T.item('display'), K = T.item('keyboard'), x = D.ax - 70, y = D.ay - 122;
+  UI = { name: 'ui', type: 'UI', parent: T, prims: [], kids: [D, K], items: new Map(), ax: x, ay: y, t: { tier: 5, level: 'Display and keyboard', title: 'Display and keyboard', ports: [],
+    text: 'The part you use: fifteen LED digits with their drivers, and the 35 keys right under them.' } };
+  UI.L = { w: D.ax + D.L.w + 20 - x, h: K.ay + K.L.h + 16 - y, items: [], ports: [], segs: [], vias: [], tier: 5, pad: 76, fz: TIERFONT[5], name: niceName(UI).toUpperCase() };
+  D.parent = K.parent = UI; T.kids = [UI, ...T.kids.filter((k) => k !== D && k !== K)];
+  const inner = hitAt;
+  hitAt = (wx, wy) => { const r = inner(wx, wy); if (r.I === T && !r.prim && wx >= UI.ax && wx <= UI.ax + UI.L.w && wy >= UI.ay && wy <= UI.ay + UI.L.h) r.I = UI; return r; };
+}
+
+/* ---------------------------------------------------------------- the lights
+   Everything small enough to be a dot is collected while the board is drawn and painted at the end in a few strokes, on
+   top of the copper and silkscreen: dark lamps, a soft blue halo, then the lit ones. */
+const DOTS = 0.22;      // from this zoom on each transistor is its own dot; below it a gate or register cell is one lamp
+const PLAIN = { top: '#3f8f63', bot: '#2f7560', far: '#24603f' };   // copper under green solder mask
+const PADS = [], LIT = [], HOT = [], DIM = [], DARK = [], NAMES = [];
+const SEEN = new Uint8Array(VALS.length), NETT = new Float64Array(VALS.length).fill(-1e9);
+let NOW = 0, calm = true;
+/* note when each net last changed; on slow or single steps a lamp that just came on is whiter for a moment */
+function watchNets() {
+  NOW = performance.now(); calm = !MC.run() || spd === 0;
+  for (let i = 0; i < VALS.length; i++) if (VALS[i] !== SEEN[i]) { SEEN[i] = VALS[i]; NETT[i] = NOW; }
+}
+const fresh = (i) => calm && i >= 0 && NOW - NETT[i] < 170;
+/* a lamp for a part (w, h: its size on the board) centred at (cx, cy) */
+function lamp(cx, cy, w, h, i, dark = true) {
+  const s = S.s, on = stateOf(i) === 1; if (!on && !dark) return;
+  const lw = Math.min(9, Math.max(2, w * s * 0.7)) / s, lh = Math.min(7, Math.max(2, h * s * 0.7)) / s;
+  (on ? (fresh(i) ? HOT : LIT) : DARK).push(cx - lw / 2, cy - lh / 2, lw, lh);
+}
+/* one transistor too small for its own drawing: a dot at least a pixel and a half across, and its three pads.
+   on: 2 = on in a gate that puts out a 1 (bright), 1 = on in a gate that puts out a 0 (dim), 0 = off.  In CMOS half the
+   transistors are on whatever happens, so it is the bright ones that show the 1s moving. */
+function dot(cx, cy, flip, on, i) {
+  const s = S.s, b = on === 2 ? 1.9 : 1, w = Math.max(8, 1.7 * b / s), h = Math.max(4.6, 1.5 * b / s);   // the bright ones a little bigger, to show from afar
+  (on === 2 ? (fresh(i) ? HOT : LIT) : on ? DIM : DARK).push(cx - w / 2, cy - h / 2, w, h);
+  if (s >= 0.4) { const d = flip ? -1 : 1, yP = cy - d * 2.3 - (flip ? 0 : 2.4), yO = cy + d * 2.3 - (flip ? 2.4 : 0); PADS.push(cx - 3.7, yP, 2.2, 2.4, cx + 1.5, yP, 2.2, 2.4, cx - 1.1, yO, 2.2, 2.4); }
+}
+function paint(list, fill, grow = 0) {
+  if (!list.length) return;
+  ctx.fillStyle = fill; ctx.beginPath();
+  for (let k = 0; k < list.length; k += 4) ctx.rect(list[k] - grow, list[k + 1] - grow, list[k + 2] + 2 * grow, list[k + 3] + 2 * grow);
+  ctx.fill();
+}
+function paintLights() {
+  const s = S.s;
+  paint(PADS, '#9fa8a2'); paint(DARK, s >= DOTS ? '#151b24' : BLUE.off); paint(DIM, BLUE.dim);
+  if (LIT.length || HOT.length) {
+    ctx.globalCompositeOperation = 'lighter';
+    const halo = Math.min(6, Math.max(2.4, 4 * s)) / s;
+    for (const [g, a] of [[halo, 0.22], [halo * 0.5, 0.34]]) { paint(LIT, `rgba(${BLUE.rgb},${a})`, g); paint(HOT, `rgba(${BLUE.rgb},${a * 1.6})`, g * 1.5); }
+    ctx.globalCompositeOperation = 'source-over';
+    paint(LIT, BLUE.on); paint(HOT, BLUE.hot);
+  }
+  PADS.length = LIT.length = HOT.length = DIM.length = DARK.length = 0;
+}
+
+/* a transistor close up: strong blue all through, spilling onto the board around it */
+{ const plain = sot23;
+  sot23 = (cx, cy, flip, on, s) => {
+    plain(cx, cy, flip, false, s); if (!on || !LOOK.lights) return;
+    if (on === 1) { ctx.fillStyle = 'rgba(36,96,176,.75)'; rr(cx - 4, cy - 2.3, 8, 4.6, 0.7); return; }
+    ctx.globalCompositeOperation = 'lighter'; glowDot(cx, cy, 14, BLUE.rgb, 0.9); ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = BLUE.on; rr(cx - 4, cy - 2.3, 8, 4.6, 0.7);
+    ctx.fillStyle = 'rgba(215,236,255,.9)'; rr(cx - 2.4, cy - 1.1, 4.8, 2.2, 1.1);
+    ctx.strokeStyle = '#a9d3ff'; ctx.lineWidth = Math.max(0.3, 0.8 / s); ctx.beginPath(); ctx.roundRect(cx - 4, cy - 2.3, 8, 4.6, 0.7); ctx.stroke();
+  }; }
+
+/* copper of a block: plain (its paths are kept), or coloured by its 1s as on the first board when Traces is on */
+{ const coloured = drawSegs;
+  drawSegs = (I) => {
+    if (LOOK.traces) { coloured(I); return; }
+    const L = I.L, s = S.s;
+    if (!L.plain) {
+      const P = (L.plain = [new Path2D(), new Path2D(), new Path2D(), new Path2D()]), a = 2.4;
+      for (const g of L.segs) {
+        const p = P[g[4] ? 1 : 0]; p.moveTo(I.ax + g[0], I.ay + g[1]); p.lineTo(I.ax + g[2], I.ay + g[3]);
+        if (g[6] === 2 && g[0] !== g[2]) { const d = Math.sign(g[2] - g[0]), x = I.ax + g[2], y = I.ay + g[3]; P[2].moveTo(x, y); P[2].lineTo(x - d * a * 1.6, y - a * 0.8); P[2].lineTo(x - d * a * 1.6, y + a * 0.8); P[2].closePath(); }
+      }
+      for (const v of L.vias) if (!v[3]) { P[3].moveTo(I.ax + v[0] + 1.5, I.ay + v[1]); P[3].arc(I.ax + v[0], I.ay + v[1], 1.5, 0, 6.29); }
+    }
+    ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1.1, 0.75 / s);
+    ctx.strokeStyle = s < 0.15 ? PLAIN.far : PLAIN.bot; ctx.stroke(L.plain[1]); ctx.strokeStyle = s < 0.15 ? PLAIN.far : PLAIN.top; ctx.stroke(L.plain[0]);
+    if (pinnedNet >= 0) {
+      ctx.beginPath(); let any = false;
+      for (const g of L.segs) if (g[5] === pinnedNet) { ctx.moveTo(I.ax + g[0], I.ay + g[1]); ctx.lineTo(I.ax + g[2], I.ay + g[3]); any = true; }
+      if (any) { ctx.strokeStyle = COL.pin; ctx.lineWidth = Math.max(0.7, 0.75 / s) * 3; ctx.stroke(); }
+    }
+    if (s > 0.5) {
+      ctx.fillStyle = PLAIN.top; ctx.fill(L.plain[2]); ctx.fill(L.plain[3]);
+      for (const v of L.vias) if (v[3]) {
+        ctx.beginPath(); ctx.arc(I.ax + v[0], I.ay + v[1], 1.5, 0, 6.29); ctx.fillStyle = '#1d2a22'; ctx.fill(); ctx.strokeStyle = COL.via; ctx.lineWidth = Math.max(0.7, 0.9 / s); ctx.stroke();
+        if (v[3] === 1 && 2.6 * s >= 4.5) { ctx.fillStyle = COL.silk; ctx.font = '600 2.6px "IBM Plex Mono", monospace'; ctx.textAlign = 'end'; ctx.fillText(v[2] === 0 ? '5V' : '0V', I.ax + v[0] - 2.4, I.ay + v[1] + 0.9); ctx.textAlign = 'start'; }
+      }
+    }
+  };
+  const colouredLead = lead;
+  lead = (x1, y1, x2, y2, i) => {
+    if (LOOK.traces) { colouredLead(x1, y1, x2, y2, i); return; }
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.strokeStyle = i === pinnedNet ? COL.pin : PLAIN.top; ctx.lineWidth = Math.max(1.1, 0.75 / S.s); ctx.stroke();
+  }; }
+
+/* one gate: its silkscreen symbol, its own copper, its transistors */
+drawGate = (it) => {
+  const g = it.g, x = it.ax, y = it.ay, s = S.s, on = stateOf(g.outIdx) === 1;
+  const small = g.w * s < 14, body = () => { gateShapePath(x, y, g); ctx.fillStyle = `rgba(54,240,212,${on ? 0.3 + 0.3 * fade(it.glow) : 0})`; ctx.fill(); };
+  if (small && LOOK.gates && on) { ctx.fillStyle = 'rgba(54,240,212,.5)'; ctx.fillRect(x + g.x0, y + 4, g.bodyEnd - g.x0, g.h - 8); }
+  if (s < DOTS && LOOK.lights) lamp(x + (g.x0 + g.bodyEnd) / 2, y + g.h / 2, g.bodyEnd - g.x0, g.h, g.outIdx);
+  if (small) return;
+  if (LOOK.gates && on) body();
+  const detail = GP * s >= 4, lw = Math.max(0.9, 0.7 / s);
+  ctx.lineCap = 'round'; ctx.globalAlpha = LOOK.traces ? 0.55 : 0.8;
+  for (const sg of g.segs) {
+    if (!detail && !(sg[0] === 0 || sg[2] === g.w)) continue;
+    const st = sg[5] === -2 ? 3 : stateOf(sg[5]), v = !LOOK.traces ? 0 : st === 2 || st === 3 ? st : sg[6] ? 1 - st : st;
+    ctx.strokeStyle = sg[5] === pinnedNet && !sg[6] ? COL.pin : !LOOK.traces ? (sg[4] ? PLAIN.bot : PLAIN.top) : v === 1 ? (sg[4] ? COL.litBot : COL.litTop) : v === 0 ? (sg[4] ? COL.cuBot : COL.cuTop) : v === 3 ? '#8a7a55' : COL.unk;
+    ctx.lineWidth = v === 1 ? lw * 1.35 : lw;
+    ctx.beginPath(); ctx.moveTo(x + sg[0], y + sg[1]); ctx.lineTo(x + sg[2], y + sg[3]); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  if (detail && s > 0.9) for (const v of g.vias) { const pw = v[4] === 1; ctx.beginPath(); ctx.arc(x + v[0], y + v[1], pw ? 1.6 : 1.3, 0, 6.29); ctx.fillStyle = pw ? '#1d2a22' : COL.board; ctx.fill(); ctx.strokeStyle = COL.via; ctx.lineWidth = Math.max(pw ? 0.7 : 0.4, (pw ? 0.9 : 0.6) / s); ctx.stroke(); }
+  g.ins.forEach(([px, py_], k) => lead(x + px, y + py_, x + g.x0 + 5, y + py_, g.insIdx[k]));
+  lead(x + g.bodyEnd + (g.inv ? 6 : 0), y + g.h / 2, x + g.w, y + g.h / 2, g.outIdx);
+  ctx.globalAlpha = s < 0.5 ? 0.5 : 0.85; silk(0.9); gateShape(x, y, g); ctx.globalAlpha = 1;
+  if (s >= DOTS && (LOOK.lights || detail)) for (const c of g.cols) {
+    const v = vOf(c.s[0]), eff = v === 2 ? 2 : c.s[1] ? 1 - v : v, lit = LOOK.lights ? (on ? 2 : 1) : 0, P = eff === 0 ? lit : 0, N = eff === 1 ? lit : 0;
+    if (s < 1.6) { dot(x + c.x, y + g.py, false, P, g.outIdx); dot(x + c.x, y + g.ny, true, N, g.outIdx); }
+    else { sot23(x + c.x, y + g.py, false, P, s); sot23(x + c.x, y + g.ny, true, N, s); }
+  }
+  if (s > 2.6) {
+    ctx.fillStyle = COL.silk; ctx.font = '600 2.6px "IBM Plex Mono", monospace';
+    g.cols.forEach((c, k) => { ctx.fillText('Q' + (2 * k + 1), x + c.x - 2.6, y + g.py - 6.2); ctx.fillText('Q' + (2 * k + 2), x + c.x - 2.6, y + g.ny + 8.6); });
+    ctx.fillText('5V', x + g.cols[0].x - 9, y + g.yV - 1); ctx.fillText('0V', x + g.cols[0].x - 9, y + g.yG + 3.2);
+  }
+  if (s * 5 >= 5) { ctx.fillStyle = COL.silk; ctx.font = '600 5px "IBM Plex Mono", monospace'; ctx.fillText(g.b + (g.n > 1 ? g.n : ''), x + g.x0 + 1, y + g.h + 4); }
+};
+
+/* a digit or a key drawn k times bigger, by the first board's own drawing */
+function enlarged(it, k, draw1) {
+  const { ax, ay, g } = it, s = S.s; ctx.save(); ctx.translate(ax, ay); ctx.scale(k, k); S.s = s * k;
+  it.ax = 0; it.ay = 0; it.g = { ...g, w: g.w / k, h: g.h / k, pins: g.pins.map((q) => ({ ...q, x: q.x / k, y: q.y / k })) };
+  draw1(it); it.ax = ax; it.ay = ay; it.g = g; S.s = s; ctx.restore();
+}
+/* register cells and the other parts built from a layout: a lamp for the stored bit from afar, then each transistor */
+let ATX = 0, ATY = 0, BIT = 0;   // where the part being drawn is, and how bright its transistors are
+drawFets = (T, st, s) => {
+  if (s < 1.6) { for (const f of T.fets) dot(ATX + f[0], ATY + f[1], f[2], LOOK.lights && st[f[3]] === f[4] ? BIT : 0, -1); return; }
+  for (const f of T.fets) sot23(f[0], f[1], f[2], st[f[3]] === f[4] ? BIT : 0, s);
+};
+{ const parts = drawLayPart;
+  drawLayPart = (it) => {
+    const T = it.g.T, q = T.k.q;
+    if (it.g.k) { enlarged(it, it.g.k, parts); return; }
+    const s = S.s, o = it.g.keys.findIndex((k) => k === 'q' || k === 'o'); ATX = it.ax; ATY = it.ay; BIT = o >= 0 && stateOf(it.g.ni[o]) === 1 ? 2 : 1;
+    if (q != null && s < DOTS && LOOK.lights) lamp(it.ax + T.w / 2, it.ay + T.h / 2, T.w * 0.5, T.h, it.g.ni[it.g.keys.indexOf('q')]);
+    if (T.w * s >= 5) parts(it);
+    if (LOOK.lights && s >= DOTS && GP * s < 4 && T.fets.length) drawFets(T, layState(it), s);
+  }; }
+
+/* diodes: a lamp while the anode carries a 1, so a ROM's selected row shows as a line of lights; and the bigger digits */
+{ const parts = drawPart;
+  drawPart = (it) => {
+    const p = it.obj, s = S.s;
+    if (p.kind === 'DIODE' && it.w * s < 5) { if (LOOK.lights) lamp(it.ax + 14, it.ay + 6, 14, 8, nidx(it.g.pins[0].net), false); return; }
+    if (p.kind !== 'LED7') { parts(it); return; }
+    enlarged(it, it.g.k, parts);
+  }; }
+
+/* the frame: board, then the lights over it, then the block names (they would be lost under the lights) */
+/* block outlines step back when zoomed out, so the lights stand out */
+{ const outline = drawOutline;
+  drawOutline = (I, hl) => { if (!hl && I.L.tier < 5 && S.s < 0.3) ctx.globalAlpha = I.L.tier < 4 ? 0.4 : 0.7; outline(I, hl); ctx.globalAlpha = 1; }; }
+/* a block's name: across its middle while it is small; once there is something to watch inside, along its top edge */
+const nameMid = bigLabel;
+function nameBlock(I) {
+  const L = I.L, s = S.s; if (L.tier !== 3 || L.h * s < 120) { nameMid(I); return; }
+  const fz = Math.max(11, Math.min(17, (L.w * s) / (L.name.length * 0.62) * 0.85)) / s, x = I.ax + L.pad, y = I.ay + 4 / s;
+  ctx.font = `700 ${fz}px "IBM Plex Sans Condensed", "Arial Narrow", sans-serif`;
+  const tw = ctx.measureText(L.name).width;
+  ctx.fillStyle = 'rgba(7,26,16,.9)'; ctx.fillRect(x - fz * 0.35, y - fz * 0.62, tw + fz * 0.7, fz * 1.24);
+  ctx.fillStyle = I === hoverI ? COL.hl : COL.silk; ctx.fillText(L.name, x, y + fz * 0.34);
+}
+bigLabel = (I) => { NAMES.push(I); };
+function paintOver() {
+  drawOutline(UI, UI === hoverI); paintLights();
+  if (LOOK.labels) {
+    // from afar the display and the keyboard go by the name they share; closer, the names of what is inside them show
+    const far = UI.kids[0].L.w * S.s <= 1100, w = UI.L.w * S.s;
+    if (far && w >= 55 && vis(UI.ax, UI.ay, UI.L.w, UI.L.h)) nameBlock(UI);
+    for (const I of NAMES) if (!UI.kids.includes(I)) nameBlock(I);
+  }
+  NAMES.length = 0;
+}
+
+/* ---------------------------------------------------------------- the buttons */
+/* where the buttons along the top end: they wrap onto more rows on a narrow screen */
+const barFoot = () => { const b = document.querySelector('.tools'); return b.offsetTop + b.offsetHeight + 6; };
+/* the digits and the keyboard under them, filling the screen; on a screen wider than it is tall, with the adder and
+   register A beside them, so the arithmetic is seen while typing */
+const MATH = ['ar.add', 'ar.rega'];
+function frontRect(math = S.cw > 1.25 * S.ch) {
+  const at = (p) => MC.top.item(p), leds = at('display.leds').L.items.filter((x) => x.obj.kind === 'LED7');
+  const all = leds.map((q) => [q.ax, q.ay, q.w, q.h]).concat(['keyboard'].concat(math ? MATH : []).map((p) => { const I = at(p); return [I.ax, I.ay, I.L.w, I.L.h - 10]; }));
+  const x0 = Math.min(...all.map((q) => q[0])) - 30, x1 = Math.max(...all.map((q) => q[0] + q[2])) + 30, y0 = Math.min(...all.map((q) => q[1])) - 30, y1 = Math.max(...all.map((q) => q[1] + q[3])) + 30;
+  const top = barFoot() + 4, s = Math.min(S.cw / (x1 - x0), (S.ch - top - 8) / (y1 - y0));
+  return { s, vx: (x0 + x1) / 2 - S.cw / s / 2, vy: y0 - top / s };
+}
+/* the whole board, clear of the buttons */
+function wholeRect() {
+  const { w, h } = MC.top.L, top = barFoot(), s = Math.min(S.cw / (w * 1.05), (S.ch - top) / (h * 1.03));
+  return { s, vx: w / 2 - S.cw / s / 2, vy: h / 2 - (S.ch + top) / s / 2 };
+}
+function lightsButtons() {
+  const bar = document.querySelector('.tools'), add = (id, text, title) => { const b = H('button', { type: 'button', id, title }, bar, text); return b; };
+  add('frontB', 'User interface', 'Zoom to the display and the keys, with the ALU beside them').addEventListener('click', () => { showCalc(false); $('#info').hidden = true; focusI = UI; pinnedNet = -1; goTo(frontRect()); });
+  for (const [k, text, title] of [['lights', 'Lights', 'Transistors shine blue while they are on'], ['traces', 'Traces', 'Copper turns orange while it carries a 1'], ['gates', 'Gates', 'Gate symbols fill in while their output is 1'], ['labels', 'Labels', 'Block names over the board']]) {
+    const b = add('t_' + k, text, title); b.classList.add('tog'); b.setAttribute('aria-pressed', String(LOOK[k]));
+    b.addEventListener('click', () => { LOOK[k] = !LOOK[k]; b.setAttribute('aria-pressed', String(LOOK[k])); legend(); requestDraw(); });
+  }
+  legend(); resize(); Object.assign(S, wholeRect());   // the header has its final height now
+}
+function legend() {
+  const el = document.querySelector('.levels'); el.querySelectorAll('.lg').forEach((e) => e.remove());
+  const add = (c, t) => { const e = H('span', { cls: 'lg', style: 'color:' + c }, el, t); return e; };
+  if (LOOK.lights) { add('#5aa7ff', '■ bright blue = 1'); add('#3f6fae', '■ dim = 0'); }
+  if (LOOK.traces) { add('var(--lit)', '● orange trace = 1'); }
+  if (LOOK.gates) add('#36f0d4', '■ filled gate = 1');
+  add('#ff6a55', '● red LED = stored 1');
+}

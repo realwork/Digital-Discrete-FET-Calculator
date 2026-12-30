@@ -1,0 +1,16 @@
+<title>HP-35 word trace</title>
+<pre id="out">running</pre>
+<script>
+/*DESIGN*/
+const out = [];
+try {
+  const C = new HP35Machine(); window.C = C;
+  const N = +(new URLSearchParams(location.search).get('n') || 120);
+  for (let w = 0; w < N; w++) {
+    C.toWordStart();
+    const [r, a] = C.pc();
+    out.push(`${w} ${r}:${a == null ? '?' : a.toString(8).padStart(3, '0')} a=${C.regText('a')} b=${C.regText('b')} c=${C.regText('c')} d=${C.regText('d')} dsp=${C.get(C.nets.dff)}`);
+  }
+} catch (e) { out.push('ERROR ' + e.message + '\n' + e.stack); }
+document.getElementById('out').textContent = out.join('\n');
+</script>

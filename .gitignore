@@ -1,0 +1,10 @@
+__pycache__/
+hp35/app/build/
+hp35/app/runtime-x86_64
+# made by hp35/build.py and hp35/build2.py
+hp35/rom.js
+hp35/design_full.js
+hp35/board.html
+hp35/board2.html
+hp35/test.html
+hp35/dbg.html

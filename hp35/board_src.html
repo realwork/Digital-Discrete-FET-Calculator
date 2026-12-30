@@ -1,0 +1,449 @@
+<title>HP-35 Patent Rebuild</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=Arimo:wght@400;700&family=Tinos:ital,wght@1,400;1,700&display=swap" rel="stylesheet">
+<style>
+/* Layout: one screen-filling circuit board (deliberately a single dark look: green solder mask, white
+   silkscreen, copper traces) with the calculator's front panel and an info card floating on it. */
+:root { color-scheme: dark; --board: #0d3b25; --deep: #071a10; --silk: #f1efe2; --ink-2: #b7c7bd; --cu: #b48a4c; --lit: #ffc53d; --panel: #111a15; --panel-2: #1d2823; --rule: #2c3d34; --hl: #ffe14d;
+  --sans: 'IBM Plex Sans', system-ui, sans-serif; --cond: 'IBM Plex Sans Condensed', 'Arial Narrow', sans-serif; --mono: 'IBM Plex Mono', ui-monospace, monospace; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--deep); color: var(--silk); font: 400 14px/1.45 var(--sans); overflow: hidden; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+button { font: inherit; color: inherit; }
+button:focus-visible { outline: 2px solid var(--hl); outline-offset: 2px; }
+.app { position: relative; height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+header { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; padding: 8px max(14px, env(safe-area-inset-right, 0px)) 8px max(14px, env(safe-area-inset-left, 0px)); background: #0a2417; border-bottom: 1px solid var(--rule); }
+header h1 { margin: 0; font: 700 19px/1.1 var(--cond); letter-spacing: .02em; }
+header .sub { font: 500 12px var(--mono); color: var(--ink-2); }
+.levels { display: flex; flex-wrap: wrap; gap: 4px 12px; font: 500 11.5px var(--mono); color: var(--ink-2); align-items: center; }
+.levels span { display: inline-flex; gap: 5px; align-items: center; }
+.levels i { display: inline-block; width: 22px; border-top: var(--lw) solid var(--silk); }
+.stage { position: relative; min-height: 0; }
+canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+canvas.dragging { cursor: grabbing; }
+.tools { position: absolute; top: 10px; left: max(10px, env(safe-area-inset-left, 0px)); display: flex; gap: 6px; flex-wrap: wrap; }
+.tools button { all: unset; cursor: pointer; background: rgba(10, 30, 20, .88); border: 1px solid var(--rule); padding: 5px 11px; font: 600 13px var(--mono); color: var(--silk); border-radius: 6px; }
+.tools button:hover { border-color: var(--silk); }
+.tools button:focus-visible { outline: 2px solid var(--hl); }
+.card { position: absolute; background: rgba(12, 22, 17, .94); border: 1px solid var(--rule); border-radius: 10px; box-shadow: 0 12px 30px -16px #000; }
+.info { top: 10px; right: max(10px, env(safe-area-inset-right, 0px)); width: min(380px, calc(100% - 20px)); padding: 12px 14px; display: grid; gap: 7px; max-height: calc(100% - 20px); overflow: auto; }
+.info .crumbs { display: flex; flex-wrap: wrap; gap: 2px 4px; font: 500 12px var(--mono); color: var(--ink-2); }
+.info .crumbs button { all: unset; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.info .crumbs button:focus-visible { outline: 2px solid var(--hl); }
+.info h2 { margin: 0; font: 700 21px/1.1 var(--cond); }
+.info .tier { font: 600 11px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--hl); }
+.info p { margin: 0; font-size: 13.5px; color: #d9e2dc; }
+.info .eq { font: 500 12.5px/1.6 var(--mono); border-left: 3px solid var(--cu); padding-left: 9px; color: var(--silk); }
+.info .cnt { font: 500 12px var(--mono); color: var(--ink-2); }
+.info .kids { display: flex; flex-wrap: wrap; gap: 5px; }
+.info .kids button { all: unset; cursor: pointer; font: 500 12px var(--mono); padding: 2px 8px; border: 1px solid var(--rule); border-radius: 5px; }
+.info .kids button:hover { border-color: var(--silk); }
+.info .kids button:focus-visible { outline: 2px solid var(--hl); }
+.info .fold { all: unset; cursor: pointer; font: 600 12px var(--mono); color: var(--ink-2); justify-self: end; }
+/* the machine readout beside the calculator: clock controls and what's inside the registers */
+.bench { bottom: 10px; width: 270px; padding: 10px 12px 11px; display: grid; gap: 8px; }
+.bench .bh { display: flex; justify-content: space-between; align-items: baseline; font: 600 11px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--hl); }
+.bench .hide { all: unset; cursor: pointer; font: 600 12px var(--mono); letter-spacing: 0; text-transform: none; color: var(--ink-2); }
+.bench .hide:focus-visible { outline: 2px solid var(--hl); }
+.ctl { display: flex; gap: 6px; }
+.ctl button { all: unset; cursor: pointer; flex: 1; text-align: center; padding: 5px 0; border-radius: 6px; background: var(--panel-2); font: 600 12px var(--mono); }
+.ctl button[aria-pressed="true"] { background: #e88b1d; color: #1a0d00; }
+.ctl button:disabled { opacity: .4; cursor: default; }
+.ctl button:focus-visible { outline: 2px solid var(--hl); }
+.ctl .grow { flex: 1.4; }
+.bench .st { font: 500 12px/1.45 var(--mono); color: var(--ink-2); }
+.bench .st b { color: var(--lit); }
+.bench .note { font: 500 12px/1.4 var(--mono); color: #ffb48c; }
+.bench .st .cm { color: #8fb3a0; }
+.bench.narrow .st { display: none; }
+.mini { position: absolute; left: max(10px, env(safe-area-inset-left, 0px)); top: auto; bottom: 10px; }
+.status { padding: 6px max(14px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px)); background: #0a2417; border-top: 1px solid var(--rule); font: 500 12.5px var(--mono); color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.status b { color: var(--silk); }
+/* ---- the calculator itself, built to look like the 1972 HP-35 pocket calculator: textured black case,
+   red LED window, silver trim, brown key deck with the function names printed above the keys, and
+   sculpted black, grey, blue and cream keys. (Look only, no maker's name: our machine is algebraic, so
+   the wide blue key is = where the HP-35 had ENTER.) Drawn 340 px wide and scaled to fit the screen. */
+.calc { position: absolute; left: max(10px, env(safe-area-inset-left, 0px)); bottom: 10px; width: 340px; transform-origin: 0 100%; filter: drop-shadow(0 16px 22px rgba(0, 0, 0, .65));
+  --print: #ede7d7; --hps: 'Arimo', 'Liberation Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif; --hpr: 'Tinos', 'Liberation Serif', 'Times New Roman', Times, serif;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .16 0 0 0 -.04'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E"); }
+.case { position: relative; padding: 13px 17px 15px; border-radius: 20px 20px 26px 26px;
+  background: var(--grain), linear-gradient(90deg, #191919 0, #3a3a3a 1.6%, #232323 3.4%, #101010 5.6%, #0d0d0d 50%, #101010 94.4%, #202020 96.6%, #363636 98.4%, #171717 100%);
+  box-shadow: inset 0 1px 0 #4a4a4a, inset 0 -3px 2px rgba(0, 0, 0, .8), 0 0 0 1px #040404; }
+.case::before { content: ''; position: absolute; left: 6%; right: 6%; top: 0; height: 8px; border-radius: 20px 20px 0 0; background: linear-gradient(180deg, rgba(255, 255, 255, .07), transparent); pointer-events: none; }
+.bezel { margin: 0 9px; padding: 6px 7px 7px; border-radius: 5px 5px 2px 2px; background: linear-gradient(180deg, #070707, #121212); box-shadow: inset 0 2px 4px #000, 0 1px 0 rgba(255, 255, 255, .07); }
+.win { position: relative; height: 70px; border-radius: 2px; overflow: hidden;
+  background: linear-gradient(180deg, #4d120f 0, #5b1914 7%, #3a0c0a 15%, #240606 19%, #1d0405 60%, #260707 100%);
+  box-shadow: inset 0 0 0 1px #000, inset 0 4px 8px rgba(0, 0, 0, .55); }
+.win::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(172deg, rgba(255, 190, 180, .1) 0, rgba(255, 190, 180, .035) 42%, transparent 43%), linear-gradient(0deg, rgba(255, 60, 40, .05), transparent 30%); }
+.win svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.dseg { fill: #2d0807; } .dseg[data-v="1"], .dseg.lit { fill: #ff3520; filter: drop-shadow(0 0 1.6px rgba(255, 45, 25, .95)) drop-shadow(0 0 5px rgba(255, 30, 10, .45)); }
+.trim { position: relative; z-index: 1; height: 9px; margin: 7px -3px 0; border-radius: 2px 2px 0 0; background: linear-gradient(180deg, #f6f4ee 0, #d4d0c7 28%, #8f8b83 62%, #c9c5bd 82%, #77736c 100%); box-shadow: 0 1px 1px rgba(0, 0, 0, .7); }
+.deck { position: relative; padding: 9px 11px 0; border: 2px solid #b4b0a7; border-top: 0; border-radius: 0 0 5px 5px; overflow: hidden;
+  background: var(--grain), linear-gradient(180deg, #534b43, #4c453e 45%, #463f38);
+  box-shadow: inset 0 4px 6px -2px rgba(0, 0, 0, .55), inset 1px 0 0 rgba(0, 0, 0, .4), inset -1px 0 0 rgba(0, 0, 0, .4), 0 0 0 1px #0a0a0a; }
+.swrow { display: flex; align-items: center; gap: 5px; height: 22px; padding-left: 13px; font: 400 11px/1 var(--hps); letter-spacing: .03em; color: var(--print); }
+.sw { all: unset; cursor: pointer; position: relative; width: 40px; height: 12px; border-radius: 1px; background: #080808; box-shadow: inset 0 1px 2px #000, 0 0 0 1px #24211e, 0 1px 0 rgba(255, 255, 255, .08); }
+.sw i { position: absolute; top: 1px; left: 1px; width: 21px; height: 10px; border-radius: 1px; background: repeating-linear-gradient(90deg, #3e3e3e 0 1.3px, #141414 1.3px 2.9px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18); transition: left .14s; }
+.sw[aria-checked="true"] i { left: 18px; }
+.sw:focus-visible { outline: 2px solid #ffe14d; outline-offset: 2px; }
+.led { width: 6px; height: 6px; margin-left: 1px; border-radius: 50%; background: #4d100c; box-shadow: inset 0 -1px 1px rgba(0, 0, 0, .5); transition: background .07s, box-shadow .07s; }
+.led.on { background: #ff3d24; box-shadow: 0 0 4px 1px rgba(255, 50, 30, .9), 0 0 10px rgba(255, 40, 20, .5); }
+.kb { display: grid; margin-top: 9px; }
+.r5 { display: grid; grid-template-columns: repeat(5, 1fr); margin-bottom: 11px; }
+.r4 { display: grid; grid-template-columns: 46px repeat(3, 1fr); margin-top: 15px; }
+.r4:first-of-type { margin-top: 13px; }
+.cell { display: grid; justify-items: center; align-content: end; gap: 4px; min-width: 0; }
+.cell.span2 { grid-column: span 2; }
+.lab { height: 15px; display: flex; align-items: flex-end; font: 400 12.5px/1 var(--hps); color: var(--print); white-space: nowrap; }
+.lab.u { font-size: 11px; letter-spacing: .05em; }
+.lab.s { font: italic 700 14.5px/1 var(--hpr); }
+.lab sup { font-size: .68em; vertical-align: .55em; line-height: 0; }
+.lab .ov { text-decoration: overline; text-decoration-thickness: 1.2px; }
+.lab.dim { opacity: .62; }
+.k { all: unset; box-sizing: border-box; cursor: pointer; position: relative; display: grid; place-items: center; width: 30px; height: 27px; padding-bottom: 4px; border-radius: 3px 3px 4px 4px; color: #fff; font: 400 18px/1 var(--hps);
+  background: radial-gradient(120% 90% at 50% 18%, var(--f1), var(--f2));
+  box-shadow: inset 0 1px 0 var(--hi), inset 1px 0 0 var(--hs), inset -1px 0 0 var(--hs), inset 0 -4px 0 var(--sk), inset 0 -5px 1px rgba(0, 0, 0, .22), 0 0 0 1px rgba(0, 0, 0, .7), 0 2px 1px 1px rgba(0, 0, 0, .5), 0 5px 7px rgba(0, 0, 0, .35);
+  transition: transform .05s, box-shadow .05s; -webkit-tap-highlight-color: transparent; }
+.k.blk { --f1: #2c2c2c; --f2: #111; --hi: rgba(255, 255, 255, .2); --hs: rgba(255, 255, 255, .06); --sk: #070707; }
+.k.gry { --f1: #6d6b67; --f2: #52504c; --hi: rgba(255, 255, 255, .28); --hs: rgba(255, 255, 255, .08); --sk: #3a3835; }
+.k.blu { --f1: #74bfeb; --f2: #4c9dd2; --hi: rgba(255, 255, 255, .55); --hs: rgba(255, 255, 255, .15); --sk: #2c73a6; text-shadow: 0 1px 0 rgba(20, 70, 110, .35); }
+.k.crm { --f1: #f6f3ea; --f2: #ddd7c9; --hi: #fff; --hs: rgba(255, 255, 255, .5); --sk: #aba493; width: 44px; color: #3b3b39; font-size: 16.5px; }
+.k.wide { width: 87px; font: 700 15px/1 var(--hps); letter-spacing: .02em; }
+.k.op { width: 29px; font-size: 19px; }
+.k.pi { font: italic 400 17px/1 var(--hpr); }
+.k:active, .k.flash { transform: translateY(1.5px); box-shadow: inset 0 1px 0 var(--hi), inset 0 -2px 0 var(--sk), 0 0 0 1px rgba(0, 0, 0, .75), 0 1px 1px rgba(0, 0, 0, .55); }
+.k:focus-visible { outline: 2px solid #ffe14d; outline-offset: 3px; }
+.badge { display: flex; align-items: center; gap: 16px; height: 22px; margin: 16px -11px 0; padding: 0 16px; background: linear-gradient(180deg, #161616, #090909); border-top: 2px solid #b4b0a7; box-shadow: inset 0 1px 0 #000; }
+.badge .logo { font: italic 700 10px/12px var(--hpr); color: #86c6ee; border: 1px solid #5aa7d9; border-radius: 3px; padding: 0 6px; }
+.badge .mark { font: 400 9.5px/1 var(--hps); letter-spacing: .52em; color: #dcd7ca; white-space: nowrap; }
+@media (max-width: 720px) {
+  .info { top: auto; bottom: 10px; max-height: 42%; }
+  header .levels { display: none; }
+}
+</style>
+<div class="app">
+  <header>
+    <h1>HP-35 Patent Rebuild</h1>
+    <span class="sub" id="sub"></span>
+    <div class="levels" aria-label="Silkscreen line weights">
+      <span><i style="--lw:1px"></i>gate</span><span><i style="--lw:1.5px"></i>building block</span><span><i style="--lw:2.5px"></i>unit</span><span><i style="--lw:4px"></i>section</span><span><i style="--lw:6px"></i>processor / calculator</span>
+      <span style="color:var(--lit)">● orange = 1</span><span style="color:var(--cu)">● copper = 0</span><span style="color:#36f0d4">■ transistor on</span><span style="color:#36f0d4">▬ flash = just changed</span>
+    </div>
+  </header>
+  <div class="stage" id="stage">
+    <canvas id="cv" aria-label="The whole calculator as a circuit board. Drag to move, scroll or pinch to zoom, tap an outline to zoom to it."></canvas>
+    <div class="tools">
+      <button type="button" id="fitB">Whole board</button>
+      <button type="button" id="upB">↑ Up</button>
+      <button type="button" id="outB" aria-label="zoom out">−</button>
+      <button type="button" id="inB" aria-label="zoom in">+</button>
+    </div>
+    <div class="card info" id="info"></div>
+    <div class="calc" id="front" role="group" aria-label="The calculator">
+      <div class="case">
+        <div class="bezel"><div class="win"><svg id="lcd" viewBox="0 0 276 70" role="img" aria-label="LED display"></svg></div></div>
+        <div class="trim"></div>
+        <div class="deck">
+          <div class="swrow"><span>STEP</span><button type="button" class="sw" id="runB" role="switch" aria-checked="false" aria-label="Clock running"><i></i></button><span>RUN</span><span class="led" id="led" title="Clock: blinks as the clock ticks"></span></div>
+          <div class="kb" id="keys"></div>
+          <div class="badge"><span class="logo">fet</span><span class="mark">1972 · 5 CHIPS</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="card bench" id="bench">
+      <div class="bh"><span>Inside the machine</span><button class="hide" id="hideF" type="button">hide ▾</button></div>
+      <div class="ctl"><button type="button" id="stepB" class="grow">STEP ▸</button><button type="button" data-spd="0">slow</button><button type="button" data-spd="1">fast</button><button type="button" data-spd="2">max</button></div>
+      <div class="st" id="st"></div>
+      <div class="note" id="note" hidden></div>
+    </div>
+    <div class="tools mini" id="mini" hidden><button type="button" id="showF">calculator ▴</button></div>
+  </div>
+  <div class="status" id="status">Drag to move · scroll or pinch to zoom · tap any outline to zoom to it · tap a key on the board to press it</div>
+</div>
+<script>
+const FET = null;
+/*DESIGN*/
+/*VIEWS*/
+/*BOARD*/
+/* ================================================================ page */
+const $ = (s) => document.querySelector(s);
+cv = $('#cv'); ctx = cv.getContext('2d');
+const BITS = (n, p = 'b') => ({ same: [range(n).map((i) => p + i)] });
+const COLS = (names, start = 1) => ({ col: Object.fromEntries(names.map((n, i) => [n, start + i])) });
+for (const R of ['A', 'B', 'C', 'D', 'E', 'F', 'M']) HINTS[R + 'REG'] = { col: Object.fromEntries(range(60).map((k) => ['r' + (k + 1), 62 - k])) };
+Object.assign(HINTS, {
+  // the seven registers in three columns: A and B, then C = X and D = Y, then E = Z, F = T and M
+  AR20: { same: [['rega', 'regb'], ['regc', 'regd'], ['rege', 'regf', 'regm']], split: [['rega', 'regb'], ['regc', 'regd'], ['rege', 'regf', 'regm']] },
+  SR28: { col: Object.fromEntries(range(28).map((k) => ['r' + (k + 1), 32 - k])) }, ABUF: { col: Object.fromEntries(range(8).map((k) => ['r' + (k + 1), 10 - k])) },
+  // floorplan, read like a page: clock, keyboard, timing chip and ROM 0; then ROMs 1 and 2; then the Is/WS bus gates,
+  // the arithmetic chip and the display
+  HP35: { col: { clock: 1, keyboard: 2, ct: 3, rom0: 4, rom1: 5, rom2: 6, isbus: 7, wsbus: 7, ar: 8, display: 9 }, bandStart: ['rom1', 'isbus'] },
+  ROWDEC16: { col: Object.fromEntries(range(16).map((w) => ['w' + w, 2 + (w >> 3)]).concat(range(4).map((i) => ['n' + i, 1]))) },
+  COLDEC16: { col: Object.fromEntries(range(16).map((c) => ['c' + c, 2 + (c >> 3)]).concat(range(4).map((i) => ['n' + i, 1]))) },
+});
+// the keyboard as the calculator has it: five across on top, ENTER two wide, then four across for the numbers
+HINTS.KEYBOARD = { keypad: [['pow', 'log', 'ln', 'exp', 'clr'], ['sqrt', 'arc', 'sin', 'cos', 'tan'], ['inv', 'xy', 'rdn', 'sto', 'rcl'], [['enter', 2], 'chs', 'eex', 'clx'],
+  ['-', '7', '8', '9'], ['+', '4', '5', '6'], ['*', '1', '2', '3'], ['/', '0', '.', 'pi']] };
+// the display reads like one: digit after digit, each digit's eight segment gates just left of it
+HINTS.LEDS15 = { col: Object.fromEntries(range(15).flatMap((i) => { const p = 14 - i; return range(8).map((j) => [`l${i}_${j}`, 2 * p + 1]).concat([[`led${i}`, 2 * p + 2]]); })) };
+// the column selector as a grid (a row per bit); the diode array's bit lines leave in the selector's order, so the
+// ribbon between them fans out without crossing
+for (const n of [0, 1, 2]) {
+  HINTS['COLMUX' + n] = { selector: true };
+  HINTS['DIODEARRAY' + n] = { colKey: (net) => { const m = /bl(\d+)_(\d+)$/.exec(net); return m ? +m[1] * 16 + 15 - +m[2] : 1e9; } };
+}
+const NN = { ct: 'Control & Timing chip', rom0: 'ROM 0', rom1: 'ROM 1', rom2: 'ROM 2', ar: 'Arithmetic & Register chip', display: 'Display', keyboard: 'Keyboard', clock: 'Clock and power-on',
+  rega: 'Register A', regb: 'Register B (display mask)', regc: 'Register C = X', regd: 'Register D = Y', rege: 'Register E = Z', regf: 'Register F = T', regm: 'Register M (memory)',
+  arr: 'ROM array', mpc: 'Microprogrammed controller 46', cnt: 'System counter 42', keys: 'Keyboard scanner', sr: 'Address / return / status register', abuf: 'Address buffer 68',
+  ptr: 'Pointer 44', add: 'Adder', cf: 'Carry flip-flop 66', stq: 'Status bit counter', tim: 'Digit timing', isr: 'Is register 90', dec: 'Instruction decoder 92', disp: 'Display decoder 94',
+  anode: 'Anode driver', cathode: 'Cathode driver', leds: 'LED display' };
+const _nn = niceName;
+niceName = (k) => NN[k.name] || _nn(k);
+lay(MC.top); place(MC.top, 0, 0);
+const ALLC = counts(MC.top);
+indexGates();
+$('#sub').textContent = `${fmtN(ALLC.gates)} gates · ${fmtN(ALLC.cells)} register cells · ${fmtN(ALLC.diodes)} diodes · HP’s own program · every part placed`;
+function resize() {
+  const r = $('#stage').getBoundingClientRect(); S.dpr = devicePixelRatio || 1; S.cw = r.width; S.ch = r.height;
+  cv.width = Math.round(r.width * S.dpr); cv.height = Math.round(r.height * S.dpr); requestDraw();
+}
+new ResizeObserver(resize).observe($('#stage'));
+resize();
+Object.assign(S, fitRect(0, 0, MC.top.L.w, MC.top.L.h, 1.05));
+
+/* ---------------------------------------------------------------- info card */
+const chainOf = (I) => { const c = []; for (let x = I; x; x = x.parent) c.unshift(x); return c; };
+const titleOf = (I) => (I.parent ? niceName(I) : 'Calculator');
+function showInfo(I, prim) {
+  const el = $('#info'); el.innerHTML = '';
+  const fold = H('button', { cls: 'fold', type: 'button' }, el, 'hide ▴'); fold.addEventListener('click', () => { el.hidden = true; $('#status').textContent = 'Info card hidden · tap an outline to bring it back'; });
+  const cr = H('div', { cls: 'crumbs' }, el);
+  chainOf(I).forEach((x, k) => { if (k) cr.append('›'); const b = H('button', { type: 'button' }, cr, titleOf(x)); b.addEventListener('click', () => zoomTo(x)); });
+  if (prim) {
+    const b = kindBase(prim.kind), [ttl, txt] = KIND_TEXT[b] || [prim.kind, ''];
+    H('div', { cls: 'tier' }, el, isGate(prim) ? `Level 1 · gate · ${FETS(prim.kind)} transistors` : 'Level 1 · part');
+    H('h2', null, el, ttl);
+    H('p', null, el, txt + (isGate(prim) && FETS(prim.kind) ? ` Inside the outline: its transistors in pairs, P (pulls up to 5 V) over N (pulls down to 0 V); teal = switched on.` : ''));
+    if (EQ.KINDS[b]) H('div', { cls: 'eq' }, el, EQ.KINDS[b]);
+  } else {
+    const t = I.t;
+    H('div', { cls: 'tier' }, el, `Level ${t.tier} · ${TIERS[t.tier].name}`);
+    H('h2', null, el, titleOf(I));
+    if (t.text) H('p', null, el, t.text);
+    const eq = eqFor(I.type); if (eq) { const e = H('div', { cls: 'eq' }, el); eq.forEach((l) => H('div', null, e, l)); }
+    const c = counts(I); H('div', { cls: 'cnt' }, el, `${fmtN(c.gates)} gates · ${fmtN(c.fets)} transistors${c.diodes ? ` · ${c.diodes} diodes` : ''}`);
+    if (I.kids.length) {
+      H('div', { cls: 'cnt' }, el, 'Zoom into:');
+      const k = H('div', { cls: 'kids' }, el);
+      for (const x of I.kids) { const b = H('button', { type: 'button' }, k, niceName(x)); b.addEventListener('click', () => zoomTo(x)); }
+    }
+  }
+  el.hidden = false;
+}
+function onViewChanged() {}
+
+/* ---------------------------------------------------------------- pan, zoom, tap */
+const pts = new Map(); let moved = false, pinch = null;
+const local = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+cv.addEventListener('pointerdown', (e) => {
+  if (e.button) return;   // only the main button (or a finger) taps and drags
+  cv.setPointerCapture(e.pointerId); const [x, y] = local(e); pts.set(e.pointerId, { x, y }); moved = false; cv.classList.add('dragging');
+  if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), s: S.s }; }
+});
+cv.addEventListener('pointermove', (e) => {
+  const [x, y] = local(e), p = pts.get(e.pointerId);
+  if (!p) { hover(x, y); return; }
+  const dx = x - p.x, dy = y - p.y;
+  if (Math.abs(dx) + Math.abs(dy) > 2) moved = true;
+  p.x = x; p.y = y;
+  if (pts.size === 1 && moved) { cancelAnimationFrame(anim); S.vx -= dx / S.s; S.vy -= dy / S.s; requestDraw(); }
+  else if (pts.size === 2 && pinch) { const [a, b] = [...pts.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); zoomAt((a.x + b.x) / 2, (a.y + b.y) / 2, (pinch.s * d / pinch.d) / S.s); }
+});
+const up = (e) => {
+  const [x, y] = local(e); if (!pts.delete(e.pointerId)) return; if (pts.size < 2) pinch = null;
+  if (!pts.size) { cv.classList.remove('dragging'); if (!moved) tap(x, y); }
+};
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', (e) => { pts.delete(e.pointerId); pinch = null; });
+cv.addEventListener('wheel', (e) => { e.preventDefault(); cancelAnimationFrame(anim); const [x, y] = local(e); zoomAt(x, y, Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0018))); }, { passive: false });
+function hover(x, y) {
+  const { I, prim } = hitAt(S.vx + x / S.s, S.vy + y / S.s);
+  if (I === hoverI && prim === hoverPrim) return;
+  hoverI = I; hoverPrim = prim; requestDraw();
+  const path = chainOf(I).map(titleOf).join(' › ');
+  $('#status').innerHTML = `<b>${path}</b>${prim ? ' › ' + ((KIND_TEXT[kindBase(prim.obj.kind)] || [prim.obj.kind])[0]) + (prim.obj.kind === 'KEY' ? ' (tap to press)' : '') : ''}`;
+}
+function tap(x, y) {
+  const { I, prim } = hitAt(S.vx + x / S.s, S.vy + y / S.s);
+  // parts you can press: they show it for a moment on the board, like the panel's buttons
+  if (prim && (prim.obj.kind === 'KEY' || prim.obj.kind === 'STEPBTN')) { prim.obj.flash = performance.now() + 220; setTimeout(requestDraw, 240); }
+  if (prim && prim.obj.kind === 'KEY') { pressKey(prim.obj.key); return; }
+  if (prim && prim.obj.kind === 'RUNSW') return $('#runB').click();
+  if (prim && prim.obj.kind === 'STEPBTN') {
+    if (MC.run()) { note(RUNNOTE); return; }
+    $('#stepB').click(); return;
+  }
+  if (prim && (prim.kind === 'gate' || prim.kind === 'part')) {
+    if (prim.kind === 'gate') { const c = prim.g.cols; pinnedNet = prim.g.outIdx; }
+    focusI = I; goTo(fitRect(prim.ax - 10, prim.ay - 10, prim.w + 20, prim.h + 24, 1.6)); showInfo(I, prim.obj); return;
+  }
+  pinnedNet = -1;
+  zoomTo(I);
+}
+$('#fitB').addEventListener('click', () => { focusI = MC.top; pinnedNet = -1; goTo(fitRect(0, 0, MC.top.L.w, MC.top.L.h, 1.05)); showInfo(MC.top); });
+$('#upB').addEventListener('click', () => { const I = focusI && focusI.parent ? focusI.parent : MC.top; pinnedNet = -1; zoomTo(I); });
+$('#inB').addEventListener('click', () => zoomAt(S.cw / 2, S.ch / 2, 1.6));
+$('#outB').addEventListener('click', () => zoomAt(S.cw / 2, S.ch / 2, 1 / 1.6));
+
+/* ---------------------------------------------------------------- the front panel */
+// The display is multiplexed: one position lights at a time.  Like an eye, the panel remembers every segment lit
+// during a whole word (56 clocks) and shows that; the board shows the scan itself.
+const SELN = MC.nets.sel.map(nidx), SEGNN = MC.nets.seg.map(nidx), STARTN = nidx(MC.nets.start);
+let acc = new Uint8Array(15), shown = new Uint8Array(15);
+// the board's LED digits show the last full scan too, as the eye sees them (LED digit d sits at scan position 14 - d)
+function ledHeld(p, j) { return p.digit != null && ((shown[14 - p.digit] >> j) & 1) === 1; }
+const lcdEls = [];
+(function lcd() {
+  // 15 small slanted red LED positions in a wide dark-red window (sign, digits, and the point in a position of its own)
+  const svg = $('#lcd'), w = 8.2, h = 16.5, t = 2.0, hh = h / 2, g = 0.7, pitch = 16.1, y0 = 26;
+  const hs = (y) => `M${g} ${y}L${g + t / 2} ${y - t / 2}H${w - g - t / 2}L${w - g} ${y}L${w - g - t / 2} ${y + t / 2}H${g + t / 2}Z`;
+  const vs = (x, a, b) => `M${x} ${a + g}L${x + t / 2} ${a + g + t / 2}V${b - g - t / 2}L${x} ${b - g}L${x - t / 2} ${b - g - t / 2}V${a + g + t / 2}Z`;
+  for (let i = 14; i >= 0; i--) {
+    const x = 18 + (14 - i) * pitch, G = E('g', { transform: `translate(${x} ${y0}) skewX(-9)` }, svg), segs = [];
+    [hs(0), vs(w, 0, hh), vs(w, hh, h), hs(h), vs(0, hh, h), vs(0, 0, hh), hs(hh)].forEach((dd) => segs.push(E('path', { d: dd, class: 'dseg' }, G)));
+    segs.push(E('circle', { cx: w / 2, cy: h - 0.2, r: 1.35, class: 'dseg' }, G));
+    lcdEls[i] = segs;
+  }
+})();
+function sampleDisplay() {   // after each clock: which position is lit, with which segments
+  if (VALS[STARTN] === 1) { shown = acc; acc = new Uint8Array(15); snap(); }
+  for (let i = 0; i < 15; i++) if (VALS[SELN[i]] === 1) { let v = 0; for (let j = 0; j < 8; j++) if (VALS[SEGNN[j]] === 1) v |= 1 << j; acc[i] |= v; break; }
+}
+const LED = $('#led');
+let snapshot = null;
+function snap() {   // at the start of a word every register is home: read the digits and the instruction
+  const s = {}; for (const R of 'abcdefm') s[R] = MC.regText(R);
+  s.pc = MC.pc(); s.dsp = MC.get(MC.nets.dff); s.clocks = MC.clocks; snapshot = s;
+  // the loop in ROM 0 where the program waits for a key: how many words it has been there, and since the last key went in
+  const [r, a] = s.pc, wait = r === 0 && a >= 0o306 && a <= 0o316;
+  loopWords = wait ? loopWords + 1 : 0; sentWords++;
+  if (!wait || sentWords > 300) taken = true;
+  if (TYPED.wait.length) feedKeys();
+}
+// The program takes a key once it has seen the last one let go (a few words into the loop) and has left the loop for it.
+let loopWords = 0, sentWords = 0, taken = true;
+TYPED.ready = () => !MC.keyHeld && taken && loopWords >= 4;
+TYPED.send = (k) => { MC.hold(k); releaseAt = MC.clocks + HOLD; taken = false; sentWords = 0; };
+TYPED.clear = 'clr';
+TYPED.onHome = () => { MC.keyHeld = null; releaseAt = 0; loopWords = 4; taken = true; acc = new Uint8Array(15); shown = new Uint8Array(15); snap(); };
+const fmtReg = (t) => `${t[0]} ${t.slice(1, 11)} ${t.slice(11)}`;
+function front() {
+  for (let i = 0; i < 15; i++) lcdEls[i].forEach((e, j) => e.setAttribute('data-v', (shown[i] >> j) & 1 ? '1' : '0'));
+  LED.classList.toggle('on', ((MC.clocks / 56) | 0) % 2 === 1);
+  if (!snapshot) snap();
+  const s = snapshot, [r, a] = s.pc, ins = r == null ? '?' : ROMTEXT[r * 256 + a];
+  const bit = (MC.clocks - s.clocks) % 56;
+  $('#st').innerHTML = `ROM <b>${r}</b> · address <b>${a == null ? '?' : a.toString(8).padStart(3, '0')}</b> · <b>${ins}</b>` +
+    `<br>word time: bit ${bit} of 56 · ${fmtN(MC.clocks)} clocks · display ${s.dsp ? 'on' : 'off'}${waitingText()}` +
+    `<br>X (C) <b>${fmtReg(s.c)}</b><br>Y (D) <b>${fmtReg(s.d)}</b> · Z (E) <b>${fmtReg(s.e)}</b><br>T (F) <b>${fmtReg(s.f)}</b> · M <b>${fmtReg(s.m)}</b>` +
+    `<br>A <b>${fmtReg(s.a)}</b> · B <b>${fmtReg(s.b)}</b>`;
+}
+function act(fn) { const before = VALS.slice(); fn(); lastAct = performance.now(); markActivity(before); front(); requestDraw(); }
+function clocks(n) { for (let i = 0; i < n; i++) { MC.clock(); sampleDisplay(); if (releaseAt && MC.clocks >= releaseAt) { MC.release(); releaseAt = 0; } } }
+// The HP-35 keyboard.  [printed label (html), key colour, machine key, label style, words for screen readers, text on the key]
+const HPROWS = [
+  [['x<sup>y</sup>', 'blk', 'pow', 's', 'x to the y'], ['log', 'blk', 'log'], ['ln', 'blk', 'ln'], ['e<sup>x</sup>', 'blk', 'exp', 's', 'e to the x'], ['CLR', 'blu', 'clr', 'u', 'clear all']],
+  [['√<span class="ov">x</span>', 'blk', 'sqrt', 's', 'square root'], ['arc', 'gry', 'arc', null, 'arc (inverse trig)'], ['sin', 'gry', 'sin'], ['cos', 'gry', 'cos'], ['tan', 'gry', 'tan']],
+  [['1/x', 'blk', 'inv', 's', 'one over x'], ['x⇄y', 'blk', 'xy', 's', 'swap x and y'], ['R↓', 'blk', 'rdn', 'u', 'roll down'], ['STO', 'blk', 'sto', 'u', 'store'], ['RCL', 'blk', 'rcl', 'u', 'recall']],
+  [[null, 'blu wide', 'enter', null, 'enter', 'ENTER↑'], ['CH S', 'blu', 'chs', 'u', 'change sign'], ['E EX', 'blu', 'eex', 'u', 'enter exponent'], ['CL <i>x</i>', 'blu', 'clx', 'u', 'clear x']],
+];
+const HPNUM = [[['−', '-'], '7', '8', '9'], [['+', '+'], '4', '5', '6'], [['×', '*'], '1', '2', '3'], [['÷', '/'], '0', '·', 'π']];
+const keyBtn = {};
+function hpKey(row, [lab, col, k, ls, words, cap]) {
+  const cell = H('div', { cls: 'cell' + (/wide/.test(col) ? ' span2' : '') }, row);
+  if (lab) { const l = H('div', { cls: 'lab' + (ls ? ' ' + ls : '') }, cell); H('span', null, l).innerHTML = lab; }
+  const b = H('button', { type: 'button', cls: 'k ' + col }, cell, cap || '');
+  wire(b, k, words || lab);
+}
+function wire(b, k, words) { b.setAttribute('aria-label', words); (keyBtn[k] || (keyBtn[k] = [])).push(b); b.addEventListener('click', () => pressKey(k)); }
+// a press holds the key for 40 word times (2,240 clocks): long enough for the scanner to find it and the program to see it
+const HOLD = 40 * 56;
+let releaseAt = 0;
+function pressKey(k) {
+  act(() => typeKey(k));
+  (keyBtn[k] || []).forEach((b) => { b.classList.add('flash'); setTimeout(() => b.classList.remove('flash'), 180); });
+  if (!MC.run()) note(STEPNOTE);
+}
+for (const r of HPROWS) { const row = H('div', { cls: 'r5' }, $('#keys')); r.forEach((d) => hpKey(row, d)); }
+for (const r of HPNUM) {
+  const row = H('div', { cls: 'r4' }, $('#keys'));
+  r.forEach((d) => {
+    const cell = H('div', { cls: 'cell' }, row);
+    if (Array.isArray(d)) { const b = H('button', { type: 'button', cls: 'k blu op' }, cell, d[0]); wire(b, d[1], { '-': 'minus', '+': 'plus', '*': 'times', '/': 'divide' }[d[1]]); return; }
+    const b = H('button', { type: 'button', cls: 'k crm' + (d === 'π' ? ' pi' : '') }, cell, d);
+    wire(b, d === '·' ? '.' : d === 'π' ? 'pi' : d, d === '·' ? 'decimal point' : d === 'π' ? 'pi' : d);
+  });
+}
+document.addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey || forButton(e)) return;
+  const map = { '*': '*', x: '*', X: '*', '/': '/', '+': '+', '-': '-', Enter: 'enter', '=': 'enter', '.': '.', ',': '.', Escape: 'clr', Backspace: 'clx', Delete: 'clx', e: 'eex', E: 'eex',
+    n: 'chs', '_': 'chs', s: 'sin', c: 'cos', t: 'tan', a: 'arc', l: 'ln', g: 'log', q: 'sqrt', r: 'sqrt', i: 'inv', p: 'pi', '^': 'pow', y: 'pow', w: 'xy', d: 'rdn', m: 'sto', k: 'rcl' };
+  const k = /^[0-9]$/.test(e.key) ? e.key : map[e.key];
+  if (k) { e.preventDefault(); if (!e.repeat) pressKey(k); }
+  else if (e.key === ' ') { e.preventDefault(); $('#stepB').click(); }
+});
+// speeds: clocks per second (max = as many as fit in a frame).  The real HP-35 ran about 200,000.
+const SPEEDS = [['slow', 14], ['fast', 2000], ['max', Infinity]];
+let timer = null, spd = 2, owed = 0, lastT = 0;
+function tick(now) {
+  if (!timer) return;
+  const rate = SPEEDS[spd][1], dt = Math.min(100, now - (lastT || now)); lastT = now;
+  const before = VALS.slice(); let n = 0;
+  if (rate === Infinity) { const end = performance.now() + (TYPED.wait.length || !taken ? 80 : 28); do { clocks(56); n += 56; } while (performance.now() < end && n < 8960); }   // longer turns while someone is typing
+  else { owed += rate * dt / 1000; n = Math.floor(owed); owed -= n; clocks(n); }
+  if (n) { lastAct = now; markActivity(before); front(); requestDraw(); }
+  timer = requestAnimationFrame(tick);
+}
+function startRun() { if (timer) cancelAnimationFrame(timer); lastT = 0; owed = 0; timer = requestAnimationFrame(tick); }
+function stopRun() { if (timer) cancelAnimationFrame(timer); timer = null; }
+function showSpd() { document.querySelectorAll('[data-spd]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.spd === spd))); }
+document.querySelectorAll('[data-spd]').forEach((b) => b.addEventListener('click', () => { spd = +b.dataset.spd; showSpd(); }));
+$('#stepB').addEventListener('click', () => { if (!MC.run()) flashKind('STEPBTN'); if (!MC.run()) act(() => clocks(1)); });
+function setRunning(on) {
+  act(() => MC.setRun(on)); $('#runB').setAttribute('aria-checked', String(on)); $('#stepB').disabled = on;
+  if (on) startRun(); else stopRun();
+}
+$('#runB').addEventListener('click', () => setRunning(!MC.run()));
+function fitCalc() {
+  const f = $('#front'), b = $('#bench'); if (f.hidden) return;
+  const r = $('#stage').getBoundingClientRect(), W = f.offsetWidth, Hh = f.offsetHeight;
+  const k = Math.min(1, (r.height - 20) / Hh, (r.width - 20) / W); f.style.transform = `scale(${k})`;
+  const right = f.offsetLeft + W * k, room = r.width - right - 20;
+  b.classList.toggle('narrow', room < 260);
+  if (room >= 260) Object.assign(b.style, { left: right + 12 + 'px', right: '', top: '', bottom: '10px', width: Math.min(340, room) + 'px' });
+  else Object.assign(b.style, { left: '10px', right: '10px', top: '10px', bottom: 'auto', width: 'auto' });
+}
+new ResizeObserver(fitCalc).observe($('#stage'));
+function showCalc(on) {
+  $('#front').hidden = !on; $('#bench').hidden = !on; $('#mini').hidden = on;
+  if (on) { if (innerWidth < 720) $('#info').hidden = true; fitCalc(); }
+}
+$('#hideF').addEventListener('click', () => showCalc(false));
+$('#showF').addEventListener('click', () => showCalc(true));
+
+/* ---------------------------------------------------------------- start: power on, then 30 sin part way through */
+{ const q = new URLSearchParams(location.search);
+  let w = 0; do { MC.toWordStart(); snap(); } while (!TYPED.ready() && ++w < 3000);
+  TYPED.home = saveMachine();
+  MC.key('3'); MC.key('0'); MC.toWordStart(); TYPED.send('sin');
+  clocks(+(q.get('pre') || 3000)); for (let i = 0; i < 112; i++) clocks(1); }
+showSpd();
+if (!new URLSearchParams(location.search).get('still')) setRunning(true);
+front(); focusI = MC.top; showInfo(MC.top); showCalc(innerWidth >= 720 && new URLSearchParams(location.search).get('calc') !== '0');
+{ const q = new URLSearchParams(location.search).get('focus'); if (q) { try { const I = MC.top.item(q); focusI = I; Object.assign(S, fitRect(I.ax, I.ay, I.L.w, I.L.h)); showInfo(I); } catch (e) {} } }
+requestDraw();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(requestDraw);
+</script>

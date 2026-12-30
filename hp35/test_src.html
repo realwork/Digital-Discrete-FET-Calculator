@@ -1,0 +1,31 @@
+<title>HP-35 gate-level tests</title>
+<pre id="out">running</pre>
+<script>
+/*DESIGN*/
+/*TRACE*/
+const out = []; let fails = 0;
+const check = (name, ok, info) => { if (!ok) fails++; out.push((ok ? 'PASS ' : 'FAIL ') + name + (info ? '  ' + info : '')); };
+try {
+  let t0 = performance.now();
+  const C = new HP35Machine();
+  check('HP-35 builds', C.floating.length === 0, `${C.counts.gates} gates, ${C.counts.ffs} register cells, ${C.counts.diodes} diodes · ${Math.round(performance.now() - t0)} ms` + (C.floating.length ? ' · floating: ' + C.floating.slice(0, 10).join(', ') : ''));
+  t0 = performance.now(); let c0 = C.clocks;
+  let w = 0; do { C.toWordStart(); } while (!C.idle() && ++w < 3000);
+  const dt = performance.now() - t0;
+  check('power-on reaches the idle loop', C.idle(), `${w} words, pc ${C.pc()} · ${Math.round((C.clocks - c0) / dt * 1000)} clocks/s`);
+  check('power-on display', C.display().trim() === '0.', JSON.stringify(C.display()) + ' C=' + C.regText('c') + ' A=' + C.regText('a') + ' B=' + C.regText('b'));
+  let bad = 0, first = '', keys = 0; t0 = performance.now(); c0 = C.clocks;
+  for (const sc of TRACE) {
+    for (const st of sc.steps) {
+      C.key(st.k); keys++;
+      const got = { disp: C.display().trim() }; for (const R of 'abcdefm') got[R] = C.regText(R);
+      const diffs = Object.keys(st.want).filter((k) => String(got[k]) !== String(st.want[k]));
+      if (diffs.length) { bad++; if (!first) first = `${sc.name}, key ${st.k}: ` + diffs.map((k) => `${k} got ${got[k]} want ${st.want[k]}`).join('; '); break; }
+    }
+    if (bad) break;
+  }
+  check(`${keys} keys match the model (registers and display)`, bad === 0, first + ` · ${Math.round((C.clocks - c0) / (performance.now() - t0) * 1000)} clocks/s`);
+} catch (e) { fails++; out.push('ERROR ' + e.message + '\n' + e.stack); }
+out.unshift(fails ? `${fails} FAILED` : 'ALL PASS');
+document.getElementById('out').textContent = out.join('\n');
+</script>

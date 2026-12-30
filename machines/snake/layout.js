@@ -216,7 +216,7 @@ HINTS.KEYS4 = { custom(I, items, ports, tier, pad) {
 } };
 HINTS.LATCH5 = { custom(I, items, ports, tier, pad) { stack(I, items, ports, tier, pad, [['nr', 'np', 'w0', 'w1', 'x0', 'x1', 'x2', 'x3', 'x4'], ['y0', 'c0', 'y1', 'c1', 'y2', 'c2'], ['y3', 'c3', 'y4', 'c4'], range(5).map((i) => `a${i}+d${i}`)], { left: nn('e', 5), right: ['A0', 'A1', 'A2', 'A3', 'A7', 'D0', 'D1', 'D2', 'D3', 'D7', 'in', 'out', 'port', 'clk', 'rst_n', 'sc'], gap: 30 }); } };
 HINTS.PORT5 = { custom(I, items, ports, tier, pad) { columns(I, items, ports, tier, pad, [['keys'], ['cells', 'clock']], { right: ['A0', 'A1', 'A2', 'A3', 'A7', 'D0', 'D1', 'D2', 'D3', 'D7', 'in', 'out', 'port', 'clk', 'rst_n', 'sc'], titles: 40, name: (b) => niceName(b.obj).toUpperCase() }); } };
-HINTS.CLOCK9 = { custom(I, items, ports, tier, pad) { stack(I, items, ports, tier, pad, [['runsw', 'step', 'rk'], ['osc', 'ng', 'sel', 'ck', 'por', 'rs']], { gap: 50 }); } };
+HINTS.CLOCK9 = { custom(I, items, ports, tier, pad) { stack(I, items, ports, tier, pad, [['runsw', 'step', 'rk'], ['osc', 'ng', 'sel', 'ck', 'por', 'rs']], { gap: 50, at: { runsw: 50 } }); } };
 
 /* ---------------------------------------------------------------- the whole board */
 const NAMES9 = { screen: 'Screen', score: 'Score', port: 'Controls', core: 'Processor core', mem: 'Which byte of memory?', rom: 'Program: the game itself', ir: 'Instruction register', ctl: 'Control unit', ram: 'Memory: the snake' };

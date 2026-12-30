@@ -9,7 +9,7 @@ ones and zeros move.
 <!-- series -->
 | | Machine | What it is | |
 |---|---|---|---|
-| 1 | **4-bit adder** | Eight switches, four full adders and a row of lights. Set two numbers and watch the carry ripple along. Every processor has one of these at its heart. | planned |
+| 1 | **4-bit adder** | Eight switches, four full adders and a row of lights. Set two numbers and watch the carry ripple along. Every processor has one of these at its heart. | [Run it](https://realwork.github.io/Digital-Discrete-Processors/Discrete-Adder.html) |
 | 2 | **Tiny 8-bit computer** | A complete computer with 16 bytes of memory. Pick a program or write your own, then watch it run one step at a time. | planned |
 | 3 | **HP-35 calculator** | The first scientific pocket calculator, from 1972, rebuilt from its patent and running its own program. | [Run it](https://realwork.github.io/Digital-Discrete-Processors/Discrete-HP35.html) |
 | 4 | **Snake machine** | A bigger processor in the style of the one in an Arduino, with a grid of lights for a screen. Play Snake while you watch it think. | planned |
@@ -17,6 +17,17 @@ ones and zeros move.
 
 There are no chips on these boards: only single transistors, diodes, resistors, switches and LEDs, with every pin wired.
 They are simulations and drawings; none has been built. They are made for teaching, and free to use.
+
+## 4-bit adder
+
+Two numbers go in on eight switches, four full adders add them, and the answer comes out on five lights. A column for
+each bit, as on paper, with the carry crossing to the left. 20 gates, 168 transistors.
+
+![The adder working out 6 + 7 = 13](pictures/discrete_adder.png)
+
+- Flip the switches on the board, or use the + and − buttons
+- **Slow motion** lets a change through one gate at a time. Try 15 + 1, where the carry runs through every column
+- **One column** zooms in until you see the transistors of a single full adder
 
 ## HP-35 calculator
 
@@ -80,3 +91,9 @@ Open `hp35/test.html` after building to run the tests: the gates are compared wi
 - This project's own code is under the [MIT license](LICENSE). See [THIRD-PARTY.md](THIRD-PARTY.md) for the rest.
 
 Built with the help of Claude Code. Not made or endorsed by HP.
+
+## How the smaller machines are made
+
+`machines/` has a folder for each: `machine.js` is the circuit and nothing else, `page.js` its floorplan and panel. They
+run on the HP-35's own simulator and board drawing. `python3 machines/build.py` builds the pages, and `python3 series.py`
+updates the start page.

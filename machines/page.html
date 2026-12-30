@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}} · Digital Discrete Processors</title>
+<meta name="description" content="{{ABOUT}}">
+<style>
+[hidden] { display: none !important; } img { max-width: 100%; }
+/*STYLE*/
+.tools .tog[aria-pressed=true] { background: #17467d; border-color: #6fb2ff; color: #fff; }
+.tools .tog[aria-pressed=false] { color: #93a69b; }
+.home { color: #9cc7ff; font: 600 13px var(--mono); text-decoration: none; } .home:hover { text-decoration: underline; } .home:focus-visible { outline: 2px solid var(--hl); outline-offset: 2px; }
+.panel { left: max(10px, env(safe-area-inset-left, 0px)); bottom: 10px; width: min(400px, calc(100% - 20px)); padding: 12px 14px 14px; display: grid; gap: 10px; }
+.panel .ph { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.panel h2 { margin: 0; font: 700 18px/1.15 var(--cond); }
+.panel .hide { all: unset; cursor: pointer; font: 600 12px var(--mono); color: var(--ink-2); }
+.panel .hide:focus-visible, .btn:focus-visible { outline: 2px solid var(--hl); outline-offset: 1px; }
+.row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.btn { all: unset; box-sizing: border-box; cursor: pointer; min-height: 32px; padding: 5px 12px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--rule); font: 600 13px/1.5 var(--mono); text-align: center; }
+.btn:hover { border-color: var(--silk); } .btn[aria-pressed=true] { background: #17467d; border-color: #6fb2ff; color: #fff; } .btn:disabled { opacity: .4; cursor: default; }
+.say { margin: 0; font-size: 13.5px; line-height: 1.45; color: #d9e2dc; min-height: 4.4em; }
+.mini { position: absolute; left: max(10px, env(safe-area-inset-left, 0px)); top: auto; bottom: 10px; }
+.status { padding: 6px 14px calc(6px + env(safe-area-inset-bottom, 0px)); background: #0a2417; border-top: 1px solid var(--rule); font: 500 12px var(--mono); color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .status b { color: var(--silk); }
+.sumrow { display: grid; grid-template-columns: 1fr auto 1fr auto 1.25fr; align-items: center; gap: 6px; }
+.sumrow i { font: 600 24px/1 var(--cond); color: var(--ink-2); align-self: center; }
+.num { display: grid; justify-items: center; gap: 5px; } .num b { font: 700 40px/1 var(--cond); font-variant-numeric: tabular-nums; } .num code { font: 600 14px/1 var(--mono); color: #8fc3ff; letter-spacing: .12em; } .num .btn { width: 100%; max-width: 84px; padding: 2px 0; font-size: 17px; }
+.ans b { font-size: 54px; color: #ffc14d; } .busy .ans b { color: var(--ink-2); }
+@media (min-width: 900px) { .info { left: 10px; right: auto; top: 54px; width: 400px; max-height: calc(100% - 54px - var(--panelh, 0px) - 30px); } }
+@media (max-width: 899px) { .info { z-index: 3; } }
+@media (max-width: 720px) { .info { top: auto; bottom: 10px; max-height: 46%; } header .levels { display: none; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>{{TITLE}}</h1>
+    <span class="sub" id="sub"></span>
+    <a class="home" id="home" href="index.html" hidden>All machines</a>
+    <div class="levels"></div>
+  </header>
+  <div class="stage" id="stage">
+    <canvas id="cv" aria-label="The {{TITLE}} as a circuit board. Drag to move, scroll or pinch to zoom, tap an outline to zoom to it."></canvas>
+    <div class="tools">
+      <button type="button" id="fitB">Whole board</button>
+      <button type="button" id="upB">↑ Up</button>
+      <button type="button" id="outB" aria-label="zoom out">−</button>
+      <button type="button" id="inB" aria-label="zoom in">+</button>
+    </div>
+    <div class="card info" id="info" hidden></div>
+    <!--PANEL-->
+    <div class="tools mini" id="mini" hidden><button type="button" id="showF">panel ▴</button></div>
+  </div>
+  <div class="status" id="status">Drag to move · scroll or pinch to zoom · tap any outline to zoom to it</div>
+</div>
+<script>
+const FET = null, MACHINE = { title: '{{TITLE}}' };
+/*CODE*/
+</script>
+</body>
+</html>

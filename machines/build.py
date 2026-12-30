@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+"""Builds the pages of the smaller machines.   python3 machines/build.py [name ...]   ->  Discrete-<Name>.html in the project folder
+
+Each machine is a folder here: machine.js is its circuit (gates and parts, nothing else), page.js its floorplan and its
+panel, panel.html the panel's markup.  The engine, the board drawing and the lights are the HP-35's own, cut out of
+logic/ and hp35/ as they are; every cut and swap is checked, so a change there that breaks one stops the build."""
+import os, re, sys
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
+sys.path.insert(0, os.path.join(ROOT, 'hp35'))
+import build2
+MACHINES = {
+    'adder': dict(file='Discrete-Adder.html', title='4-bit adder', cls='AdderMachine',
+                  about='A 4-bit adder drawn as one circuit board of single transistors. Set two numbers with the switches and watch the carry move along.'),
+}
+def read(*p): return open(os.path.join(*p), encoding='utf-8').read()
+def cut(s, x, y):
+    assert s.count(x) == 1, (s.count(x), x); i = s.index(x); return s[i:s.index(y, i)]
+def swap(s, n, a, b):
+    assert s.count(a) == n, (s.count(a), n, a[:90]); return s.replace(a, b)
+
+def engine():
+    L = read(ROOT, 'logic', 'design.js'); B = read(ROOT, 'hp35', 'build.py')
+    names = "const SEGS = { 0: 'abcdef', 1: 'bc', 2: 'abdeg', 3: 'abcdg', 4: 'bcfg', 5: 'acdfg', 6: 'acdefg', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg' };\nconst SEGN = 'abcdefg';\n"
+    return (L[:L.index("/* ---------------------------------------------------------------- names shared by several modules */")] + names
+            + cut(L, "/* ---------------------------------------------------------------- tier 2: building blocks */", "/* ---------------------------------------------------------------- tier 3: units */")
+            + cut(L, "def('ADD4',", "def('NEG4',") + cut(L, "def('ADD3',", "def('BCD4',") + cut(L, "def('DIGIT',", "def('MAG',")
+            + cut(L, "/* ================================================================ the machine: flatten, simulate, drive */", "// handy views of the calculator's state"))
+
+def board():
+    """logic/board.js with the lights of the HP-35's second version; its own floorplan and display are left out"""
+    s = read(ROOT, 'logic', 'board.js'); used = 0
+    for n, a, b in build2.SWAPS:
+        if s.count(a) == n and 'layDigits' not in b: s = s.replace(a, b); used += 1
+    assert used == 21, f'{used} of the 21 drawing swaps found their text'   # the other 13 are for the HP-35's page and display
+    s = swap(s, 1, "  if ((HINTS[I.type] || {}).selector) return laySelector(", "  if ((HINTS[I.type] || {}).custom) return HINTS[I.type].custom(I, items, ports, tier, pad, fz, lh);\n  if ((HINTS[I.type] || {}).selector) return laySelector(")
+    D = read(ROOT, 'hp35', 'discrete.js')
+    lights = (cut(D, "/* what the buttons switch:", "/* ---------------------------------------------------------------- layout: the display above the keyboard */")
+              + cut(D, "/* ---------------------------------------------------------------- the lights\n", "/* a block's name: across its middle")
+              + cut(D, "/* where the buttons along the top end:", "/* the digits and the keyboard under them")
+              + cut(D, "/* the whole board, clear of the buttons */", "function lightsButtons()") + D[D.index("function legend() {"):])
+    return s + swap(lights, 1, "'● red LED = stored 1'", "MACHINE.led || '● red LED = stored 1'")
+
+def page_code():
+    """moving about the board and the info card: the HP-35 page's own code"""
+    s = cut(read(ROOT, 'hp35', 'board_src.html'), "/* ---------------------------------------------------------------- info card */", "/* ---------------------------------------------------------------- the front panel */")
+    s = swap(s, 1, "(I.parent ? niceName(I) : 'Calculator')", "(I.parent ? niceName(I) : MACHINE.title)")
+    s = swap(s, 1, "teal = switched on.", "blue = switched on, bright while the gate puts out a 1.")
+    s = swap(s, 1, "· ${TIERS[t.tier].name}`", "· ${t.level || TIERS[t.tier].name}`")
+    s = swap(s, 1, "  // parts you can press:", "  if (prim && prim.kind === 'part' && tapPart(prim)) return;\n  // parts you can press:")
+    s = swap(s, 1, "(prim.obj.kind === 'KEY' ? ' (tap to press)' : '')", "(prim.obj.kind === 'KEY' ? ' (tap to press)' : prim.obj.kind === 'SWITCH' ? ' (tap to flip)' : '')")
+    return swap(s, 1, "goTo(fitRect(0, 0, MC.top.L.w, MC.top.L.h, 1.05))", "goTo(wholeRect())")
+
+def style():
+    s = cut(read(ROOT, 'hp35', 'board_src.html'), "<style>\n", "/* the machine readout beside the calculator")
+    return re.sub(r'^<style>\n/\*.*?\*/\n', '', s, count=1, flags=re.S)
+
+def build(name):
+    m = MACHINES[name]; D = os.path.join(HERE, name)
+    views = swap(read(ROOT, 'logic', 'views.js'), 1, 'const MC = new Calculator();', f'const MC = new {m["cls"]}();')
+    b = swap(board(), 1, "'LOGIC-GATE CALCULATOR'", 'MACHINE.title.toUpperCase()')
+    js = '\n'.join([engine(), read(HERE, 'parts.js'), read(D, 'machine.js'), views, b, read(HERE, 'shared.js'), page_code(), read(D, 'page.js')])
+    s = read(HERE, 'page.html')
+    for tag, text in (('/*STYLE*/', style()), ('<!--PANEL-->', read(D, 'panel.html')), ('/*CODE*/', js), ('{{TITLE}}', m['title']), ('{{ABOUT}}', m['about'])): assert tag in s, tag; s = s.replace(tag, text)
+    s = s.replace("'Arial Narrow'", "'Liberation Sans Narrow', 'Arial Narrow'").replace('"Arial Narrow"', '"Liberation Sans Narrow", "Arial Narrow"')
+    assert 'fonts.googleapis' not in s
+    open(os.path.join(ROOT, m['file']), 'w', encoding='utf-8').write(s); print('wrote', m['file'], f'{len(s) / 1024:.0f} kB')
+
+if __name__ == '__main__':
+    for n in sys.argv[1:] or MACHINES: build(n)

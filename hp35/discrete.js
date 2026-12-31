@@ -426,7 +426,7 @@ function lightsButtons() {
     const b = add('t_' + k, text, title); b.classList.add('tog'); b.setAttribute('aria-pressed', String(LOOK[k]));
     b.addEventListener('click', () => { LOOK[k] = !LOOK[k]; b.setAttribute('aria-pressed', String(LOOK[k])); legend(); requestDraw(); });
   }
-  legend(); resize(); Object.assign(S, wholeRect());   // the header has its final height now
+  legend(); $('#home').hidden = !/^http/.test(location.protocol); resize(); Object.assign(S, wholeRect());   // the header has its final height now
 }
 /* the kinds of LED this board has */
 let kindsOf = null;

@@ -57,6 +57,9 @@ SWAPS = [
     (1, '      <span style="color:var(--lit)">● orange = 1</span><span style="color:var(--cu)">● copper = 0</span><span style="color:#36f0d4">■ transistor on</span><span style="color:#36f0d4">▬ flash = just changed</span>\n', ''),
     (1, "showSpd();\nif (!new URLSearchParams", "showSpd(); lightsButtons();\nif (!new URLSearchParams"),
     (1, "</style>", ".tools .tog[aria-pressed=true] { background: #17467d; border-color: #6fb2ff; color: #fff; }\n.tools .tog[aria-pressed=false] { color: #93a69b; }\n</style>"),
+    # the way back to the list of all machines, on the web page only: a file or an app on its own has no list beside it
+    (1, '<span class="sub" id="sub"></span>\n', '<span class="sub" id="sub"></span>\n    <a class="home" id="home" href="index.html" hidden>All machines</a>\n'),
+    (1, "header .sub { font", ".home { color: #9cc7ff; font: 600 13px var(--mono); text-decoration: none; } .home:hover { text-decoration: underline; } .home:focus-visible { outline: 2px solid var(--hl); outline-offset: 2px; }\nheader .sub { font"),
     # while fingers move the board they get most of the time; where drawing is slow the machine gets as long as the drawing took
     (1, "(TYPED.wait.length || !taken ? 80 : 28)", "(LOOK.moving && LOOK.moving() ? 3 : TYPED.wait.length || !taken ? 80 : Math.max(28, Math.min(80, dt - (LOOK.ran || 28))))"),
     # flat out, a frame ends one clock later in the word than the last one did, so the bits are seen moving along the

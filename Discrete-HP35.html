@@ -21,6 +21,7 @@ button:focus-visible { outline: 2px solid var(--hl); outline-offset: 2px; }
 .app { position: relative; height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
 header { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; padding: 8px max(14px, env(safe-area-inset-right, 0px)) 8px max(14px, env(safe-area-inset-left, 0px)); background: #0a2417; border-bottom: 1px solid var(--rule); }
 header h1 { margin: 0; font: 700 19px/1.1 var(--cond); letter-spacing: .02em; }
+.home { color: #9cc7ff; font: 600 13px var(--mono); text-decoration: none; } .home:hover { text-decoration: underline; } .home:focus-visible { outline: 2px solid var(--hl); outline-offset: 2px; }
 header .sub { font: 500 12px var(--mono); color: var(--ink-2); }
 .levels { display: flex; flex-wrap: wrap; gap: 4px 12px; font: 500 11.5px var(--mono); color: var(--ink-2); align-items: center; }
 .levels span { display: inline-flex; gap: 5px; align-items: center; }
@@ -170,6 +171,7 @@ html, body { overscroll-behavior: none; -webkit-text-size-adjust: 100%; text-siz
   <header>
     <h1>Discrete HP35</h1>
     <span class="sub" id="sub"></span>
+    <a class="home" id="home" href="index.html" hidden>All machines</a>
     <div class="levels" aria-label="Silkscreen line weights">
       <span><i style="--lw:1px"></i>gate</span><span><i style="--lw:1.5px"></i>building block</span><span><i style="--lw:2.5px"></i>unit</span><span><i style="--lw:4px"></i>section</span><span><i style="--lw:6px"></i>processor / calculator</span>
     </div>
@@ -4117,7 +4119,7 @@ function lightsButtons() {
     const b = add('t_' + k, text, title); b.classList.add('tog'); b.setAttribute('aria-pressed', String(LOOK[k]));
     b.addEventListener('click', () => { LOOK[k] = !LOOK[k]; b.setAttribute('aria-pressed', String(LOOK[k])); legend(); requestDraw(); });
   }
-  legend(); resize(); Object.assign(S, wholeRect());   // the header has its final height now
+  legend(); $('#home').hidden = !/^http/.test(location.protocol); resize(); Object.assign(S, wholeRect());   // the header has its final height now
 }
 /* the kinds of LED this board has */
 let kindsOf = null;

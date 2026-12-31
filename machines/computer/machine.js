@@ -73,7 +73,7 @@ def('DATASW', { title: 'Data switches', tier: 3, ports: [['Y', 'out', 8], ['prog
   build(m) { for (let i = 0; i < 8; i++) { m.g('sw' + i, 'SWITCH', [], 'w' + i, { mark: String(1 << i), row: 'data', bit: i, one: 1 }); m.g('a' + i, 'AND2', ['w' + i, 'prog'], 'y' + i); m.g('d' + i, 'DIODE', ['y' + i], 'Y' + i); } } });
 def('BUSEND', { title: 'Bus', tier: 3, ports: [['D', 'in', 8]],
   text: 'The end of the eight bus lines. A light shows what each one carries, and a 10 kΩ resistor holds it at 0 while nothing drives it.',
-  build(m) { for (let i = 0; i < 8; i++) { m.g('l' + i, 'LAMP', ['D' + i], null, { mark: 1 << i, k: 3, color: 'amber' }); m.g('pd' + i, 'PULLDOWN', ['D' + i], null); } } });
+  build(m) { for (let i = 0; i < 8; i++) { m.g('l' + i, 'LAMP', ['D' + i], null, { mark: 1 << i, k: 3 }); m.g('pd' + i, 'PULLDOWN', ['D' + i], null); } } });
 
 /* ---------------------------------------------------------------- arithmetic */
 def('FLAG2', { title: 'Flags', tier: 2, ports: [['cy', 'in'], ['any', 'in'], ['fi', 'in'], ['clk', 'in'], ['rst_n', 'in'], ['C', 'out'], ['Z', 'out']],

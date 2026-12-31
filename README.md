@@ -16,6 +16,9 @@ ones and zeros move.
 <!-- /series -->
 
 There are no chips on these boards: only single transistors, diodes, resistors, switches and LEDs, with every pin wired.
+Every gate has an LED at its output: lit for a 1, dark for a 0. Its colour is the kind of gate: green for AND, yellow for
+OR, pink for XOR, white for NOT, red for a memory cell, orange for a named line such as a bus. Transistors passing on a 1
+shine blue.
 They are simulations and drawings; none has been built. They are made for teaching, and free to use.
 
 ## 4-bit adder
@@ -109,8 +112,8 @@ the ones and zeros move through the registers and the adder.
 It has been tested on Linux in Chromium, Firefox and WebKit, not yet on a real Windows PC or Mac.
 
 **Using it:** drag to move, scroll or pinch to zoom, and click a key on the board to press it. The **User interface**
-button shows the keys and digits, with the adder beside them on a wide screen. **Lights**, **Traces**, **Gates** and
-**Labels** switch each layer on and off.
+button shows the keys and digits, with the adder beside them on a wide screen. **LEDs**, **Transistors**,
+**Traces**, **Gates** and **Labels** switch each layer on and off.
 
 ![The whole board: user interface, arithmetic chip, timing chip and the three ROMs](pictures/discrete_hp35_whole_board.png)
 

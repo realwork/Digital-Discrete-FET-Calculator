@@ -1,11 +1,11 @@
 /* ================================================================ shared.js: what the smaller machines have in common */
 /* ---------------------------------------------------------------- the parts, as they would be soldered */
 const PARTK = { SWITCH: 3, LAMP: 3, LED7: 3, KEY: 3, STEPBTN: 3, RUNSW: 3 };   // drawn this many times bigger than the transistors, as they are in life
-const LAMPS = { red: ['#ff3b2f', '#ffb3a8', '#3a1210', '255,59,47'], amber: ['#ffab1f', '#ffe9b8', '#38260a', '255,171,31'], green: ['#3dff7c', '#d2ffe0', '#0d3319', '61,255,124'] };
 KIND_TEXT.SWITCH = ['Slide switch', 'Slid to 1 it joins its line to 5 V; slid to 0 it joins it to 0 V. Tap it to flip it.'];
 KIND_TEXT.PIXEL = ['Light of the screen', 'One LED with its resistor. It shows what the memory cell above it holds.'];
 KIND_TEXT.TIMER = ['Slow oscillator', 'The same circuit as the clock with bigger capacitors: it ticks a few times a second.'];
 KIND_TEXT.LAMP = ['Light', 'An LED with a 1 kΩ resistor. It shines while its line is a 1.'];
+const LAMPAT = [15, 24, 14, 7.6];   // where the LED of a LAMP lies, and its size
 /* slide switch: the middle leg is the line, which leaves at either side (or, with `one`, at the right only); the outer
    legs go to 0 V and 5 V */
 function switchLay(one) {
@@ -18,11 +18,11 @@ function switchLay(one) {
   Object.assign(T, { w: 60, h: 51, pinY: { o: y(35) } });
   return (LAYS[key] = finishLay(T));
 }
-/* a 5 mm LED: the line comes in on its long leg; the short leg goes through 1 kΩ to 0 V */
+/* the light of a line (a switch, a bus, an answer): the same SMD LED as on the gates, with 1 kΩ to 0 V */
 function lampLay() {
   if (LAYS.LAMP) return LAYS.LAMP;
   const T = newLay(), y = 24;
-  traceTop(T, 'i', [0, y], [12, y]); traceTop(T, 'INT', [18, y], [32, y], [32, y + 3]);
+  traceTop(T, 'i', [0, y], [8, y]); traceTop(T, 'INT', [22, y], [32, y], [32, y + 3]);
   T.chips.push(['R', 32, y + 6, true, null, '102']);
   traceTop(T, 'GND', [32, y + 9], [32, y + 11.5]); pvia(T, 32, y + 12.8, 'GND');
   T.silk.push(['0V', 29.4, y + 13.8, 2.6, 'right', 1.2]);
@@ -68,14 +68,7 @@ function pixelLay() {
       ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 0.5; ctx.beginPath(); for (let k = 0; k < 4; k++) { const lx = (on ? 34.2 : 16.2) + k * 3.2; ctx.moveTo(lx, 8.6); ctx.lineTo(lx, 17.4); } ctx.stroke();
       ctx.restore(); return;
     }
-    const [c, hot, off, rgb] = LAMPS[p.color || 'red'];
     print(String(p.mark), 15, 11, 13);
-    ctx.fillStyle = '#d9c38a'; for (const lx of [12, 18]) { ctx.beginPath(); ctx.arc(lx, 24, 1.7, 0, 6.29); ctx.fill(); }
-    if (on) { ctx.globalCompositeOperation = 'lighter'; glowDot(15, 24, 26, rgb, 0.75); ctx.globalCompositeOperation = 'source-over'; }
-    ctx.fillStyle = on ? c : off; ctx.beginPath(); ctx.arc(15, 24, 10, 0.5, 5.78); ctx.closePath(); ctx.fill();   // the rim, flat at the short leg's side
-    ctx.strokeStyle = on ? hot : 'rgba(255,255,255,.22)'; ctx.lineWidth = 0.7; ctx.stroke();
-    ctx.fillStyle = on ? hot : 'rgba(255,255,255,.07)'; ctx.beginPath(); ctx.arc(15, 24, on ? 5.4 : 7.2, 0, 6.29); ctx.fill();
-    ctx.fillStyle = `rgba(255,255,255,${on ? 0.85 : 0.2})`; ctx.beginPath(); ctx.ellipse(12, 20.4, 2.6, 1.5, -0.6, 0, 6.29); ctx.fill();
   }; }
 
 /* ---------------------------------------------------------------- hand-made floorplans
@@ -146,7 +139,7 @@ function resize() {
 function buttons(places) {
   const bar = $('.tools'), add = (id, text, title) => H('button', { type: 'button', id, title }, bar, text);
   for (const [id, text, title, go] of places) add(id, text, title).addEventListener('click', go);
-  for (const [k, text, title] of [['lights', 'Lights', 'Transistors shine blue while they are on'], ['traces', 'Traces', 'Copper turns orange while it carries a 1'], ['gates', 'Gates', 'Gate symbols fill in while their output is 1'], ['labels', 'Labels', 'Block names over the board']]) {
+  for (const [k, text, title] of [['leds', 'LEDs', 'The LED on the output of every gate and register cell; its colour is the kind of gate'], ['lights', 'Transistors', 'The switched-on transistors of every gate that puts out a 1 shine blue'], ['traces', 'Traces', 'Copper turns orange while it carries a 1'], ['gates', 'Gates', 'Gate symbols fill in while their output is 1'], ['labels', 'Labels', 'Block names over the board']]) {
     const b = add('t_' + k, text, title); b.classList.add('tog'); b.setAttribute('aria-pressed', String(LOOK[k]));
     b.addEventListener('click', () => { LOOK[k] = !LOOK[k]; b.setAttribute('aria-pressed', String(LOOK[k])); legend(); requestDraw(); });
   }

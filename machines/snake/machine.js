@@ -73,7 +73,7 @@ def('ALU16', { title: 'Adder and logic', tier: 4, ports: [['A', 'in', 8], ['B', 
   } });
 def('BUSES', { title: 'Buses', tier: 3, ports: [['A', 'in', 8], ['B', 'in', 8], ['D', 'in', 8]],
   text: 'The ends of the three buses. The lights show what each line carries, and a resistor holds it at 0 while nothing drives it.',
-  build(m) { for (const [b, color] of [['A', 'green'], ['B', 'green'], ['D', 'amber']]) for (let i = 0; i < 8; i++) { m.g('l' + b + i, 'LAMP', [b + i], null, { mark: 1 << i, color, bus: b, bit: i }); m.g('p' + b + i, 'PULLDOWN', [b + i], null); } } });
+  build(m) { for (const b of ['A', 'B', 'D']) for (let i = 0; i < 8; i++) { m.g('l' + b + i, 'LAMP', [b + i], null, { mark: 1 << i, bus: b, bit: i }); m.g('p' + b + i, 'PULLDOWN', [b + i], null); } } });
 
 /* ---------------------------------------------------------------- the program and the way through it */
 def('PC8', { title: 'Program counter', tier: 3, ports: [['D', 'in', 8], ['A', 'out', 8], ['pa', 'in'], ['wpc', 'in'], ['clk', 'in'], ['rst_n', 'in'], ['P', 'out', 8]],

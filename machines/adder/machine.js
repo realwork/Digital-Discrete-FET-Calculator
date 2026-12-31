@@ -5,14 +5,14 @@ def('NUMBERS', { title: 'The two numbers', tier: 4, ports: [['A', 'out', 4], ['B
     for (const r of ['A', 'B']) for (let i = 0; i < 4; i++) { m.g('s' + r + i, 'SWITCH', [], r + i, { mark: r + i, row: r, bit: i }); m.g('l' + r + i, 'LAMP', [r + i], null, { mark: 1 << i }); }
   } });
 def('COLUMNS', { title: 'Four full adders', tier: 4, ports: [['A', 'in', 4], ['B', 'in', 4], ['cin', 'in'], ['S', 'out', 4], ['cout', 'out']],
-  text: 'One full adder for each column. Each adds the two bits above it and the carry from the column on its right, then sends its own carry to the left. The green lights show the carries.',
+  text: 'One full adder for each column. Each adds the two bits above it and the carry from the column on its right, then sends its own carry to the left. The lights under the columns show the carries.',
   build(m) {
     for (let i = 0; i < 4; i++) m.sub('fa' + i, 'FA', { a: 'A' + i, b: 'B' + i, cin: i ? 'c' + i : 'cin', s: 'S' + i, cout: i < 3 ? 'c' + (i + 1) : 'cout' });
-    for (let i = 0; i < 3; i++) m.g('lc' + i, 'LAMP', ['c' + (i + 1)], null, { mark: '', k: 2, color: 'green' });
+    for (let i = 0; i < 3; i++) m.g('lc' + i, 'LAMP', ['c' + (i + 1)], null, { mark: '', k: 2 });
   } });
 def('ANSWER', { title: 'The answer', tier: 4, ports: [['S', 'in', 4], ['c', 'in']],
   text: 'Five lights, worth 16, 8, 4, 2 and 1. Add up the ones that are lit. The fifth light is the last carry: two 4-bit numbers can add up to 30, which needs a fifth bit.',
-  build(m) { for (let i = 0; i < 4; i++) m.g('l' + i, 'LAMP', ['S' + i], null, { mark: 1 << i, k: 4, color: 'amber' }); m.g('l4', 'LAMP', ['c'], null, { mark: 16, k: 4, color: 'amber' }); } });
+  build(m) { for (let i = 0; i < 4; i++) m.g('l' + i, 'LAMP', ['S' + i], null, { mark: 1 << i, k: 4 }); m.g('l4', 'LAMP', ['c'], null, { mark: 16, k: 4 }); } });
 def('ADDER4', { title: '4-bit adder', tier: 5, ports: [],
   text: 'Sets two numbers with switches, adds them, and shows the answer on lights. It works like adding on paper: each column adds its two bits and whatever was carried from the column on its right.',
   build(m) {

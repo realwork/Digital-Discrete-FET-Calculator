@@ -8,8 +8,32 @@
    - copper and gate outlines stay plain unless their button (Traces, Gates) is pressed. */
 
 /* what the buttons switch: lamps, copper coloured by its 1s, gate symbols filled while their output is 1, block names */
-const LOOK = { lights: true, traces: false, gates: false, labels: true };
-const BLUE = { on: '#2e8bff', hot: '#a8d4ff', dim: '#1b4a86', off: '#0a1a30', rgb: '30,120,255' };
+const LOOK = { lights: true, leds: true, traces: false, gates: false, labels: true };
+const BLUE = { on: '#2e8bff', hot: '#a8d4ff', off: '#0a1a30', rgb: '30,120,255' };
+
+/* The LEDs: one small SMD LED with its resistor on the output of every gate and every register cell, lit while that output
+   is a 1.  Its colour says what kind of gate it is; blue is kept for the transistors.  [name, lit, middle, off, rgb] */
+const LEDS = { and: ['AND', '#25e85c', '#dcffe6', '#0f3a1c', '37,232,92'], or: ['OR', '#ffd21a', '#fff6cf', '#3d3208', '255,210,26'], xor: ['XOR', '#ff57d0', '#ffe3f7', '#3f1433', '255,87,208'],
+  not: ['NOT', '#f4f4ee', '#ffffff', '#3a3c3a', '240,240,230'], mem: ['memory', '#ff3b2f', '#ffe8de', '#4a1611', '255,59,47'], line: ['line', '#ff9420', '#ffe9c9', '#40240a', '255,148,32'] };
+const LEDOF = { AND: 'and', NAND: 'and', OR: 'or', NOR: 'or', XOR: 'xor', NOT: 'not', BUF: 'not' };
+const LEDON = {}, LEDOFF = []; for (const k in LEDS) LEDON[k] = [];
+{ const bare = gateGeo;      // output -> LED -> 1 kΩ -> 0 V, in the free corner of the gate below its output line
+  gateGeo = (p) => {
+    const g = bare(p), y = g.out[1], x = g.cols[g.cols.length - 1].x + 12.2, o = [g.outIdx, 0], seg = (y1, y2, n) => g.segs.push([x, y1, x, y2, 0, n[0], n[1]]);
+    seg(y, y + 1, o); seg(y + 7.8, y + 9, [-2, 0]); seg(y + 13, y + 14, [1, 0]); g.vias.push([x, y + 15.3, 1, 0, 1]);
+    return Object.assign(g, { led: [x, y + 4.4], res: [x, y + 11] });
+  }; }
+/* a part made of gates that has one output (oscillator, power-on reset, debounce) gets its LED behind that output */
+function ledTail(T, kind = 'not') {
+  if (T.tail) return T; const o = T.k.o, y = T.pinY.o, x = T.w + 1, w = T.w + 9, end = (q) => (q[0] === T.w ? 0 : q[2] === T.w ? 2 : -1);
+  for (const q of T.segs) if (q[5] === o && end(q) >= 0) q[end(q)] = w;
+  T.segs.push([x, y, x, y + 1.6, 0, o], [x, y + 7.4, x, y + 9, 0, T.k.INT], [x, y + 14.9, x, y + 16.4, 0, T.k.GND]); T.vias.push([x, y + 17.4, T.k.GND, 1]);
+  T.chips.push(['LED', x, y + 4.5, true, o, kind], ['R', x, y + 12, true, -1, '102']);
+  const h = Math.max(T.h, y + 20), edge = (q) => q[0] === 0 || q[2] === 0 || q[0] === w || q[2] === w;
+  T.byLayer = [T.segs.filter((q) => q[4] === 1), T.segs.filter((q) => q[4] === 0)]; T.edgeByLayer = T.byLayer.map((l) => l.filter(edge));
+  return Object.assign(T, { w, h, tail: true });
+}
+for (const [f, set] of [[oscLay, (g) => (oscLay = g)], [porLay, (g) => (porLay = g)], [debLay, (g) => (debLay = g)]]) set(() => ledTail(f()));
 
 /* ---------------------------------------------------------------- layout: the display above the keyboard */
 const DIGITK = 3, KEYK = 3;   // how much bigger the LED digits and the keys are drawn (and laid out) than on the first board
@@ -97,7 +121,7 @@ function groupUI() {
    top of the copper and silkscreen: dark lamps, a soft blue halo, then the lit ones. */
 const DOTS = 0.22;      // from this zoom on each transistor is its own dot; below it a gate or register cell is one lamp
 const PLAIN = { top: '#3f8f63', bot: '#2f7560', far: '#24603f' };   // copper under green solder mask
-const PADS = [], LIT = [], HOT = [], DIM = [], DARK = [], NAMES = [];
+const PADS = [], LIT = [], HOT = [], DARK = [], NAMES = [];
 const SEEN = new Uint8Array(VALS.length), NETT = new Float64Array(VALS.length).fill(-1e9);
 let NOW = 0, calm = true;
 /* note when each net last changed; on slow or single steps a lamp that just came on is whiter for a moment */
@@ -105,6 +129,24 @@ function watchNets() {
   NOW = performance.now(); calm = !MC.run() || spd === 0;
   for (let i = 0; i < VALS.length; i++) if (VALS[i] !== SEEN[i]) { SEEN[i] = VALS[i]; NETT[i] = NOW; }
 }
+/* an LED: from afar a bright square with a glow, about three pixels across however small the board is; closer up the part itself */
+function led(x, y, i, kind, vert = true, L = 6.8, W = 4.2) {
+  if (!LOOK.leds) return; const s = S.s, on = stateOf(i) === 1;
+  if (L * s < 5.5) {
+    if (!on) { if (s > 0.35) LEDOFF.push(x - W / 2, y - L / 2, W, L); return; }
+    const z = Math.min(5.5, Math.max(2.4, 24 * s)) / s, w = Math.max(vert ? W : L, z), h = Math.max(vert ? L : W, z); LEDON[kind].push(x - w / 2, y - h / 2, w, h); return;
+  }
+  ctx.save(); ctx.translate(x, y); if (!vert) ctx.rotate(Math.PI / 2);
+  const [, c, mid, off, rgb] = LEDS[kind], e = L * 0.17, q = L * s > 9;
+  if (on) { ctx.globalCompositeOperation = 'lighter'; glowDot(0, 0, L * 2.1, rgb, 0.8); ctx.globalCompositeOperation = 'source-over'; }
+  ctx.fillStyle = q ? lgrad('ledend' + W, -W / 2, 0, W / 2, 0, TIN) : '#c4c4c4'; ctx.fillRect(-W / 2, -L / 2, W, L);
+  ctx.fillStyle = '#ece6d6'; ctx.fillRect(-W / 2, -L / 2 + e, W, L - 2 * e);
+  ctx.fillStyle = on ? c : off; rr(-W * 0.36, -L / 2 + e * 1.35, W * 0.72, L - 2.7 * e, W * 0.16);
+  if (on) { ctx.fillStyle = mid; rr(-W * 0.2, -W * 0.24, W * 0.4, W * 0.48, W * 0.1); }
+  if (q) { ctx.fillStyle = '#2f7a45'; ctx.fillRect(-W / 2, L / 2 - e - L * 0.07, W, L * 0.07); }   // cathode mark
+  ctx.restore();
+}
+{ const chip = drawChip; drawChip = (c, st, s, fine) => { if (c[0] !== 'LED') chip(c, st, s, fine); }; }   // the LEDs of parts are drawn by led() too
 const fresh = (i) => calm && i >= 0 && NOW - NETT[i] < 170;
 /* a lamp for a part (w, h: its size on the board) centred at (cx, cy) */
 function lamp(cx, cy, w, h, i, dark = true) {
@@ -112,12 +154,12 @@ function lamp(cx, cy, w, h, i, dark = true) {
   const lw = Math.min(9, Math.max(2, w * s * 0.7)) / s, lh = Math.min(7, Math.max(2, h * s * 0.7)) / s;
   (on ? (fresh(i) ? HOT : LIT) : DARK).push(cx - lw / 2, cy - lh / 2, lw, lh);
 }
-/* one transistor too small for its own drawing: a dot at least a pixel and a half across, and its three pads.
-   on: 2 = on in a gate that puts out a 1 (bright), 1 = on in a gate that puts out a 0 (dim), 0 = off.  In CMOS half the
-   transistors are on whatever happens, so it is the bright ones that show the 1s moving. */
+/* one transistor too small for its own drawing: a dot at least a pixel and a half across, and its three pads.  Lit for a
+   1, nothing for a 0: blue are the switched-on transistors of a gate that puts out a 1.  (In CMOS half the transistors
+   are switched on whatever happens; those of a gate that puts out a 0 are left dark, so only the 1s are seen.) */
 function dot(cx, cy, flip, on, i) {
-  const s = S.s, b = on === 2 ? 1.9 : 1, w = Math.max(8, 1.7 * b / s), h = Math.max(4.6, 1.5 * b / s);   // the bright ones a little bigger, to show from afar
-  (on === 2 ? (fresh(i) ? HOT : LIT) : on ? DIM : DARK).push(cx - w / 2, cy - h / 2, w, h);
+  const s = S.s, w = Math.max(8, 1.8 / s), h = Math.max(4.6, 1.6 / s);
+  (on ? (fresh(i) ? HOT : LIT) : DARK).push(cx - w / 2, cy - h / 2, w, h);
   if (s >= 0.4) { const d = flip ? -1 : 1, yP = cy - d * 2.3 - (flip ? 0 : 2.4), yO = cy + d * 2.3 - (flip ? 2.4 : 0); PADS.push(cx - 3.7, yP, 2.2, 2.4, cx + 1.5, yP, 2.2, 2.4, cx - 1.1, yO, 2.2, 2.4); }
 }
 function paint(list, fill, grow = 0) {
@@ -128,23 +170,27 @@ function paint(list, fill, grow = 0) {
 }
 function paintLights() {
   const s = S.s;
-  paint(PADS, '#9fa8a2'); paint(DARK, s >= DOTS ? '#151b24' : BLUE.off); paint(DIM, BLUE.dim);
+  paint(PADS, '#9fa8a2'); paint(DARK, s >= DOTS ? '#151b24' : BLUE.off);
   if (LIT.length || HOT.length) {
     ctx.globalCompositeOperation = 'lighter';
     const halo = Math.min(6, Math.max(2.4, 4 * s)) / s;
-    for (const [g, a] of [[halo, 0.22], [halo * 0.5, 0.34]]) { paint(LIT, `rgba(${BLUE.rgb},${a})`, g); paint(HOT, `rgba(${BLUE.rgb},${a * 1.6})`, g * 1.5); }
+    for (const [g, a] of s < DOTS ? [[halo, 0.22], [halo * 0.5, 0.34]] : [[halo * 0.6, 0.26]]) { paint(LIT, `rgba(${BLUE.rgb},${a})`, g); paint(HOT, `rgba(${BLUE.rgb},${a * 1.6})`, g * 1.5); }
     ctx.globalCompositeOperation = 'source-over';
     paint(LIT, BLUE.on); paint(HOT, BLUE.hot);
   }
-  PADS.length = LIT.length = HOT.length = DIM.length = DARK.length = 0;
+  paint(LEDOFF, '#3b403c'); LEDOFF.length = 0;
+  for (const k in LEDON) if (LEDON[k].length) {
+    const [, c, , , rgb] = LEDS[k]; ctx.globalCompositeOperation = 'lighter'; paint(LEDON[k], `rgba(${rgb},.2)`, 2.6 / s); paint(LEDON[k], `rgba(${rgb},.3)`, 1.2 / s);
+    ctx.globalCompositeOperation = 'source-over'; paint(LEDON[k], c); LEDON[k].length = 0;
+  }
+  PADS.length = LIT.length = HOT.length = DARK.length = 0;
 }
 
 /* a transistor close up: strong blue all through, spilling onto the board around it */
 { const plain = sot23;
   sot23 = (cx, cy, flip, on, s) => {
     plain(cx, cy, flip, false, s); if (!on || !LOOK.lights) return;
-    if (on === 1) { ctx.fillStyle = 'rgba(36,96,176,.75)'; rr(cx - 4, cy - 2.3, 8, 4.6, 0.7); return; }
-    ctx.globalCompositeOperation = 'lighter'; glowDot(cx, cy, 14, BLUE.rgb, 0.9); ctx.globalCompositeOperation = 'source-over';
+    ctx.globalCompositeOperation = 'lighter'; glowDot(cx, cy, 11, BLUE.rgb, 0.7); ctx.globalCompositeOperation = 'source-over';
     ctx.fillStyle = BLUE.on; rr(cx - 4, cy - 2.3, 8, 4.6, 0.7);
     ctx.fillStyle = 'rgba(215,236,255,.9)'; rr(cx - 2.4, cy - 1.1, 4.8, 2.2, 1.1);
     ctx.strokeStyle = '#a9d3ff'; ctx.lineWidth = Math.max(0.3, 0.8 / s); ctx.beginPath(); ctx.roundRect(cx - 4, cy - 2.3, 8, 4.6, 0.7); ctx.stroke();
@@ -189,7 +235,8 @@ drawGate = (it) => {
   const g = it.g, x = it.ax, y = it.ay, s = S.s, on = stateOf(g.outIdx) === 1;
   const small = g.w * s < 14, body = () => { gateShapePath(x, y, g); ctx.fillStyle = `rgba(54,240,212,${on ? 0.3 + 0.3 * fade(it.glow) : 0})`; ctx.fill(); };
   if (small && LOOK.gates && on) { ctx.fillStyle = 'rgba(54,240,212,.5)'; ctx.fillRect(x + g.x0, y + 4, g.bodyEnd - g.x0, g.h - 8); }
-  if (s < DOTS && LOOK.lights) lamp(x + (g.x0 + g.bodyEnd) / 2, y + g.h / 2, g.bodyEnd - g.x0, g.h, g.outIdx);
+  led(x + g.led[0], y + g.led[1], g.outIdx, LEDOF[g.b]);
+  if (s < DOTS && LOOK.lights && !LOOK.leds) lamp(x + (g.x0 + g.bodyEnd) / 2, y + g.h / 2, g.bodyEnd - g.x0, g.h, g.outIdx);
   if (small) return;
   if (LOOK.gates && on) body();
   const detail = GP * s >= 4, lw = Math.max(0.9, 0.7 / s);
@@ -207,10 +254,11 @@ drawGate = (it) => {
   lead(x + g.bodyEnd + (g.inv ? 6 : 0), y + g.h / 2, x + g.w, y + g.h / 2, g.outIdx);
   ctx.globalAlpha = s < 0.5 ? 0.5 : 0.85; silk(0.9); gateShape(x, y, g); ctx.globalAlpha = 1;
   if (s >= DOTS && (LOOK.lights || detail)) for (const c of g.cols) {
-    const v = vOf(c.s[0]), eff = v === 2 ? 2 : c.s[1] ? 1 - v : v, lit = LOOK.lights ? (on ? 2 : 1) : 0, P = eff === 0 ? lit : 0, N = eff === 1 ? lit : 0;
+    const v = vOf(c.s[0]), eff = v === 2 ? 2 : c.s[1] ? 1 - v : v, P = LOOK.lights && on && eff === 0, N = LOOK.lights && on && eff === 1;
     if (s < 1.6) { dot(x + c.x, y + g.py, false, P, g.outIdx); dot(x + c.x, y + g.ny, true, N, g.outIdx); }
     else { sot23(x + c.x, y + g.py, false, P, s); sot23(x + c.x, y + g.ny, true, N, s); }
   }
+  if (detail) { ctx.save(); ctx.translate(x + g.res[0], y + g.res[1]); ctx.scale(0.72, 0.72); drawChip(['R', 0, 0, true, -1, '102'], VALS, s, s >= 1); ctx.restore(); led(x + g.led[0], y + g.led[1], g.outIdx, LEDOF[g.b]); }   // over the glow of its transistors
   if (s > 2.6) {
     ctx.fillStyle = COL.silk; ctx.font = '600 2.6px "IBM Plex Mono", monospace';
     g.cols.forEach((c, k) => { ctx.fillText('Q' + (2 * k + 1), x + c.x - 2.6, y + g.py - 6.2); ctx.fillText('Q' + (2 * k + 2), x + c.x - 2.6, y + g.ny + 8.6); });
@@ -226,19 +274,20 @@ function enlarged(it, k, draw1) {
   draw1(it); it.ax = ax; it.ay = ay; it.g = g; S.s = s; ctx.restore();
 }
 /* register cells and the other parts built from a layout: a lamp for the stored bit from afar, then each transistor */
-let ATX = 0, ATY = 0, BIT = 0;   // where the part being drawn is, and how bright its transistors are
+let ATX = 0, ATY = 0, ONE = false;   // where the part being drawn is, and whether it puts out a 1
 drawFets = (T, st, s) => {
-  if (s < 1.6) { for (const f of T.fets) dot(ATX + f[0], ATY + f[1], f[2], LOOK.lights && st[f[3]] === f[4] ? BIT : 0, -1); return; }
-  for (const f of T.fets) sot23(f[0], f[1], f[2], st[f[3]] === f[4] ? BIT : 0, s);
+  if (s < 1.6) { for (const f of T.fets) dot(ATX + f[0], ATY + f[1], f[2], LOOK.lights && ONE && st[f[3]] === f[4], -1); return; }
+  for (const f of T.fets) sot23(f[0], f[1], f[2], ONE && st[f[3]] === f[4], s);
 };
 { const parts = drawLayPart;
   drawLayPart = (it) => {
     const T = it.g.T, q = T.k.q;
-    if (it.g.k) { enlarged(it, it.g.k, parts); return; }
-    const s = S.s, o = it.g.keys.findIndex((k) => k === 'q' || k === 'o'); ATX = it.ax; ATY = it.ay; BIT = o >= 0 && stateOf(it.g.ni[o]) === 1 ? 2 : 1;
-    if (q != null && s < DOTS && LOOK.lights) lamp(it.ax + T.w / 2, it.ay + T.h / 2, T.w * 0.5, T.h, it.g.ni[it.g.keys.indexOf('q')]);
+    if (it.g.k) { enlarged(it, it.g.k, parts); if (it.obj.kind === 'LAMP') { const k = it.g.k, [x, y, l, w] = LAMPAT; led(it.ax + x * k, it.ay + y * k, it.g.ni[0], 'line', false, l * k, w * k); } return; }
+    const s = S.s, o = it.g.keys.findIndex((k) => k === 'q' || k === 'o'); ATX = it.ax; ATY = it.ay; ONE = o >= 0 && stateOf(it.g.ni[o]) === 1;
+    if (q != null && s < DOTS && LOOK.lights && !LOOK.leds) lamp(it.ax + T.w / 2, it.ay + T.h / 2, T.w * 0.5, T.h, it.g.ni[it.g.keys.indexOf('q')]);
     if (T.w * s >= 5) parts(it);
     if (LOOK.lights && s >= DOTS && GP * s < 4 && T.fets.length) drawFets(T, layState(it), s);
+    if (o >= 0) for (const c of T.chips) if (c[0] === 'LED') led(it.ax + c[1], it.ay + c[2], it.g.ni[o], c[5] || 'mem');
   }; }
 
 /* diodes: a lamp while the anode carries a 1, so a ROM's selected row shows as a line of lights; and the bigger digits */
@@ -297,17 +346,23 @@ function wholeRect() {
 function lightsButtons() {
   const bar = document.querySelector('.tools'), add = (id, text, title) => { const b = H('button', { type: 'button', id, title }, bar, text); return b; };
   add('frontB', 'User interface', 'Zoom to the display and the keys, with the ALU beside them').addEventListener('click', () => { showCalc(false); $('#info').hidden = true; focusI = UI; pinnedNet = -1; goTo(frontRect()); });
-  for (const [k, text, title] of [['lights', 'Lights', 'Transistors shine blue while they are on'], ['traces', 'Traces', 'Copper turns orange while it carries a 1'], ['gates', 'Gates', 'Gate symbols fill in while their output is 1'], ['labels', 'Labels', 'Block names over the board']]) {
+  for (const [k, text, title] of [['leds', 'LEDs', 'The LED on the output of every gate and register cell; its colour is the kind of gate'], ['lights', 'Transistors', 'The switched-on transistors of every gate that puts out a 1 shine blue'], ['traces', 'Traces', 'Copper turns orange while it carries a 1'], ['gates', 'Gates', 'Gate symbols fill in while their output is 1'], ['labels', 'Labels', 'Block names over the board']]) {
     const b = add('t_' + k, text, title); b.classList.add('tog'); b.setAttribute('aria-pressed', String(LOOK[k]));
     b.addEventListener('click', () => { LOOK[k] = !LOOK[k]; b.setAttribute('aria-pressed', String(LOOK[k])); legend(); requestDraw(); });
   }
   legend(); resize(); Object.assign(S, wholeRect());   // the header has its final height now
 }
+/* the kinds of LED this board has */
+let kindsOf = null;
+function KINDSHOWN() {
+  if (!kindsOf) { const k = new Set(); let dio = false; (function w(I) { for (const p of I.prims) { if (LEDOF[kindBase(p.kind)]) k.add(LEDOF[kindBase(p.kind)]); else if (p.kind === 'FF' || p.kind === 'FFN') k.add('mem'); else if (p.kind === 'LAMP') k.add('line'); else if (p.kind === 'DIODE') dio = true; } I.kids.forEach(w); })(MC.top); kindsOf = Object.keys(LEDS).filter((q) => k.has(q)); kindsOf.dio = dio; }
+  return kindsOf;
+}
 function legend() {
   const el = document.querySelector('.levels'); el.querySelectorAll('.lg').forEach((e) => e.remove());
   const add = (c, t) => { const e = H('span', { cls: 'lg', style: 'color:' + c }, el, t); return e; };
-  if (LOOK.lights) { add('#5aa7ff', '■ bright blue = 1'); add('#3f6fae', '■ dim = 0'); }
+  const kinds = KINDSHOWN(); if (LOOK.lights) add('#5aa7ff', kindsOf.dio ? '■ transistor or diode passing a 1' : '■ transistor passing a 1');
   if (LOOK.traces) { add('var(--lit)', '● orange trace = 1'); }
   if (LOOK.gates) add('#36f0d4', '■ filled gate = 1');
-  add('#ff6a55', '● red LED = stored 1');
+  if (LOOK.leds) for (const k of kinds) add(LEDS[k][1], '● ' + LEDS[k][0]);
 }

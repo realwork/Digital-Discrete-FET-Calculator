@@ -7,7 +7,6 @@ TIERS[5].name = 'Machine';
 const COLX = 40, GAP = 74;                 // left edge of the first column in its block; clear room between columns
 let PITCH = 0, FAW = 0;
 HINTS.FA = { bandStart: ['ha2'] };          // the second half adder under the first, so a column stays narrow
-MACHINE.led = '● light on = 1';
 const colX = (i) => COLX + (3 - i) * PITCH; // bit 3 on the left, bit 0 on the right
 HINTS.COLUMNS = { custom(I, items, ports, tier, pad, fz) {
   const W = wires(), by = (n) => items.find((x) => x.name === n), port = (l) => ports.find((q) => q.label === l), pinOf = (it, net, dir) => it.pins.find((p) => p.net === net && p.dir === dir);
@@ -112,5 +111,5 @@ document.querySelectorAll('[data-try]').forEach((b) => b.addEventListener('click
 $('#slow').addEventListener('click', () => { slow = !slow; $('#slow').setAttribute('aria-pressed', String(slow)); if (!slow && SLOW.pend.length) { clearTimeout(timer); while (slowStep()); show(true); } });
 
 startBoard([['oneB', 'One column', 'Zoom to the full adder of the ones column', () => { pinnedNet = -1; zoomTo(MC.top.item('add.fa0')); if (innerWidth < 720) $('#info').hidden = true; }]]);
-{ const c = counts(MC.top); $('#sub').textContent = `${c.gates} gates · ${c.fets} transistors · 8 switches · 16 lights`; }
+{ const c = counts(MC.top); $('#sub').textContent = `${c.gates} gates · ${c.fets} transistors · 8 switches`; }
 showPanel(true); MC.setTo(5, 3); show(true); showInfo(MC.top); if (innerWidth < 900) $('#info').hidden = true;

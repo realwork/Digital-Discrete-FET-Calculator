@@ -35,21 +35,21 @@ def board():
     s = read(ROOT, 'logic', 'board.js'); used = 0
     for n, a, b in build2.SWAPS:
         if s.count(a) == n and 'layDigits' not in b: s = s.replace(a, b); used += 1
-    assert used == 21, f'{used} of the 21 drawing swaps found their text'   # the other 13 are for the HP-35's page and display
+    assert used == 23, f'{used} of the 23 drawing swaps found their text'   # the other 13 are for the HP-35's page and display
     s = swap(s, 1, "if (dio.length > 40) return layMatrix(", "if (dio.length > 40 || (HINTS[I.type] || {}).matrix) return layMatrix(")
     s = swap(s, 1, "  if ((HINTS[I.type] || {}).selector) return laySelector(", "  if ((HINTS[I.type] || {}).custom) return HINTS[I.type].custom(I, items, ports, tier, pad, fz, lh);\n  if ((HINTS[I.type] || {}).selector) return laySelector(")
     D = read(ROOT, 'hp35', 'discrete.js')
     lights = (cut(D, "/* what the buttons switch:", "/* ---------------------------------------------------------------- layout: the display above the keyboard */")
               + cut(D, "/* ---------------------------------------------------------------- the lights\n", "/* a block's name: across its middle")
               + cut(D, "/* where the buttons along the top end:", "/* the digits and the keyboard under them")
-              + cut(D, "/* the whole board, clear of the buttons */", "function lightsButtons()") + D[D.index("function legend() {"):])
-    return s + swap(lights, 1, "'● red LED = stored 1'", "MACHINE.led || '● red LED = stored 1'")
+              + cut(D, "/* the whole board, clear of the buttons */", "function lightsButtons()") + D[D.index("/* the kinds of LED this board has */"):])
+    return s + lights
 
 def page_code():
     """moving about the board and the info card: the HP-35 page's own code"""
     s = cut(read(ROOT, 'hp35', 'board_src.html'), "/* ---------------------------------------------------------------- info card */", "/* ---------------------------------------------------------------- the front panel */")
     s = swap(s, 1, "(I.parent ? niceName(I) : 'Calculator')", "(I.parent ? niceName(I) : MACHINE.title)")
-    s = swap(s, 1, "teal = switched on.", "blue = switched on, bright while the gate puts out a 1.")
+    s = swap(s, 1, "teal = switched on.", "blue = switched on, in a gate that puts out a 1. A gate that puts out a 0 stays dark, though some of its transistors are switched on there too, to hold the output at 0 V. The LED at the output is lit for a 1, and its colour is the kind of gate.")
     s = swap(s, 1, "· ${TIERS[t.tier].name}`", "· ${t.level || TIERS[t.tier].name}`")
     s = swap(s, 1, "  // parts you can press:", "  if (prim && prim.kind === 'part' && tapPart(prim)) return;\n  // parts you can press:")
     s = swap(s, 1, "(prim.obj.kind === 'KEY' ? ' (tap to press)' : '')", "(prim.obj.kind === 'KEY' ? ' (tap to press)' : prim.obj.kind === 'SWITCH' ? ' (tap to flip)' : '')")

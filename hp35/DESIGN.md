@@ -102,10 +102,13 @@ its text is found, so a change in the first version cannot slip past). The machi
 - The "User interface" button zooms to digits, keys, adder and register A on a wide screen, to digits and keys on a tall
   one, clear of the buttons however many rows they wrap onto (barFoot), and closes the cards that would cover them.
 - Names of units go along their top edge once they are tall enough to watch, so they do not cover what is inside.
-- Lights: from far away a gate or register cell is one lamp, at least 2 pixels, blue while its output is 1. Closer, each
-  transistor is a dot: bright blue if it is on in a gate putting out a 1, dim if it is on in a gate putting out a 0. (In
-  CMOS half the transistors are on whatever happens, so lighting them all alike hid the movement.) Diodes likewise.
-- Buttons: Lights and Labels start on, Traces (copper orange while it is 1) and Gates (symbols filled while 1) start off.
+- LEDs: every gate and every register cell has one SMD LED with 1 kΩ at its output, lit while it puts out a 1. Its colour
+  is the kind of gate: AND/NAND green, OR/NOR yellow, XOR pink, NOT/buffer white, register cell red (and on the other
+  machines orange for a named line: a switch, a bus, an answer). From far away the LED is all there is of a gate, at least
+  2.4 pixels. One look for all of them, on every board; blue is kept for transistors and diodes. (led(), LEDS, LEDOF)
+- Transistors: lit for a 1, nothing for a 0. Blue are the switched-on transistors of a gate that puts out a 1. (In CMOS
+  half the transistors are on whatever happens; a dim blue for the others was tried and only confused.) Diodes likewise.
+- Buttons: LEDs, Transistors and Labels start on, Traces (copper orange while it is 1) and Gates (symbols filled) start off.
 - At "max" a frame ends one clock later in the word than the one before, so the bits are seen walking along the registers.
   The registers are therefore mid-rotation between frames: read numbers from `snapshot` or `shown`, never MC.regText().
 - `hp35/app/build_discrete.sh` writes Discrete-HP35.html (any computer with a browser) and Discrete-HP35-x86_64.AppImage.

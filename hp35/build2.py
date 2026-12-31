@@ -40,13 +40,16 @@ SWAPS = [
     (1, "ctx.strokeStyle = v === 1 ? (layer ? COL.litBot : COL.litTop) : v === 0 ? (layer ? COL.cuBot : COL.cuTop) : v === 3 ? '#8a7a55' : COL.unk;\n    ctx.lineWidth = v === 1 ? lw * 1.35 : lw; ctx.stroke();",
         "ctx.strokeStyle = !LOOK.traces ? (layer ? PLAIN.bot : PLAIN.top) : v === 1 ? (layer ? COL.litBot : COL.litTop) : v === 0 ? (layer ? COL.cuBot : COL.cuTop) : v === 3 ? '#8a7a55' : COL.unk;\n    ctx.lineWidth = v === 1 ? lw * 1.35 : lw; ctx.stroke();"),
     (1, "      ctx.fillStyle = st === 1 ? COL.litTop : 'rgba(241,239,226,.85)';\n      if (q.dir", "      ctx.fillStyle = LOOK.traces && st === 1 ? COL.litTop : 'rgba(241,239,226,.85)';\n      if (q.dir"),
+    # a register cell too small to open: its LED is drawn with the others, over the finished board
+    (1, "ctx.fillStyle = on ? 'rgba(255,70,50,.85)' : 'rgba(241,239,226,.25)'; ctx.fillRect(it.ax", "ctx.fillStyle = 'rgba(241,239,226,.25)'; ctx.fillRect(it.ax"),
+    (1, "    if (q != null) { const c = T.chips[0], on = st[q] === 1;", "    if (false) { const c = T.chips[0], on = st[q] === 1;"),
     # diodes light up blue like the transistors
     (1, "    const a = stateOf(pi(0)) === 1;\n", "    const a = LOOK.lights && stateOf(pi(0)) === 1;\n"),
     (1, "ctx.fillStyle = a ? '#8a4a16' : COL.body;", "ctx.fillStyle = a ? BLUE.on : COL.body;"),
     (1, "if (a) glowDot(14, 6, 12, '255,160,50', 0.4);", "if (a) glowDot(14, 6, 14, BLUE.rgb, 0.7);"),
     (1, "if (a) { ctx.fillStyle = 'rgba(255,150,40,.28)';", "if (a) { ctx.fillStyle = 'rgba(47,141,255,.8)';"),
     # the page
-    (1, "teal = switched on.", "blue = switched on, bright while the gate puts out a 1."),
+    (1, "teal = switched on.", "blue = switched on, in a gate that puts out a 1. A gate that puts out a 0 stays dark, though some of its transistors are switched on there too, to hold the output at 0 V. The LED at the output is lit for a 1, and its colour is the kind of gate."),
     (1, '      <span style="color:var(--lit)">● orange = 1</span><span style="color:var(--cu)">● copper = 0</span><span style="color:#36f0d4">■ transistor on</span><span style="color:#36f0d4">▬ flash = just changed</span>\n', ''),
     (1, "showSpd();\nif (!new URLSearchParams", "showSpd(); lightsButtons();\nif (!new URLSearchParams"),
     (1, "</style>", ".tools .tog[aria-pressed=true] { background: #17467d; border-color: #6fb2ff; color: #fff; }\n.tools .tog[aria-pressed=false] { color: #93a69b; }\n</style>"),

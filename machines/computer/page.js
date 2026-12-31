@@ -126,6 +126,21 @@ LOOK.bus = false;
   mark(sp, '#ffc14d', 'PUTS ITS BYTE ON THE BUS'); mark(li, '#5dffa0', 'TAKES THE BYTE'); }; }
 const TS8 = 58;
 
+/* ---------------------------------------------------------------- beside the board: every row of lights as an everyday number */
+const SUMNET = range(8).map((i) => MC.rep(MC.top.item('alu').n('s' + i))), SUMC = MC.rep(MC.top.item('alu').n('c8')), SUBNET = MC.rep(MC.top.n('su'));
+const bin8 = (v) => bin(v, 8).replace(/^(....)/, '$1 ');
+ASIDE = { w: 1010, rows() {
+  const box = (n) => { const I = MC.top.item(n); return [I.ay, I.ay + I.L.h]; }, W = (n) => MC.word(n) ?? 0, row = (n, name, v, small) => reading(...box(n), `${name} = ${v}`, small || bin8(v) + ' in binary', 108, 50);
+  const a = W(N.a), b = W(N.b), sum = W(SUMNET), c = MC.get(SUMC) === 1, minus = MC.get(SUBNET) === 1, ir = W(N.ir), pc = W(N.pc), ad = W(N.addr), d = W(N.sw.data);
+  const extra = minus ? (a < b ? ', below 0: +256' : '') : c ? ', 256 carried' : '';
+  const out = [{ t: [['In everyday numbers', 0, 6, 72, 'big'], ['not part of the machine', 0, 74, 54, 'small']] },
+    row('bus', 'Bus', W(N.bus)), row('out', 'Display', W(N.out)), row('rega', 'A', a), reading(...box('alu'), `${a} ${minus ? '−' : '+'} ${b} = ${sum}`, bin8(sum) + ' in binary' + extra, 124, 50, 'warm'), row('regb', 'B', b),
+    reading(...box('ir'), words(ir, false), bin8(ir) + ' in binary', 108, 50), row('pc', 'Counter', pc, bin(pc, 4) + ' in binary: the next address'), row('mar', 'Address', ad, bin(ad, 4) + ' in binary'), row('data', 'Switches', d)];
+  MC.mem().forEach((v, k) => { const I = MC.top.item('ram.m' + k), num = isNum[k] || !OPNAME[v >> 4], y = I.ay + I.L.h / 2;
+    out.push({ y0: I.ay + 6, y1: I.ay + I.L.h - 6, t: [[String(k), 0, y + 22, 64, 'small'], [words(v, isNum[k]), 110, y + 32, 90, num ? 'warm' : 'big'], [bin8(v) + ' in binary', 490, y + 18, 50, 'small']] }); });
+  return out;
+} };
+
 /* ---------------------------------------------------------------- start */
 const rowsRect = (a, b) => { const p = MC.top.item(a), q = MC.top.item(b), x = Math.min(p.ax, q.ax); return fitRect(x, p.ay - 70, Math.max(p.ax + p.L.w, q.ax + q.L.w) - x, q.ay + q.L.h - p.ay + 90, 1.03); };
 const hideInfo = () => { pinnedNet = -1; if (innerWidth < 900) $('#info').hidden = true; };

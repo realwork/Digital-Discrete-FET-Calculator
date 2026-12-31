@@ -1,7 +1,7 @@
 /* ================================================================ the adder's floorplan: a column for each bit, as on paper
    The ones are on the right.  In a column: its two switches, its full adder, its light.  A and B come down the left of the
    column; the carry leaves each adder on its right and crosses underneath to the next column on the left. */
-const NN = { numbers: 'Two numbers', add: 'Four full adders', answer: 'Answer', ha1: 'half adder 1', ha2: 'half adder 2' };
+const NN = { numbers: 'Two numbers, in binary', add: 'Four full adders', answer: 'Answer, in binary', ha1: 'half adder 1', ha2: 'half adder 2' };
 { const base = niceName; niceName = (k) => { const m = /^fa(\d)$/.exec(k.name); return m ? `Full adder, ${['ones', 'twos', 'fours', 'eights'][m[1]]}` : NN[k.name] || base(k); }; }
 TIERS[5].name = 'Machine';
 const COLX = 40, GAP = 74;                 // left edge of the first column in its block; clear room between columns
@@ -60,6 +60,17 @@ HINTS.ADDER4 = { custom(I, items, ports, tier, pad, fz) {
 } };
 /* the power comes in at the free corner, top left */
 { const base = drawPowerIn; drawPowerIn = (T) => base({ ax: T.ax + 34, ay: T.ay + 100, L: { w: 150 } }); }
+
+/* ---------------------------------------------------------------- beside the board: the same numbers, not in binary */
+const places = (v) => range(5).map((i) => 16 >> i).filter((p) => v & p).join(' + ') || 'no light on';   // 5 is 4 + 1
+const switchRow = (r) => { const p = MC.top.item('numbers').L.items.find((x) => x.name === 's' + r + '0'); return [p.ay - 8, p.ay + p.h - 6]; };
+ASIDE = { w: 610, rows() {
+  const a = MC.a(), b = MC.b(), s = MC.sum(), busy = SLOW.pend.length > 0 || s == null, F = MC.top.item('add'), Z = MC.top.item('answer'), y = F.ay + F.L.h / 2 - 90;
+  return [{ t: [['In everyday numbers', 0, 4, 48, 'big'], ['not part of the machine', 0, 54, 38, 'small']] },
+    reading(...switchRow('A'), `A = ${a}`, `${bin(a, 4)} in binary:  ${places(a)}`, 92, 42), reading(...switchRow('B'), `B = ${b}`, `${bin(b, 4)} in binary:  ${places(b)}`, 92, 42),
+    { t: ['How to read the lights', 'Each light has its own value,', 'printed above it.', 'Add up the ones that are on.'].map((t, k) => [t, 0, y + k * 60, 42, k ? 'small' : 'big']) },
+    reading(Z.ay, Z.ay + Z.L.h, busy ? 'A + B = …' : `A + B = ${s}`, busy ? 'still adding' : `${bin(s, 5)} in binary:  ${places(s)}`, 112, 42, 'warm')];
+} };
 
 /* ---------------------------------------------------------------- the panel */
 let slow = true, timer = 0, want = [0, 0], turns = 0;

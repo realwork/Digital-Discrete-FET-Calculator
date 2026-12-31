@@ -61,12 +61,12 @@ canvas.dragging { cursor: grabbing; }
 .status { padding: 6px 14px calc(6px + env(safe-area-inset-bottom, 0px)); background: #0a2417; border-top: 1px solid var(--rule); font: 500 12px var(--mono); color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .status b { color: var(--silk); }
 .sumrow { display: grid; grid-template-columns: 1fr auto 1fr auto 1.25fr; align-items: center; gap: 6px; }
 .sumrow i { font: 600 24px/1 var(--cond); color: var(--ink-2); align-self: center; }
-.num { display: grid; justify-items: center; gap: 5px; } .num b { font: 700 40px/1 var(--cond); font-variant-numeric: tabular-nums; } .num code { font: 600 14px/1 var(--mono); color: #8fc3ff; letter-spacing: .12em; } .num .btn { width: 100%; max-width: 84px; padding: 2px 0; font-size: 17px; }
+.num { display: grid; justify-items: center; gap: 5px; } .num b { font: 700 40px/1 var(--cond); font-variant-numeric: tabular-nums; } .num code { font: 600 14px/1 var(--mono); color: #8fc3ff; letter-spacing: .12em; } .num small { font: 500 12px/1 var(--sans, system-ui, sans-serif); color: var(--ink-2); } .num .btn { width: 100%; max-width: 84px; padding: 2px 0; font-size: 17px; }
 .ans b { font-size: 54px; color: #ffc14d; } .busy .ans b { color: var(--ink-2); }
 @media (min-width: 900px) { .info { left: 10px; right: auto; top: 54px; width: 400px; max-height: calc(100% - 54px - var(--panelh, 0px) - 30px); } }
 @media (max-width: 899px) { .info { z-index: 3; } }
 @media (max-width: 720px) { .info { top: auto; bottom: 10px; max-height: 46%; } header .levels { display: none; } }
-.tiny { gap: 8px; }
+.tiny { gap: 8px; } .cap { font: 500 12px/1 var(--mono); color: #8fc3ff; margin: 0 auto 0 10px; }
 .tiny select { box-sizing: border-box; width: 100%; min-height: 34px; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--rule); background: var(--panel-2); color: var(--ink); font: 600 14px/1.3 var(--cond); }
 .tiny select:focus-visible, .ln:focus-visible, .ln input:focus-visible { outline: 2px solid var(--hl); outline-offset: 1px; }
 .list { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(8, 21px); grid-auto-flow: column; gap: 1px 8px; }
@@ -97,7 +97,7 @@ canvas.dragging { cursor: grabbing; }
     </div>
     <div class="card info" id="info" hidden></div>
     <div class="card panel tiny" id="panel" role="group" aria-label="Program and clock">
-      <div class="ph"><h2>Program</h2><button class="hide" id="hideF" type="button">hide ▾</button></div>
+      <div class="ph"><h2>Program</h2><small class="cap">blue = the same in binary</small><button class="hide" id="hideF" type="button">hide ▾</button></div>
       <select id="prog" aria-label="Choose a program"></select>
       <div class="list" id="list" role="group" aria-label="The sixteen bytes of memory. Choose one to change it."></div>
       <div class="row"><button class="btn go" type="button" id="runB">Run</button><button class="btn" type="button" id="stepB" title="One tick of the clock">Step</button><button class="btn" type="button" id="instB" title="On to the start of the next instruction">Instruction</button><button class="btn" type="button" id="resetB" title="Back to address 0">Reset</button></div>
@@ -3467,13 +3467,13 @@ function paintOver() {
   paintLights();
   const drawn = []; NAMES.sort((a, b) => b.L.w * b.L.h - a.L.w * a.L.h);   // where names would cover each other, the bigger block keeps its own
   if (LOOK.labels) for (const I of NAMES) {
-    const L = I.L, s = S.s, fz = Math.max(10, Math.min(16, (L.w * s) / (L.name.length * 0.62) * 0.85)) / s, x = I.ax + L.pad, y = I.ay + 2 / s;
+    const L = I.L, name = L.name.replace(/, IN (BINARY|DECIMAL)$/, ''), s = S.s, fz = Math.max(10, Math.min(16, (L.w * s) / (name.length * 0.62) * 0.85)) / s, x = I.ax + L.pad, y = I.ay + 2 / s;
     ctx.font = `700 ${fz}px "IBM Plex Sans Condensed", "Liberation Sans Narrow", "Arial Narrow", sans-serif`;
-    const tw = ctx.measureText(L.name).width, box = [x - fz * 0.35, y - fz * 0.62, x + tw + fz * 0.35, y + fz * 0.62];
+    const tw = ctx.measureText(name).width, box = [x - fz * 0.35, y - fz * 0.62, x + tw + fz * 0.35, y + fz * 0.62];
     if (drawn.some((b) => b[0] < box[2] && b[2] > box[0] && b[1] < box[3] && b[3] > box[1])) continue; drawn.push(box); ctx.fillStyle = 'rgba(7,26,16,.9)'; ctx.fillRect(x - fz * 0.35, y - fz * 0.62, tw + fz * 0.7, fz * 1.24);
-    ctx.fillStyle = I === hoverI ? COL.hl : COL.silk; ctx.fillText(L.name, x, y + fz * 0.34);
+    ctx.fillStyle = I === hoverI ? COL.hl : COL.silk; ctx.fillText(name, x, y + fz * 0.34);
   }
-  NAMES.length = 0;
+  NAMES.length = 0; drawAside();
 }
 bigLabel = (I) => { if (I.parent && I.parent.L.titles * S.s >= 7) return; NAMES.push(I); };   // not needed where the name printed on the board can be read
 
@@ -3521,8 +3521,26 @@ function fitFree(x, y, w, h, margin = 1.04) {
   const r = freeRect(), s = Math.min(r.w / (w * margin), r.h / (h * margin));
   return { s, vx: x + w / 2 - (r.x + r.w / 2) / s, vy: y + h / 2 - (r.y + r.h / 2) / s };
 }
-wholeRect = () => fitFree(-30, -30, MC.top.L.w + 60, MC.top.L.h + 60, 1.01);
-fitRect = (x, y, w, h, margin = 1.12) => fitFree(x, y, w, h, margin);
+wholeRect = () => fitFree(-30, -30, MC.top.L.w + 60 + asideW(), MC.top.L.h + 60, 1.01);
+/* a block that reaches the right edge of the board is shown together with the readings beside it */
+fitRect = (x, y, w, h, margin = 1.12) => { const T = MC.top.L, r = x + w > T.w * 0.9 && w > T.w * 0.3 && ASIDE ? T.w + 30 + asideW() - x : w; return fitFree(x, y, r, h, margin); };
+
+/* ---------------------------------------------------------------- beside the board: what the lights say in everyday numbers.
+   The green board is the machine and holds nothing but its parts.  Help for the reader stands to the right of it, level with
+   the lights it is about, in plain grey and white.  ASIDE: { w, rows: () => [{ y0, y1, t: [[text, x, y, size, color], ...] }] }
+   in board units; y0 to y1 is the height a reading speaks for, and gets a bracket. */
+let ASIDE = null;
+const ASIDE_GAP = 46, ASIDE_FONT = 'system-ui, "Segoe UI", Roboto, "Noto Sans", sans-serif', asideW = () => ASIDE ? ASIDE_GAP + ASIDE.w : 0;
+const INK = { big: '#f3f7f4', small: '#a9bcb1', warm: '#ffc861' };
+function drawAside() {
+  if (!ASIDE) return; const s = S.s, x0 = MC.top.L.w + 30 + ASIDE_GAP; if ((x0 - S.vx) * s > S.cw) return;
+  for (const { y0, y1, t } of ASIDE.rows()) {
+    if (y1 > y0) { ctx.strokeStyle = '#5d7066'; ctx.lineWidth = Math.max(1 / s, 3); ctx.beginPath(); ctx.moveTo(x0 - 32, y0); ctx.lineTo(x0 - 20, y0); ctx.lineTo(x0 - 20, y1); ctx.lineTo(x0 - 32, y1); ctx.stroke(); }
+    for (const [text, x, y, fz, ink] of t) { if (fz * s < 6) continue; ctx.font = `${ink === 'small' ? 500 : 700} ${fz}px ${ASIDE_FONT}`; ctx.fillStyle = INK[ink]; ctx.fillText(text, x0 + x, y); }
+  }
+}
+/* a reading: the number large, and under it the same in binary */
+function reading(y0, y1, big, small, fz, fs, ink = 'big') { const y = (y0 + y1) / 2 + fz * 0.36 - fs * 0.62; return { y0, y1, t: [[big, 0, y, fz, ink], [small, 0, y + fs * 1.35, fs, 'small']] }; }
 /* lay the board out, count its parts, and show the whole of it clear of the buttons */
 function startBoard(places) {
   lay(MC.top); place(MC.top, 0, 0); indexGates();
@@ -3958,7 +3976,7 @@ HINTS.CTLROM = { matrix: true };
 /* ---------------------------------------------------------------- the whole board */
 const TABLE = [['LDA n', 'A = the byte at address n'], ['ADD n', 'A = A + the byte at n'], ['SUB n', 'A = A − the byte at n'], ['STA n', 'the byte at n = A'], ['LDI n', 'A = n'], ['JMP n', 'go on from address n'], ['JC n', 'jump if the last sum carried'], ['JZ n', 'jump if the last answer was 0'], ['OUT', 'show A on the display'], ['HLT', 'stop']];
 HINTS.TINY8 = { custom(I, items, ports, tier, pad) {
-  const K = block(I, items, ports), { W, by, J } = K, TS = 58, G = 26 + TS, rows = ['bus', 'out', 'rega', 'alu', 'regb', 'ir', 'pc', 'mar', 'ram', 'data'].map(by), side = ['digits', 'clock', 'show', 'ctl'].map(by), name = (b) => NAMES8[b.name].toUpperCase();
+  const K = block(I, items, ports), { W, by, J } = K, TS = 68, G = 26 + TS, rows = ['bus', 'out', 'rega', 'alu', 'regb', 'ir', 'pc', 'mar', 'ram', 'data'].map(by), side = ['digits', 'clock', 'show', 'ctl'].map(by), name = (b) => NAMES8[b.name].toUpperCase();
   // the left side: every block against the channel, with room above it for the lines that go round to its left edge
   const sideW = Math.max(...side.map((b) => b.w)), xC = pad + 60 + sideW; let y = 60; const lanes = new Map();
   const leftIn = (b) => b.pins.filter((p) => p.x === 0 && p.dir === 'in');
@@ -3994,7 +4012,7 @@ HINTS.TINY8 = { custom(I, items, ports, tier, pad) {
   notes.push(['WHAT THE INSTRUCTIONS DO', tx, 250, 60]); TABLE.forEach(([a, b], k) => { notes.push([a, tx, 340 + k * 76, 58], [b, tx + 220, 340 + k * 76, 52, 'left', 600]); });
   finish(I, W, xD + DW + pad, H, items, K.out, tier, pad, 80, { notes, titles: TS });
 } };
-const NAMES8 = { bus: 'Bus', out: 'Display register', rega: 'Register A', alu: 'Adder', regb: 'Register B', ir: 'Instruction register', pc: 'Program counter', mar: 'Address register', ram: 'Memory', data: 'Data switches', digits: 'Display', clock: 'Clock and buttons', show: 'Display driver', ctl: 'Control unit' };
+const NAMES8 = { bus: 'Bus, in binary', out: 'Display register', rega: 'Register A', alu: 'Adder', regb: 'Register B', ir: 'Instruction register', pc: 'Program counter', mar: 'Address register', ram: 'Memory, in binary', data: 'Data switches, in binary', digits: 'Display, in decimal', clock: 'Clock and buttons', show: 'Display driver: binary to decimal', ctl: 'Control unit' };
 const log1 = (t) => console.warn(t);
 
 /* ================================================================ the computer's page */
@@ -4124,6 +4142,21 @@ LOOK.bus = false;
   const a = MC.top.item(sp), b = MC.top.item(li), y0 = Math.min(a.ay, b.ay), y1 = Math.max(a.ay + a.L.h, b.ay + b.L.h), X = MC.top.item('ram').ax; ctx.fillStyle = 'rgba(255,193,77,.75)'; for (let i = 0; i < 8; i++) if (MC.get(N.bus[i]) === 1) ctx.fillRect(X + busX(i) - Math.max(5, 1.6 / s) / 2, y0, Math.max(5, 1.6 / s), y1 - y0);
   mark(sp, '#ffc14d', 'PUTS ITS BYTE ON THE BUS'); mark(li, '#5dffa0', 'TAKES THE BYTE'); }; }
 const TS8 = 58;
+
+/* ---------------------------------------------------------------- beside the board: every row of lights as an everyday number */
+const SUMNET = range(8).map((i) => MC.rep(MC.top.item('alu').n('s' + i))), SUMC = MC.rep(MC.top.item('alu').n('c8')), SUBNET = MC.rep(MC.top.n('su'));
+const bin8 = (v) => bin(v, 8).replace(/^(....)/, '$1 ');
+ASIDE = { w: 1010, rows() {
+  const box = (n) => { const I = MC.top.item(n); return [I.ay, I.ay + I.L.h]; }, W = (n) => MC.word(n) ?? 0, row = (n, name, v, small) => reading(...box(n), `${name} = ${v}`, small || bin8(v) + ' in binary', 108, 50);
+  const a = W(N.a), b = W(N.b), sum = W(SUMNET), c = MC.get(SUMC) === 1, minus = MC.get(SUBNET) === 1, ir = W(N.ir), pc = W(N.pc), ad = W(N.addr), d = W(N.sw.data);
+  const extra = minus ? (a < b ? ', below 0: +256' : '') : c ? ', 256 carried' : '';
+  const out = [{ t: [['In everyday numbers', 0, 6, 72, 'big'], ['not part of the machine', 0, 74, 54, 'small']] },
+    row('bus', 'Bus', W(N.bus)), row('out', 'Display', W(N.out)), row('rega', 'A', a), reading(...box('alu'), `${a} ${minus ? '−' : '+'} ${b} = ${sum}`, bin8(sum) + ' in binary' + extra, 124, 50, 'warm'), row('regb', 'B', b),
+    reading(...box('ir'), words(ir, false), bin8(ir) + ' in binary', 108, 50), row('pc', 'Counter', pc, bin(pc, 4) + ' in binary: the next address'), row('mar', 'Address', ad, bin(ad, 4) + ' in binary'), row('data', 'Switches', d)];
+  MC.mem().forEach((v, k) => { const I = MC.top.item('ram.m' + k), num = isNum[k] || !OPNAME[v >> 4], y = I.ay + I.L.h / 2;
+    out.push({ y0: I.ay + 6, y1: I.ay + I.L.h - 6, t: [[String(k), 0, y + 22, 64, 'small'], [words(v, isNum[k]), 110, y + 32, 90, num ? 'warm' : 'big'], [bin8(v) + ' in binary', 490, y + 18, 50, 'small']] }); });
+  return out;
+} };
 
 /* ---------------------------------------------------------------- start */
 const rowsRect = (a, b) => { const p = MC.top.item(a), q = MC.top.item(b), x = Math.min(p.ax, q.ax); return fitRect(x, p.ay - 70, Math.max(p.ax + p.L.w, q.ax + q.L.w) - x, q.ay + q.L.h - p.ay + 90, 1.03); };

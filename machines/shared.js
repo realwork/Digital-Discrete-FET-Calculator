@@ -109,13 +109,13 @@ function paintOver() {
   paintLights();
   const drawn = []; NAMES.sort((a, b) => b.L.w * b.L.h - a.L.w * a.L.h);   // where names would cover each other, the bigger block keeps its own
   if (LOOK.labels) for (const I of NAMES) {
-    const L = I.L, s = S.s, fz = Math.max(10, Math.min(16, (L.w * s) / (L.name.length * 0.62) * 0.85)) / s, x = I.ax + L.pad, y = I.ay + 2 / s;
+    const L = I.L, name = L.name.replace(/, IN (BINARY|DECIMAL)$/, ''), s = S.s, fz = Math.max(10, Math.min(16, (L.w * s) / (name.length * 0.62) * 0.85)) / s, x = I.ax + L.pad, y = I.ay + 2 / s;
     ctx.font = `700 ${fz}px "IBM Plex Sans Condensed", "Arial Narrow", sans-serif`;
-    const tw = ctx.measureText(L.name).width, box = [x - fz * 0.35, y - fz * 0.62, x + tw + fz * 0.35, y + fz * 0.62];
+    const tw = ctx.measureText(name).width, box = [x - fz * 0.35, y - fz * 0.62, x + tw + fz * 0.35, y + fz * 0.62];
     if (drawn.some((b) => b[0] < box[2] && b[2] > box[0] && b[1] < box[3] && b[3] > box[1])) continue; drawn.push(box); ctx.fillStyle = 'rgba(7,26,16,.9)'; ctx.fillRect(x - fz * 0.35, y - fz * 0.62, tw + fz * 0.7, fz * 1.24);
-    ctx.fillStyle = I === hoverI ? COL.hl : COL.silk; ctx.fillText(L.name, x, y + fz * 0.34);
+    ctx.fillStyle = I === hoverI ? COL.hl : COL.silk; ctx.fillText(name, x, y + fz * 0.34);
   }
-  NAMES.length = 0;
+  NAMES.length = 0; drawAside();
 }
 bigLabel = (I) => { if (I.parent && I.parent.L.titles * S.s >= 7) return; NAMES.push(I); };   // not needed where the name printed on the board can be read
 
@@ -163,8 +163,26 @@ function fitFree(x, y, w, h, margin = 1.04) {
   const r = freeRect(), s = Math.min(r.w / (w * margin), r.h / (h * margin));
   return { s, vx: x + w / 2 - (r.x + r.w / 2) / s, vy: y + h / 2 - (r.y + r.h / 2) / s };
 }
-wholeRect = () => fitFree(-30, -30, MC.top.L.w + 60, MC.top.L.h + 60, 1.01);
-fitRect = (x, y, w, h, margin = 1.12) => fitFree(x, y, w, h, margin);
+wholeRect = () => fitFree(-30, -30, MC.top.L.w + 60 + asideW(), MC.top.L.h + 60, 1.01);
+/* a block that reaches the right edge of the board is shown together with the readings beside it */
+fitRect = (x, y, w, h, margin = 1.12) => { const T = MC.top.L, r = x + w > T.w * 0.9 && w > T.w * 0.3 && ASIDE ? T.w + 30 + asideW() - x : w; return fitFree(x, y, r, h, margin); };
+
+/* ---------------------------------------------------------------- beside the board: what the lights say in everyday numbers.
+   The green board is the machine and holds nothing but its parts.  Help for the reader stands to the right of it, level with
+   the lights it is about, in plain grey and white.  ASIDE: { w, rows: () => [{ y0, y1, t: [[text, x, y, size, color], ...] }] }
+   in board units; y0 to y1 is the height a reading speaks for, and gets a bracket. */
+let ASIDE = null;
+const ASIDE_GAP = 46, ASIDE_FONT = 'system-ui, "Segoe UI", Roboto, "Noto Sans", sans-serif', asideW = () => ASIDE ? ASIDE_GAP + ASIDE.w : 0;
+const INK = { big: '#f3f7f4', small: '#a9bcb1', warm: '#ffc861' };
+function drawAside() {
+  if (!ASIDE) return; const s = S.s, x0 = MC.top.L.w + 30 + ASIDE_GAP; if ((x0 - S.vx) * s > S.cw) return;
+  for (const { y0, y1, t } of ASIDE.rows()) {
+    if (y1 > y0) { ctx.strokeStyle = '#5d7066'; ctx.lineWidth = Math.max(1 / s, 3); ctx.beginPath(); ctx.moveTo(x0 - 32, y0); ctx.lineTo(x0 - 20, y0); ctx.lineTo(x0 - 20, y1); ctx.lineTo(x0 - 32, y1); ctx.stroke(); }
+    for (const [text, x, y, fz, ink] of t) { if (fz * s < 6) continue; ctx.font = `${ink === 'small' ? 500 : 700} ${fz}px ${ASIDE_FONT}`; ctx.fillStyle = INK[ink]; ctx.fillText(text, x0 + x, y); }
+  }
+}
+/* a reading: the number large, and under it the same in binary */
+function reading(y0, y1, big, small, fz, fs, ink = 'big') { const y = (y0 + y1) / 2 + fz * 0.36 - fs * 0.62; return { y0, y1, t: [[big, 0, y, fz, ink], [small, 0, y + fs * 1.35, fs, 'small']] }; }
 /* lay the board out, count its parts, and show the whole of it clear of the buttons */
 function startBoard(places) {
   lay(MC.top); place(MC.top, 0, 0); indexGates();

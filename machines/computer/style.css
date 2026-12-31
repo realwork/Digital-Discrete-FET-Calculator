@@ -1,4 +1,4 @@
-.tiny { gap: 8px; }
+.tiny { gap: 8px; } .cap { font: 500 12px/1 var(--mono); color: #8fc3ff; margin: 0 auto 0 10px; }
 .tiny select { box-sizing: border-box; width: 100%; min-height: 34px; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--rule); background: var(--panel-2); color: var(--ink); font: 600 14px/1.3 var(--cond); }
 .tiny select:focus-visible, .ln:focus-visible, .ln input:focus-visible { outline: 2px solid var(--hl); outline-offset: 1px; }
 .list { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(8, 21px); grid-auto-flow: column; gap: 1px 8px; }

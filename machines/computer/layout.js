@@ -227,7 +227,7 @@ HINTS.CTLROM = { matrix: true };
 /* ---------------------------------------------------------------- the whole board */
 const TABLE = [['LDA n', 'A = the byte at address n'], ['ADD n', 'A = A + the byte at n'], ['SUB n', 'A = A − the byte at n'], ['STA n', 'the byte at n = A'], ['LDI n', 'A = n'], ['JMP n', 'go on from address n'], ['JC n', 'jump if the last sum carried'], ['JZ n', 'jump if the last answer was 0'], ['OUT', 'show A on the display'], ['HLT', 'stop']];
 HINTS.TINY8 = { custom(I, items, ports, tier, pad) {
-  const K = block(I, items, ports), { W, by, J } = K, TS = 58, G = 26 + TS, rows = ['bus', 'out', 'rega', 'alu', 'regb', 'ir', 'pc', 'mar', 'ram', 'data'].map(by), side = ['digits', 'clock', 'show', 'ctl'].map(by), name = (b) => NAMES8[b.name].toUpperCase();
+  const K = block(I, items, ports), { W, by, J } = K, TS = 68, G = 26 + TS, rows = ['bus', 'out', 'rega', 'alu', 'regb', 'ir', 'pc', 'mar', 'ram', 'data'].map(by), side = ['digits', 'clock', 'show', 'ctl'].map(by), name = (b) => NAMES8[b.name].toUpperCase();
   // the left side: every block against the channel, with room above it for the lines that go round to its left edge
   const sideW = Math.max(...side.map((b) => b.w)), xC = pad + 60 + sideW; let y = 60; const lanes = new Map();
   const leftIn = (b) => b.pins.filter((p) => p.x === 0 && p.dir === 'in');
@@ -263,5 +263,5 @@ HINTS.TINY8 = { custom(I, items, ports, tier, pad) {
   notes.push(['WHAT THE INSTRUCTIONS DO', tx, 250, 60]); TABLE.forEach(([a, b], k) => { notes.push([a, tx, 340 + k * 76, 58], [b, tx + 220, 340 + k * 76, 52, 'left', 600]); });
   finish(I, W, xD + DW + pad, H, items, K.out, tier, pad, 80, { notes, titles: TS });
 } };
-const NAMES8 = { bus: 'Bus', out: 'Display register', rega: 'Register A', alu: 'Adder', regb: 'Register B', ir: 'Instruction register', pc: 'Program counter', mar: 'Address register', ram: 'Memory', data: 'Data switches', digits: 'Display', clock: 'Clock and buttons', show: 'Display driver', ctl: 'Control unit' };
+const NAMES8 = { bus: 'Bus, in binary', out: 'Display register', rega: 'Register A', alu: 'Adder', regb: 'Register B', ir: 'Instruction register', pc: 'Program counter', mar: 'Address register', ram: 'Memory, in binary', data: 'Data switches, in binary', digits: 'Display, in decimal', clock: 'Clock and buttons', show: 'Display driver: binary to decimal', ctl: 'Control unit' };
 const log1 = (t) => console.warn(t);

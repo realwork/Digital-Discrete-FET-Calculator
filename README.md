@@ -23,6 +23,9 @@ They are simulations and drawings; none has been built. They are made for teachi
 Two numbers go in on eight switches, four full adders add them, and the answer comes out on five lights. A column for
 each bit, as on paper, with the carry crossing to the left. 20 gates, 168 transistors.
 
+The switches and lights speak binary. The green board is the machine and holds nothing but its parts; to the right of it
+stands the same in everyday numbers, with how to read the lights.
+
 ![The adder working out 6 + 7 = 13](pictures/discrete_adder.png)
 
 - Flip the switches on the board, or use the + and − buttons
@@ -32,9 +35,10 @@ each bit, as on paper, with the carry crossing to the left. 20 gates, 168 transi
 ## Tiny 8-bit computer
 
 A complete computer: 16 bytes of memory, two registers, an adder and eleven instructions. Everything meets on one bus of
-eight lines, a column for each bit, and every register is a row hanging on it. 8,929 transistors and 312 diodes.
+eight lines, a column for each bit, and every register is a row hanging on it. 8,929 transistors and 312 diodes. Beside
+the board every row of lights is also given as an everyday number.
 
-![The computer working out the Fibonacci numbers](pictures/discrete_computer.png)
+![The computer adding 28 and 14](pictures/discrete_computer.png)
 
 - Pick a program: add, multiply, count, the Fibonacci numbers, doubling. Or choose a line in the list and type your own
 - **Step** moves the clock on by one tick and the panel says in words what just moved where. **Instruction** goes on to

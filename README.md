@@ -83,10 +83,12 @@ connector while you watch. There is room for 256 instructions.
 | Pattern | triangles inside triangles, each row made from the one above |
 
 - Play with the arrow keys, W A S D, the buttons in the panel, or the four buttons on the board
-- **Slow**, **Step** and **Instruction** stop the rush: the program is listed with the line being carried out, and the
+- **Very slow**, **Slow**, **Normal** and **Fast** set the clock
+- **Very slow**, **Step** and **Instruction** stop the rush: the program is listed with the line being carried out, and the
   panel says in words what it does and which numbers are on the buses
-- **Hex** zooms to the right of the board, where the memories and registers stand as numbers, with the instructions they mean
-- **Bus** outlines the blocks that talk and listen, at the slower speeds
+- **Hex** zooms to the right of the board, where the memories and registers stand as numbers. Each number is level with its
+  own transistors: every row of the data memory has its byte beside it. The instructions the numbers mean are listed too
+- **Bus** outlines the blocks that talk and listen, at **Very slow** and when stopped
 - **Screen**, **Core**, **Program** and **Control** zoom to a part of the board. The small screen in the panel keeps the
   picture in view wherever you are
 

@@ -256,11 +256,12 @@ function lcdPicture(c, x, y, w, scr, port, s) {
 const SEG16 = ['abcdef', 'bc', 'abdeg', 'abcdg', 'bcfg', 'acdfg', 'acdefg', 'abc', 'abcdefg', 'abcdfg', 'abcefg', 'cdefg', 'adef', 'bcdeg', 'adefg', 'aefg'];
 let TITLE16 = 'SCORE';   // what the program counts, left of the digits
 function lcdWords(c, x, y, w) { c.fillStyle = GLASS.dot; c.font = `700 ${w * 0.078}px "IBM Plex Sans Condensed", "Arial Narrow", sans-serif`; c.fillText(TITLE16, x + w * 0.03, y + w * 0.114); }
+const glass = () => { const I = MC.top.item('lcd'), gw = LCD.w - 510, gy = I.ay + 150 + (LCD.h - 300 - gw * 1.17) / 2; return { gx: I.ax + 180, gy, gw, y: gy + gw * 0.17, d: gw * 0.94 / 16 }; };   // where the glass is, its first row of dots, and how far apart the rows are
 function drawModule(I, hl) {
   const s = S.s, x = I.ax, y = I.ay, { w, h } = LCD; ctx.fillStyle = '#1a2f5e'; rr(x - 30, y - 30, w + 60, h + 60, 40); ctx.strokeStyle = hl ? COL.hl : '#5b78b8'; ctx.lineWidth = Math.max(5, 0.8 / s); ctx.beginPath(); ctx.roundRect(x - 30, y - 30, w + 60, h + 60, 40); ctx.stroke();
   for (const [hx, hy] of [[26, 26], [w - 26, 26], [26, h - 26], [w - 26, h - 26]]) { ctx.beginPath(); ctx.arc(x + hx, y + hy, 26, 0, 6.29); ctx.fillStyle = '#071a10'; ctx.fill(); ctx.strokeStyle = COL.via; ctx.lineWidth = 9; ctx.stroke(); }
   const fx = x + 90, fy = y + 150, fw = w - 330, fh = h - 300; ctx.fillStyle = '#d3d6d9'; rr(fx, fy, fw, fh, 26); ctx.fillStyle = '#9aa0a6'; rr(fx + 14, fy + 14, fw - 28, fh - 28, 18); ctx.fillStyle = '#23282b'; rr(fx + 46, fy + 46, fw - 92, fh - 92, 14);   // the metal frame
-  const gw = fw - 180, gx = fx + 90, gy = fy + (fh - gw * 1.17) / 2; lcdPicture(ctx, gx, gy, gw, MC.screen(), MC.word(MC.nets.score) || 0, s); lcdWords(ctx, gx, gy, gw);
+  const { gx, gy, gw } = glass(); lcdPicture(ctx, gx, gy, gw, MC.screen(), MC.word(MC.nets.score) || 0, s); lcdWords(ctx, gx, gy, gw);
   ctx.fillStyle = 'rgba(255,255,255,.055)'; ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx + gw * 0.42, gy); ctx.lineTo(gx + gw * 0.1, gy + gw * 1.17); ctx.lineTo(gx, gy + gw * 1.17); ctx.fill();   // light on the glass
   const word = (t, X, Y, fz, a) => { if (fz * s < 5) return; ctx.fillStyle = '#e8edf7'; ctx.font = `700 ${fz}px "IBM Plex Sans Condensed", "Arial Narrow", sans-serif`; ctx.textAlign = a || 'start'; ctx.fillText(t, X, Y); ctx.textAlign = 'start'; };
   word('LCD MODULE · 16 × 16 DOTS · 32 BYTES OF ITS OWN MEMORY', x + 100, y + 110, 62); const p0 = LCD.pins[0].y, n = LCD.pins.length, px = x + w - 112; ctx.fillStyle = '#141414'; ctx.fillRect(px - 14, y + p0 - HPH / 2, 40, n * HPH);

@@ -51,10 +51,12 @@ if (PART === 3 || PART === 4) {
     let near = Infinity; for (const d in D4) { if ((BIT4[d] | dir) === 3 || (BIT4[d] | dir) === 12) continue; const n = step(hx, hy, d); if (n < 0) continue; const [far] = flood(n, food), [, size] = flood(n, -1); if (far < near && size > body.length) { near = far; bestD = d; } else if (near === Infinity && size > room) { room = size; bestD = d; } }
     return bestD;
   }
+  const FIRST = new Set(), open = (f) => { FIRST.add(f); if (f >> 4 < 4 || f >> 4 > 11 || (f & 15) < 8 || (f & 15) > 11) wrong('the first food is not in the open: ' + f); };
+  { const mc = new Microcontroller(PART * 100 + 77); mc.setRun(true); for (let g = 0; g < 14 && !BAD; g++) { if (!until(mc, () => at(mc, L.ready, L.wait), 'the start')) break; const s = lit(mc), f = [...s].filter((v) => ![0x84, 0x85, 0x86].includes(v)); if (s.size !== 4 || f.length !== 1) wrong('a fresh start shows ' + [...s].join()); else open(f[0]); for (let i = 3 + rnd(90); i > 0; i--) mc.clock(); mc.press('reset'); } log('first food of', FIRST.size, 'different kinds in 14 starts, all in the open:', [...FIRST].map((v) => v.toString(16)).join(' ')); }
   const t0 = performance.now();
-  for (const plan of PART === 3 ? ['win'] : ['wall', 'bite', 'win']) {
-    if (BAD) break; const mc = new Microcontroller(PART * 100 + games++); mc.setRun(true); let body = [0x86, 0x85, 0x84], dir = 8, food = -1, score = 0, over = false;
-    if (!until(mc, () => at(mc, L.ready, L.wait), 'the start')) break; const s0 = lit(mc); food = [...s0].find((v) => !body.includes(v)); if (s0.size !== 4 || !body.every((b) => s0.has(b))) wrong('the first picture'); if (mc.ram().filter((v) => v).length !== 3) wrong('memory is not empty but for the snake');
+  for (const plan of PART === 3 ? ['win', 'win', 'win', 'win'] : ['wall', 'bite', 'win']) {   // the player is not clever enough to win every time
+    if (BAD || (PART === 3 && ends.won)) break; const mc = new Microcontroller(PART * 100 + games++); mc.setRun(true); let body = [0x86, 0x85, 0x84], dir = 8, food = -1, score = 0, over = false;
+    if (!until(mc, () => at(mc, L.ready, L.wait), 'the start')) break; const s0 = lit(mc); food = [...s0].find((v) => !body.includes(v)); open(food); if (s0.size !== 4 || !body.every((b) => s0.has(b))) wrong('the first picture'); if (mc.ram().filter((v) => v).length !== 3) wrong('memory is not empty but for the snake');
     let want2 = plan === 'win' ? way(body, food, dir) : 'right';
     for (let n = 0; n < 4000 && !BAD; n++) {
       if (n === 3) { const back = { 1: 'down', 2: 'up', 4: 'right', 8: 'left' }[dir]; mc.press(back); for (let i = 0; i < 60; i++) mc.clock(); }   // straight back: nothing must come of it

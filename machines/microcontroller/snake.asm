@@ -45,7 +45,11 @@ three2: cpi  head, 0x86
 ; ---- put the food somewhere dark
 newfood: subi rnd, -37
         mov  food, rnd
-        mov  pos, food
+        cpi  score, 0           ; the first one is easy: ahead of the snake
+        brne food1
+        andi food, 0x73         ; and four dots or more from every wall
+        subi food, -0x48
+food1:  mov  pos, food
         ldi  ZL, food2
         rjmp flip
 food2:  brne placed

@@ -13,8 +13,8 @@ MACHINES = {
                   about='A 4-bit adder drawn as one circuit board of single transistors. Set two numbers with the switches and watch the carry move along.'),
     'computer': dict(file='Discrete-Computer.html', title='Tiny 8-bit computer', cls='TinyMachine',
                      about='A complete 8-bit computer with 16 bytes of memory, drawn as one circuit board of single transistors. Pick a program or write your own and watch it run.'),
-    'snake': dict(file='Discrete-Snake.html', title='Snake machine', cls='SnakeMachine',
-                  about='An 8-bit processor that plays Snake on 256 lights, drawn as one circuit board of single transistors. Play it, or slow it down and watch every instruction.'),
+    'microcontroller': dict(file='Discrete-Microcontroller.html', title='8-bit microcontroller', cls='Microcontroller',
+                            about='An 8-bit microcontroller like the one in the first Arduinos, drawn as one circuit board of single transistors, with a screen and four buttons plugged in. Play Snake on it, upload another program or write your own, and watch every instruction.'),
 }
 def read(*p): return open(os.path.join(*p), encoding='utf-8').read()
 def cut(s, x, y):
@@ -35,7 +35,9 @@ def board():
     s = read(ROOT, 'logic', 'board.js'); used = 0
     for n, a, b in build2.SWAPS:
         if s.count(a) == n and 'layDigits' not in b: s = s.replace(a, b); used += 1
-    assert used == 23, f'{used} of the 23 drawing swaps found their text'   # the other 13 are for the HP-35's page and display
+    assert used == 24, f'{used} of the 24 drawing swaps found their text'   # the other 13 are for the HP-35's page and display
+    a = s.index("  const bg = ctx.createLinearGradient("); b = s.index("  drawInst(T);", a); s = s[:a] + "  drawGround(T);\n" + s[b:]   # a machine may stand on more than one board
+    s = swap(s, 1, "  drawPowerIn(T);\n", "  drawPowerIn(BOARDS ? BOARDS[0] : T);\n")
     s = swap(s, 1, "if (dio.length > 40) return layMatrix(", "if (dio.length > 40 || (HINTS[I.type] || {}).matrix) return layMatrix(")
     s = swap(s, 1, "  if ((HINTS[I.type] || {}).selector) return laySelector(", "  if ((HINTS[I.type] || {}).custom) return HINTS[I.type].custom(I, items, ports, tier, pad, fz, lh);\n  if ((HINTS[I.type] || {}).selector) return laySelector(")
     D = read(ROOT, 'hp35', 'discrete.js')

@@ -3426,7 +3426,7 @@ function layKeypad(I, items, ports, tier, pad, fz, lh, rows) {
   const spR = (j) => X0 + totalW + 8 + (nC - 1 - j) * 4, xPull = X0 + totalW + 8 + nC * 4 + 16, W = xPull + 14 + 10 + pad;
   let y = lh + pad;
   const rowSpan = rowNets.map(() => [Infinity, -Infinity]), colSpan = colNets.map(() => [Infinity, -Infinity]);
-  rowNets.forEach((n, i) => { const q = inP.find((p) => p.net === n); q.x = 0; q.y = y + 2 + i * 5; seg(0, q.y, spL(i), q.y, n, 0); rowSpan[i][0] = q.y; });
+  rowNets.forEach((n, i) => { const q = inP.find((p) => p.net === n); q.x = 0; q.y = y + 2 + i * 5; seg(0, q.y, spL(i), q.y, n, 0); vias.push([spL(i), q.y, nidx(n)]); rowSpan[i][0] = q.y; });
   y += nR * 5 + 8;
   const placed = new Set();
   for (const r of rows) {
@@ -3614,6 +3614,32 @@ function layMatrix(I, items, ports, dio, tier, pad, fz, lh) {
 const LOOK = { lights: true, leds: true, traces: false, gates: false, labels: true };
 const BLUE = { on: '#2e8bff', hot: '#a8d4ff', off: '#0a1a30', rgb: '30,120,255' };
 
+/* No loose ends.  A line stays on top of the board where nothing is in its way, there is a hole wherever it changes sides, a
+   supply line ends at its last part, and every end at 5 V or 0 V shows its hole down to that layer from as far away as the
+   line itself can be seen.  `key` tells the lines apart. */
+const holeR = (s) => Math.min(3, Math.max(1.6, 1.7 / s));
+function tidy(segs, vias, key, power, signal) {
+  const E = 0.05, on = (q, x, y) => x > Math.min(q[0], q[2]) - E && x < Math.max(q[0], q[2]) + E && y > Math.min(q[1], q[3]) - E && y < Math.max(q[1], q[3]) + E;
+  const meets = (a, b) => Math.min(Math.max(a[0], a[2]), Math.max(b[0], b[2])) - Math.max(Math.min(a[0], a[2]), Math.min(b[0], b[2])) > -0.8 && Math.min(Math.max(a[1], a[3]), Math.max(b[1], b[3])) - Math.max(Math.min(a[1], a[3]), Math.min(b[1], b[3])) > -0.8;
+  for (const a of segs) if (a[4] === 1 && !segs.some((b) => b[4] === 0 && key(b) !== key(a) && meets(a, b))) a[4] = 0;
+  for (const a of segs) if (power(a) && a[1] === a[3]) for (const e of [0, 2]) {   // a supply line that runs on past its last part
+    const x = a[e], y = a[1]; if (vias.some((v) => Math.abs(v[0] - x) < E && Math.abs(v[1] - y) < E) || segs.some((q) => q !== a && key(q) === key(a) && on(q, x, y))) continue;
+    const xs = [...vias.map((v) => [v[0], v[1]]), ...segs.filter((q) => q !== a && key(q) === key(a)).flatMap((q) => [[q[0], q[1]], [q[2], q[3]]])].filter(([px, py]) => Math.abs(py - y) < E && on(a, px, py)).map(([px]) => px); if (xs.length) a[e] = xs.reduce((m, v) => (Math.abs(v - x) < Math.abs(m - x) ? v : m));
+  }
+  const holes = []; for (const a of segs) if (a[4] === 1) for (const b of segs) if (b[4] === 0 && key(a) === key(b)) for (const [x, y] of [[a[0], a[1]], [a[2], a[3]], [b[0], b[1]], [b[2], b[3]]]) if (on(a, x, y) && on(b, x, y) && !holes.some((h) => Math.abs(h[0] - x) < 0.5 && Math.abs(h[1] - y) < 0.5)) holes.push([x, y, a]);
+  return holes.map(([x, y, a]) => signal(x, y, a));
+}
+{ const done = finishLay; finishLay = (T) => {
+  done(T); const pw = T.vias.filter((v) => v[3] === 1); T.vias = [...pw, ...tidy(T.segs, pw, (q) => q[5], (q) => q[5] === T.k.VDD || q[5] === T.k.GND, (x, y, a) => [x, y, a[5], 0]).filter((h) => !pw.some((v) => Math.hypot(v[0] - h[0], v[1] - h[1]) < 1))];
+  const edge = (q) => q[0] === 0 || q[2] === 0 || q[0] === T.w || q[2] === T.w; T.byLayer = [T.segs.filter((q) => q[4] === 1), T.segs.filter((q) => q[4] === 0)]; T.edgeByLayer = T.byLayer.map((l) => l.filter(edge)); return T; }; }
+drawVias = (T, s) => {
+  for (const pw of [0, 1]) {
+    if (!pw && s <= 0.9) continue; ctx.beginPath(); let any = false; const r = pw ? holeR(s) : 1.3;
+    for (const v of T.vias) { if (v[3] !== pw) continue; ctx.moveTo(v[0] + r, v[1]); ctx.arc(v[0], v[1], r, 0, 6.29); any = true; } if (!any) continue;
+    ctx.fillStyle = pw ? '#1d2a22' : COL.board; ctx.fill(); ctx.strokeStyle = COL.via; ctx.lineWidth = Math.max(pw ? 0.7 : 0.4, (pw ? 0.9 : 0.6) / s); ctx.stroke();
+  }
+};
+
 /* The LEDs: one small SMD LED with its resistor on the output of every gate and every register cell, lit while that output
    is a 1.  Its colour says what kind of gate it is; blue is kept for the transistors.  [name, lit, middle, off, rgb] */
 const LEDS = { and: ['AND', '#25e85c', '#dcffe6', '#0f3a1c', '37,232,92'], or: ['OR', '#ffd21a', '#fff6cf', '#3d3208', '255,210,26'], xor: ['XOR', '#ff57d0', '#ffe3f7', '#3f1433', '255,87,208'],
@@ -3624,6 +3650,7 @@ const LEDON = {}, LEDOFF = []; for (const k in LEDS) LEDON[k] = [];
   gateGeo = (p) => {
     const g = bare(p), y = g.out[1], x = g.cols[g.cols.length - 1].x + 12.2, o = [g.outIdx, 0], seg = (y1, y2, n) => g.segs.push([x, y1, x, y2, 0, n[0], n[1]]);
     seg(y, y + 1, o); seg(y + 7.8, y + 9, [-2, 0]); seg(y + 13, y + 14, [1, 0]); g.vias.push([x, y + 15.3, 1, 0, 1]);
+    const pw = g.vias.filter((v) => v[4] === 1); g.vias = [...pw, ...tidy(g.segs, pw, (q) => q[5] * 2 + q[6], (q) => !q[6] && (q[5] === 0 || q[5] === 1), (sx, sy, a) => [sx, sy, a[5], a[6]])];
     return Object.assign(g, { led: [x, y + 4.4], res: [x, y + 11] });
   }; }
 /* a part made of gates that has one output (oscillator, power-on reset, debounce) gets its LED behind that output */
@@ -3819,10 +3846,11 @@ function paintLights() {
       for (const g of L.segs) if (g[5] === pinnedNet) { ctx.moveTo(I.ax + g[0], I.ay + g[1]); ctx.lineTo(I.ax + g[2], I.ay + g[3]); any = true; }
       if (any) { ctx.strokeStyle = COL.pin; ctx.lineWidth = Math.max(0.7, 0.75 / s) * 3; ctx.stroke(); }
     }
-    if (s > 0.5) {
-      ctx.fillStyle = PLAIN.top; ctx.fill(L.plain[2]); ctx.fill(L.plain[3]);
+    if (s > 0.5) { ctx.fillStyle = PLAIN.top; ctx.fill(L.plain[2]); ctx.fill(L.plain[3]); }
+    if (s > 0.2) {
+      const r = holeR(s);
       for (const v of L.vias) if (v[3]) {
-        ctx.beginPath(); ctx.arc(I.ax + v[0], I.ay + v[1], 1.5, 0, 6.29); ctx.fillStyle = '#1d2a22'; ctx.fill(); ctx.strokeStyle = COL.via; ctx.lineWidth = Math.max(0.7, 0.9 / s); ctx.stroke();
+        ctx.beginPath(); ctx.arc(I.ax + v[0], I.ay + v[1], r, 0, 6.29); ctx.fillStyle = '#1d2a22'; ctx.fill(); ctx.strokeStyle = COL.via; ctx.lineWidth = Math.max(0.7, 0.9 / s); ctx.stroke();
         if (v[3] === 1 && 2.6 * s >= 4.5) { ctx.fillStyle = COL.silk; ctx.font = '600 2.6px "IBM Plex Mono", monospace'; ctx.textAlign = 'end'; ctx.fillText(v[2] === 0 ? '5V' : '0V', I.ax + v[0] - 2.4, I.ay + v[1] + 0.9); ctx.textAlign = 'start'; }
       }
     }
@@ -3852,7 +3880,7 @@ drawGate = (it) => {
     ctx.beginPath(); ctx.moveTo(x + sg[0], y + sg[1]); ctx.lineTo(x + sg[2], y + sg[3]); ctx.stroke();
   }
   ctx.globalAlpha = 1;
-  if (detail && s > 0.9) for (const v of g.vias) { const pw = v[4] === 1; ctx.beginPath(); ctx.arc(x + v[0], y + v[1], pw ? 1.6 : 1.3, 0, 6.29); ctx.fillStyle = pw ? '#1d2a22' : COL.board; ctx.fill(); ctx.strokeStyle = COL.via; ctx.lineWidth = Math.max(pw ? 0.7 : 0.4, (pw ? 0.9 : 0.6) / s); ctx.stroke(); }
+  if (detail) for (const pw of [0, 1]) { if (!pw && s <= 0.9) continue; const r = pw ? holeR(s) : 1.3; ctx.beginPath(); for (const v of g.vias) if ((v[4] === 1) === !!pw) { ctx.moveTo(x + v[0] + r, y + v[1]); ctx.arc(x + v[0], y + v[1], r, 0, 6.29); } ctx.fillStyle = pw ? '#1d2a22' : COL.board; ctx.fill(); ctx.strokeStyle = COL.via; ctx.lineWidth = Math.max(pw ? 0.7 : 0.4, (pw ? 0.9 : 0.6) / s); ctx.stroke(); }
   g.ins.forEach(([px, py_], k) => lead(x + px, y + py_, x + g.x0 + 5, y + py_, g.insIdx[k]));
   lead(x + g.bodyEnd + (g.inv ? 6 : 0), y + g.h / 2, x + g.w, y + g.h / 2, g.outIdx);
   ctx.globalAlpha = s < 0.5 ? 0.5 : 0.85; silk(0.9); gateShape(x, y, g); ctx.globalAlpha = 1;
@@ -3918,7 +3946,7 @@ function nameBlock(I) {
 }
 bigLabel = (I) => { NAMES.push(I); };
 function paintOver() {
-  drawOutline(UI, UI === hoverI); paintLights();
+  drawOutline(UI, UI === hoverI); paintLights(); drawTable();
   if (LOOK.labels) {
     // from afar the display and the keyboard go by the name they share; closer, the names of what is inside them show
     const far = UI.kids[0].L.w * S.s <= 1100, w = UI.L.w * S.s;
@@ -3941,14 +3969,36 @@ function frontRect(math = S.cw > 1.25 * S.ch) {
   const top = barFoot() + 4, s = Math.min(S.cw / (x1 - x0), (S.ch - top - 8) / (y1 - y0));
   return { s, vx: (x0 + x1) / 2 - S.cw / s / 2, vy: y0 - top / s };
 }
+/* Beside the board, not on it: what the registers and the program memory hold, as numbers.  The green board has nothing but
+   parts; these are the same ones and zeros the way a programmer writes them.  Read at the start of a word, when every digit is
+   at home.  The status bits go round with the address in one shift register: bit n lies in its cell n + 8 then. */
+const TW = 6500, TGAP = 420, tableW = () => (S.cw > S.ch ? TGAP + TW : 0); let win = 0, winRom = -1;   // no room for it on an upright screen
+{ const out = (p, c) => MC.rep(MC.top.item(p).items.get(c).out), ST = range(12).map((k) => out('ct.sr', 'r' + (k + 8))), PT = ['p4', 'p1', 'p2', 'p3'].map((c) => out('ct.ptr', c)), CF = MC.rep(MC.top.item('ct.cf').n('CARRY_FF'));
+  const plain = snap; snap = () => { plain(); Object.assign(snapshot, { st: ST.map((n) => MC.get(n)), ptr: MC.word(PT), carry: MC.get(CF) }); }; }
+function tableRect() { const h = MC.top.L.h, top = barFoot(), x0 = MC.top.L.w + TGAP - 200, w = TW + 200, s = Math.min(S.cw / w, (S.ch - top - 6) / (h * 1.01)); return { s, vx: x0 + w - S.cw / s, vy: h / 2 - (S.ch + top) / s / 2 }; }
+function drawTable() {
+  const s = S.s, x0 = MC.top.L.w + TGAP, F = 226, LH = 296; if ((x0 - S.vx) * s > S.cw || (x0 + TW - S.vx) * s < 0) return; if (!snapshot || !snapshot.st) snap();
+  const q = snapshot, [rom, addr] = q.pc, C = { t: '#dde8e1', s: '#8fa598', d: '#566b60', w: '#ffc861', h: '#ffffff' }, mono = '"IBM Plex Mono", "DejaVu Sans Mono", Menlo, Consolas, monospace', sans = '"IBM Plex Sans", system-ui, "Segoe UI", Roboto, "Noto Sans", sans-serif';
+  ctx.font = `500 ${F}px ${mono}`; const cw = ctx.measureText('0').width, flat = F * s < 4;
+  const put = (t, x, y, c = 't') => { ctx.fillStyle = C[c]; if (flat) { ctx.globalAlpha = 0.35; ctx.fillRect(x, y - F * 0.6, t.trimEnd().length * cw, F * 0.5); ctx.globalAlpha = 1; } else ctx.fillText(t, x, y); };
+  const head = (t, u, y) => { ctx.fillStyle = '#eef6f1'; ctx.font = `700 280px ${sans}`; ctx.fillText(t, x0, y); const w = ctx.measureText(t).width; if (205 * s >= 5) { ctx.fillStyle = '#9fb5a8'; ctx.font = `500 205px ${sans}`; ctx.fillText(u, x0 + w + 120, y); } ctx.font = `500 ${F}px ${mono}`; };
+  let y = 330; head('REGISTERS', 'as decimal digits, four cells for each', y); y += LH; put('sign, ten digits, exponent', x0 + 3 * cw, y, 's');
+  for (const [r, t] of [['c', 'X, the display'], ['d', 'Y'], ['e', 'Z'], ['f', 'T'], ['m', 'STO memory'], ['a', 'for the sums'], ['b', 'for the sums']]) { y += LH; const v = q[r]; put(r.toUpperCase(), x0, y, 'w'); put(`${v[0]} ${v.slice(1, 11)} ${v.slice(11)}`, x0 + 3 * cw, y, /[^0]/.test(v) ? 't' : 'd'); put(t, x0 + 21 * cw, y, 's'); }
+  y += LH * 1.9; head('STATUS BITS', 'what the program has to remember', y); y += LH; q.st.forEach((v, k) => { const x = x0 + k * 3.4 * cw; put(String(k).padStart(2), x, y, 's'); put(' ' + (v ?? '-'), x, y + LH, v ? 'h' : 'd'); }); y += LH * 2.1; put(`pointer ${q.ptr ?? '-'}`, x0, y); put(`carry ${q.carry ?? '-'}`, x0 + 14 * cw, y);
+  // the program: standing still while it runs too fast to read, unless it waits for a key
+  const waits = loopWords > 3, live = !MC.run() || spd === 0 || waits; if (rom != null && live) { if (rom !== winRom || addr < win || addr >= win + 42) { winRom = rom; win = Math.max(0, Math.min(214, addr - (waits ? 14 : 8))); } } if (winRom < 0) { winRom = rom || 0; win = 0; }
+  y += LH * 1.9; head(`PROGRAM, ROM ${winRom}`, waits ? 'waiting for a key' : live ? 'HP’s own, addresses in octal' : 'running, too fast to follow', y);
+  for (let k = 0; k < 42; k++) { const a = win + k, i = winRom * 256 + a, on = live && winRom === rom && a === addr; y += LH; if (on) { ctx.fillStyle = '#1d5fb0'; ctx.fillRect(x0 - cw * 0.4, y - F * 0.88, 40 * cw, F * 1.2); } put(a.toString(8).padStart(3, '0'), x0, y, on ? 'h' : 's'); put(ROMWORDS[i].toString(16).toUpperCase().padStart(3, '0'), x0 + 5 * cw, y, on ? 'h' : 's'); put(ROMTEXT[i], x0 + 10 * cw, y, on ? 'h' : 't'); }
+}
 /* the whole board, clear of the buttons */
 function wholeRect() {
-  const { w, h } = MC.top.L, top = barFoot(), s = Math.min(S.cw / (w * 1.05), (S.ch - top) / (h * 1.03));
+  const h = MC.top.L.h, w = MC.top.L.w + tableW(), top = barFoot(), s = Math.min(S.cw / (w * 1.05), (S.ch - top) / (h * 1.03));
   return { s, vx: w / 2 - S.cw / s / 2, vy: h / 2 - (S.ch + top) / s / 2 };
 }
 function lightsButtons() {
   const bar = document.querySelector('.tools'), add = (id, text, title) => { const b = H('button', { type: 'button', id, title }, bar, text); return b; };
   add('frontB', 'User interface', 'Zoom to the display and the keys, with the ALU beside them').addEventListener('click', () => { showCalc(false); $('#info').hidden = true; focusI = UI; pinnedNet = -1; goTo(frontRect()); });
+  add('regsB', 'Registers', 'Zoom to the registers and the program as numbers, beside the board').addEventListener('click', () => { showCalc(false); $('#info').hidden = true; focusI = MC.top; pinnedNet = -1; goTo(tableRect()); });
   for (const [k, text, title] of [['leds', 'LEDs', 'The LED on the output of every gate and register cell; its colour is the kind of gate'], ['lights', 'Transistors', 'The switched-on transistors of every gate that puts out a 1 shine blue'], ['traces', 'Traces', 'Copper turns orange while it carries a 1'], ['gates', 'Gates', 'Gate symbols fill in while their output is 1'], ['labels', 'Labels', 'Block names over the board']]) {
     const b = add('t_' + k, text, title); b.classList.add('tog'); b.setAttribute('aria-pressed', String(LOOK[k]));
     b.addEventListener('click', () => { LOOK[k] = !LOOK[k]; b.setAttribute('aria-pressed', String(LOOK[k])); legend(); requestDraw(); });

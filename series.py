@@ -7,7 +7,7 @@ SERIES = [
     ('4-bit adder', 'Discrete-Adder.html', 'discrete_adder.png', 'Eight switches, four full adders and a row of lights. Set two numbers and watch the carry ripple along. Every processor has one of these at its heart.'),
     ('Tiny 8-bit computer', 'Discrete-Computer.html', 'discrete_computer.png', 'A complete computer with 16 bytes of memory. Pick a program or write your own, then watch it run one step at a time.'),
     ('HP-35 calculator', 'Discrete-HP35.html', 'discrete_hp35_whole_board.png', 'The first scientific pocket calculator, from 1972, rebuilt from its patent and running its own program.'),
-    ('Snake machine', 'Discrete-Snake.html', 'discrete_snake.png', 'A bigger processor that speaks the language of the chip in an Arduino, with a grid of lights for a screen. Play Snake while you watch it think.'),
+    ('8-bit microcontroller', 'Discrete-Microcontroller.html', 'discrete_microcontroller.png', 'Similar to the one in the first Arduinos: it speaks the same language and keeps its program in the same kind of memory. Play Snake on its screen, upload another program or write your own, and watch it think.'),
 ]
 cards, rows = [], []
 for n, (name, page, pic, text) in enumerate(SERIES, 1):

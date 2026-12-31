@@ -151,8 +151,8 @@ const lineOf = (i, inv) => AL((3 - i) * 2 + (inv ? 1 : 0));
 HINTS.WORD8 = { custom(I, items, ports, tier, pad) {
   const K = block(I, items, ports), { W, by, net, port, J } = K, H = ROWH, k = +I.name.slice(1), row = net('row'), ro = net('ro'), wp = net('wp'), sel = by('sel'), rd = by('rd'), wr = by('wr');
   const r = cellRow(I, K, { load: net('write'), oe: net('read') }), y0 = r.y0;
-  const pass = (n, x, end) => { port(n, x, 0, 'in', ''); if (k < 15) port(n, x, H, 'out', ''); W.run(n, [[x, 0], [x, k < 15 ? H : end]], false); };   // the last row is where these lines end
-  for (let i = 0; i < 4; i++) for (const inv of [0, 1]) { const n = R(I.bind[inv ? 'An' : 'A'][i]), x = lineOf(i, inv); pass(n, x, y0 + 4); }
+  const pass = (n, x, end, to = 15) => { if (k > to) return; port(n, x, 0, 'in', ''); if (k < to) port(n, x, H, 'out', ''); W.run(n, [[x, 0], [x, k < to ? H : end]], false); };   // down to the last row that needs the line
+  for (let i = 0; i < 4; i++) for (const inv of [0, 1]) { const n = R(I.bind[inv ? 'An' : 'A'][i]), x = lineOf(i, inv); pass(n, x, y0 + sel.pins[i].y, 15 - (inv ? 1 << i : 0)); }
   for (const [n, x] of [[ro, XRO], [wp, XWP]]) pass(n, x, y0 + 9.5);
   sel.x = 62; sel.y = y0; rd.x = 206; rd.y = y0; wr.x = 318; wr.y = y0;
   for (let i = 0; i < 4; i++) { const p = sel.pins[i], x = lineOf(i, !((k >> i) & 1)); J(p.net, [[x, y0 + p.y], [62, y0 + p.y]]); }

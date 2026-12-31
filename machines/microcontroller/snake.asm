@@ -1,7 +1,7 @@
-; Snake, for the Snake machine.  Plain AVR assembly, the language of the chip in an Arduino.
-; The screen is 16 x 16 lights.  A place on it is one byte: the row in the left half, the column in the right.
+; Snake.  Plain AVR assembly, the language of the chip in the first Arduinos.
+; The screen has 16 x 16 dots.  A place on it is one byte: the row in the first hex digit, the column in the second.
 ; Memory:  0x40-0x7F  the snake, one byte for each piece, used round and round
-;          0x80-0x9F  the screen, two bytes to a row, one bit to a light
+;          0x80-0x9F  the screen, two bytes to a row, one bit to a dot
 
 .def dir   = r16        ; the way the snake goes: 1 up, 2 down, 4 left, 8 right
 .def next  = r17        ; the way the player asked for
@@ -172,7 +172,7 @@ push:   inc  headp
         mov  XL, headp
         st   X, head
         mov  pos, head
-; ---- turn the light at pos over; afterwards Z = 1 if it is now dark.  Goes back to where Z points
+; ---- turn the dot at pos over; afterwards Z = 1 if it is now dark.  Goes back to where Z points
 flip:   mov  XL, pos
         lsr  XL
         lsr  XL

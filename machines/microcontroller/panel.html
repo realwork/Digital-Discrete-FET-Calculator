@@ -1,0 +1,15 @@
+<div class="card panel game" id="panel" role="group" aria-label="The program and its buttons">
+      <div class="ph"><label class="pick">Program <select id="prog" aria-label="Choose a program to upload"></select></label><span class="pts">Score <b id="pts">0</b> · best <b id="best">0</b></span><button class="hide" id="hideF" type="button">hide ▾</button></div>
+      <div class="play">
+        <canvas id="tv" role="img" aria-label="Copy of the screen. Tap it to zoom to the real one."></canvas>
+        <div class="pad" role="group" aria-label="The four buttons"><button class="key" type="button" data-key="up" aria-label="Up">▲</button><button class="key" type="button" data-key="left" aria-label="Left">◀</button><button class="key" type="button" data-key="right" aria-label="Right">▶</button><button class="key" type="button" data-key="down" aria-label="Down">▼</button><span class="hint">arrow keys<br>or W A S D</span></div>
+      </div>
+      <div class="row"><button class="btn go" type="button" id="runB">Run</button><button class="btn" type="button" id="stepB" title="One tick of the clock">Step</button><button class="btn" type="button" id="instB" title="On to the start of the next instruction">Instruction</button><button class="btn" type="button" id="resetB" title="Start the program again from the top">Reset</button></div>
+      <div class="row seg" role="group" aria-label="Clock speed"><button class="btn" type="button" data-hz="play">Play speed</button><button class="btn" type="button" data-hz="250">Fast</button><button class="btn" type="button" data-hz="12">Medium</button><button class="btn" type="button" data-hz="1.5">Slow</button></div>
+      <div class="row seg" id="paceR" role="group" aria-label="Pace of the timer"><span>Timer</span><button class="btn" type="button" data-pace="3">Calm</button><button class="btn" type="button" data-pace="5">Normal</button><button class="btn" type="button" data-pace="8">Quick</button></div>
+      <div class="row prog"><span id="full"></span><button class="btn" type="button" id="editB" title="Change the program, or write your own">Edit program</button></div>
+      <div class="code" id="code" tabindex="0" role="region" aria-label="The program"></div>
+      <dl class="regs" id="regs"></dl>
+      <div class="now"><b id="nowT"></b><p id="say"></p></div>
+      <div class="editor"><textarea id="src" spellcheck="false" autocapitalize="off" autocorrect="off" wrap="off" aria-label="The program as text"></textarea><p id="err" role="status"></p><div class="row"><button class="btn go" type="button" id="loadB">Upload</button><button class="btn" type="button" id="noB">Cancel</button></div></div>
+    </div>

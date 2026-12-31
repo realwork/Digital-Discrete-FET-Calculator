@@ -1,7 +1,7 @@
 # Digital Discrete Processors
 
 How a processor works, starting from a handful of transistors and ending with a computer that plays a game. Each machine
-is one circuit board you can zoom into while it runs, from the whole board down to a single transistor, and watch the
+is a circuit board you can zoom into while it runs, from the whole board down to a single transistor, and watch the
 ones and zeros move.
 
 **[Run them in your browser](https://realwork.github.io/Digital-Discrete-Processors/)**: nothing to download or install.
@@ -12,10 +12,10 @@ ones and zeros move.
 | 1 | **4-bit adder** | Eight switches, four full adders and a row of lights. Set two numbers and watch the carry ripple along. Every processor has one of these at its heart. | [Run it](https://realwork.github.io/Digital-Discrete-Processors/Discrete-Adder.html) |
 | 2 | **Tiny 8-bit computer** | A complete computer with 16 bytes of memory. Pick a program or write your own, then watch it run one step at a time. | [Run it](https://realwork.github.io/Digital-Discrete-Processors/Discrete-Computer.html) |
 | 3 | **HP-35 calculator** | The first scientific pocket calculator, from 1972, rebuilt from its patent and running its own program. | [Run it](https://realwork.github.io/Digital-Discrete-Processors/Discrete-HP35.html) |
-| 4 | **Snake machine** | A bigger processor that speaks the language of the chip in an Arduino, with a grid of lights for a screen. Play Snake while you watch it think. | [Run it](https://realwork.github.io/Digital-Discrete-Processors/Discrete-Snake.html) |
+| 4 | **8-bit microcontroller** | Similar to the one in the first Arduinos: it speaks the same language and keeps its program in the same kind of memory. Play Snake on its screen, upload another program or write your own, and watch it think. | [Run it](https://realwork.github.io/Digital-Discrete-Processors/Discrete-Microcontroller.html) |
 <!-- /series -->
 
-There are no chips on these boards: only single transistors, diodes, resistors, switches and LEDs, with every pin wired.
+There are no chips on the green boards: only single transistors, diodes, resistors, switches and LEDs, with every pin wired.
 Every gate has an LED at its output: lit for a 1, dark for a 0. Its colour is the kind of gate: green for AND, yellow for
 OR, pink for XOR, white for NOT, red for a memory cell, orange for a named line such as a bus. Transistors passing on a 1
 shine blue.
@@ -59,35 +59,51 @@ the board every row of lights is also given as an everyday number.
 | `JC n` / `JZ n` | jump if the last sum carried / if the last answer was 0 |
 | `OUT` / `HLT` / `NOP` | show A / stop / do nothing |
 
-## Snake machine
+## 8-bit microcontroller
 
-An 8-bit processor that plays Snake. The screen is 16 × 16 lights and each light has its own memory cell, so to the
-processor the screen is just 32 more bytes of memory. The game is a grid of diodes that you can read off the board: 155
-instructions, one to a column, with their words printed above them. 41,604 transistors and 2,516 diodes, every one of
-them simulated while you play.
+An 8-bit microcontroller similar to the one in the first Arduinos. The big green board is the microcontroller: processor,
+registers, memory, ports, timer and clock, 36,074 transistors and 980 diodes, all of which would be one chip on an
+Arduino. Two things are plugged into it with ribbon cables: a small board with four buttons, and an LCD screen, which is a
+ready-made module and the only thing here that is not built from single parts.
 
-![The snake at 16 points, and the processor in the middle of an instruction](pictures/discrete_snake.png)
+![Snake on the screen, the processor in the middle of an instruction, and the memories in hex beside the board](pictures/discrete_microcontroller.png)
+
+**The program is not part of the circuit.** It lies in flash memory, as in the ATmega328P: one transistor for each bit,
+with a second gate that holds electrons for a 0 and none for a 1. It comes with Snake in it. Choose another program, or
+press **Edit program** and write one, and **Upload** erases the memory and writes the new one through the programming
+connector while you watch. There is room for 256 instructions.
+
+| Program | |
+|---|---|
+| Snake | eat, grow, and keep off the walls |
+| Blink | the first program most people run on an Arduino |
+| Counter | counts the ticks of the timer in decimal |
+| Ball | bounces off the edges of the screen |
+| Draw | a pen you move with the buttons |
+| Pattern | triangles inside triangles, each row made from the one above |
 
 - Play with the arrow keys, W A S D, the buttons in the panel, or the four buttons on the board
 - **Slow**, **Step** and **Instruction** stop the rush: the program is listed with the line being carried out, and the
   panel says in words what it does and which numbers are on the buses
+- **Hex** zooms to the right of the board, where the memories and registers stand as numbers, with the instructions they mean
 - **Bus** outlines the blocks that talk and listen, at the slower speeds
-- **Game**, **Core**, **Program** and **Control** zoom to a part of the board. The small screen in the panel keeps
-  the game in view wherever you are
-- Watch the memory: the snake lives there, one byte for each piece, and crawls down through it as it goes
+- **Screen**, **Core**, **Program** and **Control** zoom to a part of the board. The small screen in the panel keeps the
+  picture in view wherever you are
 
-The instructions are part of the AVR language, that of the chip in an Arduino, with the same machine code; the game is in
-[`machines/snake/game.asm`](machines/snake/game.asm). The circuit is not Atmel's or Microchip's. It was made for this
-board from the published list of what each instruction does.
+The instructions are part of the AVR language, that of the chip in the first Arduinos, with the same machine code, so
+programs like these can be read by anyone who knows it. It is a small machine beside the real one, which has 131
+instructions and 64 times the program memory. The circuit is not Atmel's or Microchip's. It was made for this board from
+the published list of what each instruction does. The programs are the `.asm` files in
+[`machines/microcontroller`](machines/microcontroller).
 
 | | |
 |---|---|
 | `add` `sub` `and` `or` `eor` `mov` | two registers |
 | `subi` `andi` `ori` `ldi` | a register and a number |
-| `inc` `dec` `lsr` | one register |
+| `inc` `dec` `lsr` `lsl` `clr` `tst` | one register |
 | `cp` `cpi` | compare, and remember only whether it was equal or less |
 | `ld` `st` | read or write the byte that X points to |
-| `in` `out` | the buttons, the timer and the score |
+| `in` `out` | the buttons and the timer, and the two digits on the screen |
 | `rjmp` `ijmp` `breq` `brne` `brcs` `brcc` | go on somewhere else |
 
 ## HP-35 calculator
@@ -113,7 +129,8 @@ It has been tested on Linux in Chromium, Firefox and WebKit, not yet on a real W
 
 **Using it:** drag to move, scroll or pinch to zoom, and click a key on the board to press it. The **User interface**
 button shows the keys and digits, with the adder beside them on a wide screen. **LEDs**, **Transistors**,
-**Traces**, **Gates** and **Labels** switch each layer on and off.
+**Traces**, **Gates** and **Labels** switch each layer on and off. **Registers** zooms to the right of the board, where the registers, the status
+bits and HP's program stand as numbers.
 
 ![The whole board: user interface, arithmetic chip, timing chip and the three ROMs](pictures/discrete_hp35_whole_board.png)
 
@@ -157,12 +174,13 @@ Built with the help of Claude Code. Not made or endorsed by HP.
 
 `machines/` has a folder for each: `machine.js` is the circuit and nothing else; its floorplan and its panel are in
 `layout.js` and `page.js`. They run on the HP-35's own simulator and board drawing, and `route.js` lays the wires of the
-Snake machine. `python3 machines/build.py` builds the pages, and `python3 series.py` updates the start page. Change
-`game.asm` and build again, and the diodes of the program move to match.
+microcontroller. `python3 machines/build.py` builds the pages, and `python3 series.py` updates the start page.
 
 `python3 machines/test.py` checks the circuits (it needs Chromium or Chrome):
 
 - the adder makes all its 256 sums
 - the computer runs 400 random programs beside a model of what each instruction should do, compared after every one
-- the Snake machine does the same with 20,000 random instructions, then plays whole games beside a separate model of
-  Snake: after every step the lights, the score and the snake in memory have to be the same
+- the microcontroller does the same with 20,000 random instructions, and its program memory is written, read back and
+  erased through the connector
+- it plays whole games beside a separate model of Snake: after every step the screen, the score and the snake in memory
+  have to be the same; the other programs are checked against what they are meant to show

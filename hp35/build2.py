@@ -13,6 +13,7 @@ SWAPS = [
     # layout: a block can ask for the digit row
     (1, "  if ((HINTS[I.type] || {}).selector) return laySelector(", "  if ((HINTS[I.type] || {}).digits) return layDigits(I, items, ports, tier, pad, fz, lh);\n  if ((HINTS[I.type] || {}).selector) return laySelector("),
     (1, 'lay(MC.top); place(MC.top, 0, 0);', 'layLights(); place(MC.top, 0, 0); groupUI();'),
+    (1, "seg(0, q.y, spL(i), q.y, n, 0); rowSpan[i][0] = q.y;", "seg(0, q.y, spL(i), q.y, n, 0); vias.push([spL(i), q.y, nidx(n)]); rowSpan[i][0] = q.y;"),   # a hole where the row line turns
     # room for the outline around the display and the keyboard, and its name
     (1, "const chNudge = new Array(nch).fill(0), LAST = 40;", "const chNudge = new Array(nch).fill(0), LAST = 40; if (hint.room) { chNudge[chBase[0]] += hint.room.left; chNudge[chRight(1)] += hint.room.right; }"),
     (1, "if (b < k) { bandTop[b] = y;", "if (b < k) { if (!b && hint.room) y += hint.room.top; bandTop[b] = y;"),

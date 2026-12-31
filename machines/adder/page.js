@@ -58,7 +58,7 @@ HINTS.ADDER4 = { custom(I, items, ports, tier, pad, fz) {
   finish(I, W, x + N.w + pad, Z.y + Z.h + pad, items, ports, tier, pad, fz, { notes });
 } };
 /* the power comes in at the free corner, top left */
-{ const base = drawPowerIn; drawPowerIn = (T) => base({ ax: T.ax + 34, ay: T.ay + 100, L: { w: 150 } }); }
+powerAt = (T) => [T.ax + 40, T.ay + 126];
 
 /* ---------------------------------------------------------------- beside the board: the same numbers, not in binary */
 const places = (v) => range(5).map((i) => 16 >> i).filter((p) => v & p).join(' + ') || 'no light on';   // 5 is 4 + 1

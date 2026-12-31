@@ -2,7 +2,8 @@
    1. Lines take the shorter ways that hp35/router.js found for them (ROUTES).  A block that has changed since then keeps
       the wiring its floorplan gave it, which is just as right, only longer.
    2. Copper as a board house would make it: a line stays on top of the board where nothing is in its way, there is a hole only
-      where it changes sides, and a corner without a hole is cut at 45 degrees. */
+      where it changes sides, and a corner without a hole is cut at 45 degrees.
+   3. A line that goes on into another block, or into a part, on the other side of the board gets a hole at that seam. */
 function neatKey(L) {   // the shape of a block: its parts and its wiring as the floorplan made it
   let h = 2166136261; const nets = new Map(), add = (v) => { h = Math.imul(h ^ (Math.round(v * 100) | 0), 16777619); }; add(L.w); add(L.h);
   for (const it of L.items) { add(it.x); add(it.y); add(it.w); add(it.h); }
@@ -47,5 +48,27 @@ function copper(L) {
 }
 const pinsOf = (L) => L.items.flatMap((it) => (it.pins || []).map((p) => [it.x + p.x, it.y + p.y]));
 function neat(I) {
-  const done = new Set(); (function go(I) { const L = I.L; if (done.has(L)) return; done.add(L); if (L.segs.length && !L.cables) { takeRoutes(L); const tees = copper(L); bevel(L.segs, L.vias.concat(tees, pinsOf(L)), (g) => g[5]); } for (const it of L.items) if (it.kind === 'inst') go(it.obj); })(I);
+  const done = new Set(); (function go(I) { const L = I.L; if (done.has(L)) return; done.add(L); if (L.segs.length && !L.cables) { takeRoutes(L); const tees = copper(L); bevel(L.segs, L.vias.concat(tees, pinsOf(L)), (g) => g[5]); } for (const it of L.items) if (it.kind === 'inst') go(it.obj); })(I); seams(I); for (const L of done) roomy(L);
+}
+/* a drill needs room: two holes of a line that nearly touch become one, with copper on both sides to where the other was */
+function roomy(L) {
+  if (L.cables) return; const near = new Map(), cell = (x, y) => Math.floor(x / 2) + ',' + Math.floor(y / 2), keep = [];
+  for (const v of L.vias) {
+    const [x, y, n] = v; let o = null; for (const dx of [-2, 0, 2]) for (const dy of [-2, 0, 2]) for (const w of near.get(cell(x + dx, y + dy)) || []) if (w[2] === n && Math.hypot(w[0] - x, w[1] - y) < 1.7) o = w;
+    if (o) { if (o[0] !== x || o[1] !== y) for (const side of [0, 1]) L.segs.push([x, y, o[0], o[1], side, n]); continue; }
+    keep.push(v); const k = cell(x, y); if (!near.has(k)) near.set(k, []); near.get(k).push(v);
+  }
+  if (keep.length < L.vias.length) L.vias.splice(0, L.vias.length, ...keep);
+}
+/* the seams of a block: where its lines, and those of the blocks and parts in it, are handed on to each other */
+const insideOf = (it) => (it.kind === 'inst' ? it.obj.L.segs : it.kind === 'gate' ? it.g.segs : it.g.T ? it.g.T.segs : it.g.segs || []);
+function seams(I) {
+  const L = I.L; for (const it of L.items) if (it.kind === 'inst') seams(it.obj); if (L.cables) return;
+  const at = new Map(), key = (x, y) => Math.round(x * 5) + ',' + Math.round(y * 5), pins = []; for (const it of L.items) for (const p of it.pins || []) if (p.net != null) { const k = key(it.x + p.x, it.y + p.y); if (!at.has(k)) { at.set(k, 0); pins.push([it.x + p.x, it.y + p.y, nidx(p.net), k]); } }
+  const see = (x, y, side) => { const k = key(x, y); if (at.has(k)) at.set(k, at.get(k) | (side ? 2 : 1)); };
+  const line = [new Map(), new Map()], r5 = (v) => Math.round(v * 5); for (const p of pins) for (const i of [0, 1]) { const k = r5(p[i]); if (!line[i].has(k)) line[i].set(k, []); line[i].get(k).push(p); }
+  for (const g of L.segs) { const i = g[0] === g[2] ? 0 : g[1] === g[3] ? 1 : -1; if (i < 0) { see(g[0], g[1], g[4]); see(g[2], g[3], g[4]); continue; } const j = 1 - i, a = Math.min(g[j], g[j + 2]) - 0.1, b = Math.max(g[j], g[j + 2]) + 0.1; for (const p of line[i].get(r5(g[i])) || []) if (p[j] >= a && p[j] <= b && p[2] === g[5]) see(p[0], p[1], g[4]); }   // also where it only passes by
+  for (const it of L.items) { const own = new Set((it.pins || []).map((p) => key(p.x, p.y))); for (const g of insideOf(it)) for (const e of [0, 2]) if (own.has(key(g[e], g[e + 1]))) see(it.x + g[e], it.y + g[e + 1], g[4]); }
+  const holes = new Set(L.vias.map((v) => key(v[0], v[1]))); for (const it of L.items) if (it.kind === 'inst') for (const v of it.obj.L.vias) holes.add(key(it.x + v[0], it.y + v[1]));
+  for (const [x, y, n, k] of pins) if (at.get(k) === 3 && !holes.has(k)) L.vias.push([x, y, n]);
 }

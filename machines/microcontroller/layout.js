@@ -139,17 +139,17 @@ function flashPage(g) { return { custom(I, items, ports, tier, pad) {
   for (let i = 0; i < 4; i++) for (const inv of [0, 1]) { const n = net((inv ? 'Hn' : 'H') + i), x = trunkH(i, inv), to = (WORDS / 16 - 1 - (inv ? 1 << i : 0)) >> 1; if (g > to) continue; K.port(n, x, 0, 'in', ''); if (g < to) K.port(n, x, H, 'out', ''); K.fall(n, x, 0, g < to ? H : need[i + (inv ? 4 : 0)]); }   // down to the last page that needs the line
   // the source line of this page, and the part that lifts it to erase
   const e = by('er'), ye = 230; K.put(e, 90, ye); if (g) K.port(er, XE, 0, 'in', ''); else { K.port(er, 0, 4, 'in'); W.run(er, [[0, 4], [XE, 4]], false); W.dot(er, XE, 4); } if (!last) K.port(er, XE, H, 'out', ''); K.fall(er, XE, g ? 0 : 4, last ? ye + 5 : H); J(er, [[XE, ye + 5], [90, ye + 5]]);
-  const ys = (q) => yc + q * 55 + 27; W.run(sl, [[90 + e.w, ye + e.pins[1].y], [XS, ye + e.pins[1].y]], false); W.dot(sl, XS, ye + e.pins[1].y); K.fall(sl, XS, Math.min(ys(0), ye + e.pins[1].y), ys(3)); for (let q = 0; q < 4; q++) { W.dot(sl, XS, ys(q)); K.lane(sl, ys(q), XS, romX(15) + 116 + 12.6); }
+  const ys = (q) => yc + q * 55 + 27; W.run(sl, [[90 + e.w, ye + e.pins[1].y], [XS, ye + e.pins[1].y]], false); W.dot(sl, XS, ye + e.pins[1].y); K.fall(sl, XS, Math.min(ys(0), ye + e.pins[1].y), ys(3)); for (let q = 0; q < 4; q++) { W.dot(sl, XS, ys(q)); K.lane(sl, ys(q), XS, romX(15) + 138.6); }
   const yb = (b) => { const r = (15 - b) >> 1, q = r >> 1, far = b & 1; return yc + q * 55 + (r & 1 ? (far ? 52 : 47) : far ? 2 : 7); };
   for (let k = 0; k < 16; k++) { const X = romX(k); pass(net('lo' + k), X + 6, yG[1] + 9.5);
-    for (const q of [0, 1]) { const n = q * 16 + k, a = by('s' + n), w = net('w' + n), xs = q ? [92, 116] : [20, 44], xo = X + (q ? 116 : 122), yo = yG[q] + a.pins[2].y; K.put(a, X + 16, yG[q]);
+    for (const q of [0, 1]) { const n = q * 16 + k, a = by('s' + n), w = net('w' + n), xs = q ? [102, 126] : [30, 54], xo = X + (q ? 116 : 122), yo = yG[q] + a.pins[2].y; K.put(a, X + 16, yG[q]);
       J(net('h' + q), [[X + 11, yh[q]], [X + 11, yG[q] + 5], [X + 16, yG[q] + 5]]); J(net('lo' + k), [[X + 6, yG[q] + 9.5], [X + 16, yG[q] + 9.5]]);
       W.run(w, [[X + 16 + a.w, yo], [xo, yo], [xo, yl[q]]], false); W.dot(w, xo, yl[q]); K.lane(w, yl[q], X + xs[0], q ? X + xs[1] : xo);
       xs.forEach((dx, side) => { const x = X + dx, bits = range(8).map((r) => 15 - r * 2 - side); W.dot(w, x, yl[q]); let end = 0;
-        for (const b of bits) { const f = by(`f${n}_${b}`), up = flashUp(f.obj), far = b & 1, m = yc + (((15 - b) >> 2)) * 55 + 27, y = up ? m - f.h : m; K.put(f, x + 3, y); const gy = y + f.pins[0].y; J(w, [[x, gy], [x + 3, gy]]); end = Math.max(end, gy); const o = net('bl' + b), cx = x + 10; if (far) { W.dot(o, cx, up ? y : y + f.h); K.fall(o, cx, up ? y : y + f.h, yb(b)); W.dot(o, cx, yb(b)); } }
+        for (const b of bits) { const f = by(`f${n}_${b}`), up = flashUp(f.obj), far = b & 1, m = yc + (((15 - b) >> 2)) * 55 + 27, y = up ? m - f.h : m; K.put(f, up ? x + 3 : x - 17, y); const gy = y + f.pins[0].y; J(w, [[x, gy], [up ? x + 3 : x - 3, gy]]); end = Math.max(end, gy); const o = net('bl' + b), cx = up ? x + 10 : x - 10; if (far) { W.dot(o, cx, up ? y : y + f.h); K.fall(o, cx, up ? y : y + f.h, yb(b)); W.dot(o, cx, yb(b)); } }
         K.fall(w, x, yl[q], end); });
-      notes.push([hex2(g * 32 + n).slice(2), X + (q ? 106 : 34), 195, 11, 'center', 600]); } }
-  for (let b = 0; b < 16; b++) { const n = net('bl' + b), x = BX + b * 5; if (g) K.port(n, x, 0, 'in', ''); K.port(n, x, H, 'out', ''); K.lane(n, yb(b), romX(0) + (b & 1 ? 30 : 54), x); W.dot(n, x, yb(b)); K.fall(n, x, g ? 0 : yb(b), H); }
+      notes.push([hex2(g * 32 + n).slice(2), X + (q ? 116 : 44), 195, 11, 'center', 600]); } }
+  for (let b = 0; b < 16; b++) { const n = net('bl' + b), x = BX + b * 5; if (g) K.port(n, x, 0, 'in', ''); K.port(n, x, H, 'out', ''); K.lane(n, yb(b), romX(0) + (b & 1 ? 40 : 64) - ((15 - b) & 2 ? 20 : 0), x); W.dot(n, x, yb(b)); K.fall(n, x, g ? 0 : yb(b), H); }
   finish(I, W, ROMW, H, items, K.out, tier, pad, 20, { titleAt: [0, 0, 0], notes });
 } }; }
 for (let g = 0; g < WORDS / 32; g++) HINTS['FPAGE' + g] = flashPage(g);

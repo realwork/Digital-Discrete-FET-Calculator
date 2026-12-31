@@ -25,6 +25,10 @@ not covered by this project's license. The copies come from "Patently Obvious", 
 bug-fixed version) and Peter Monta (the first version). Its notes cite Eric Smith's analysis that HP calculator
 microcode from before 1984 carried no copyright notice.
 
+## Sizes of parts
+The pad positions and sizes in `hp35/footprints.json` are taken from the [KiCad footprint library](https://gitlab.com/kicad/libraries/kicad-footprints)
+(CC-BY-SA 4.0 with an exception for boards designed with it).
+
 ## AppImage runtime
 The two `.AppImage` files start with the [AppImage type 2 runtime](https://github.com/AppImage/type2-runtime), which has
 its own licenses.

@@ -27,9 +27,16 @@ two fingers to zoom out.
 
 The boards follow the rules of a real circuit board: copper on two sides with a 5 V and a 0 V layer between them, traces a
 quarter of a millimeter wide with room around them, holes where a trace changes sides, no trace across a part, and every
-trace goes somewhere. A program checks this on every board. They are simulations and drawings all the same: none has
-been built, and with parts this size they would be big, from 87 × 55 cm for the adder to 8.4 × 6.4 m for the HP-35. They
-are made for teaching, and free to use.
+trace goes somewhere. The parts are ones you can buy, at their real size and with their legs where the real ones have them:
+2N7002 and BSS84 transistors, SMD LEDs each with its own resistor, 12 mm push buttons, slide switches. Three programs check
+every board, each in its own way: one looks at distances, one follows the copper from leg to leg like a meter and asks
+whether each transistor does what its gate needs, and [KiCad](https://www.kicad.org), which people design real boards with,
+goes over the finished board.
+
+They are simulations and drawings all the same: none has been built. With parts this size they would be big: 87 × 55 cm for
+the adder, which a board maker can still make in one piece, 2.8 × 2.1 m for the computer, 5.6 × 3 m for the microcontroller
+and 8.4 × 6.4 m for the HP-35, which would have to be made as many boards joined by connectors. They are made for teaching,
+and free to use.
 
 ## 4-bit adder
 
@@ -165,7 +172,10 @@ HP-35 Patent Rebuild is the same machine on an earlier board layout, with the co
 | `hp35/phone.js`, `hp35/phone.css` | fingers and small screens, for all four machines |
 | `hp35/neaten.py`, `hp35/router.js`, `hp35/neat.js` | look for shorter, straighter ways for the traces of all four boards, and put them on two sides of copper |
 | `logic/fastsim.js` | the simulator's inner loop, made quick enough for a phone |
-| `hp35/boardcheck.py` | checks every board against the rules of a board maker |
+| `hp35/realparts.js`, `hp35/solder.js`, `hp35/footprints.json` | the real parts: their sizes, their legs, and the little circuits made of them |
+| `hp35/boardcheck.py` | first check: distances, shorts, copper across parts, loose ends |
+| `hp35/metercheck.py` | second check: follows the copper from leg to leg and tests every gate, cell, LED, switch and button |
+| `hp35/kicadcheck.py` | third check: writes every board as a KiCad board and runs KiCad's own check on it |
 | `logic/design.js`, `logic/views.js` | the gate simulator and shared parts, from a larger calculator project |
 | `hp35/DESIGN.md` | design notes |
 
@@ -174,6 +184,8 @@ python3 hp35/build.py            # the first version's pages and the tests
 python3 hp35/build2.py           # Discrete HP35
 python3 hp35/neaten.py           # new ways for the traces, needed after a change of the floorplan; then build again
 python3 hp35/boardcheck.py       # are the boards still ones that could be made?
+python3 hp35/metercheck.py       # does every part have its legs on the right traces?
+python3 hp35/kicadcheck.py       # what does KiCad say? (needs KiCad; about five minutes)
 hp35/app/build_discrete.sh         # the web file and the AppImage (needs appimagetool and Pillow)
 ```
 

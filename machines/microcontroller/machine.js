@@ -161,7 +161,7 @@ def('RAM64', { title: 'Data memory', tier: 4, ports: [['M', 'in', 8], ['D', 'out
 /* the screen: a module bought ready-made.  What is inside (its own memory and what drives the glass) is simulated, but it
    is not part of the microcontroller, so it is neither drawn nor counted */
 def('SCREEN', { title: 'LCD screen', tier: 4, ready: true, ports: [['M', 'in', 8], ['D', 'out', 8], ['B', 'in', 5], ['sr', 'in'], ['sw', 'in'], ['sc', 'in', 8]],
-  text: 'A ready-made screen of 16 × 16 dots with two digits above it. It plugs in, and it is not part of the microcontroller. It has 32 bytes of memory of its own, one bit for each dot, which the program reads and writes like any other memory. The two digits show the byte on the output port.',
+  text: 'A ready-made screen of 16 × 16 dots with two digits above it, drawn much bigger than such screens are. It plugs in, and it is not part of the microcontroller. It has 32 bytes of memory of its own, one bit for each dot, which the program reads and writes like any other memory. The two digits show the byte on the output port.',
   build(m) {
     m.g('on', 'OR2', ['sr', 'sw'], 'on'); for (let i = 0; i < 5; i++) m.g('n' + i, 'NOT', ['B' + i], 'Bn' + i); const bit = (v, i, o) => ((v >> i) & 1 ? 'B' : 'Bn') + (i + o);
     for (let k = 0; k < 8; k++) m.g('l' + k, 'AND4', [...range(3).map((i) => bit(k, i, 0)), 'on'], 'lo' + k); for (let k = 0; k < 4; k++) m.g('h' + k, 'AND3', [bit(k, 0, 3), bit(k, 1, 3), 'on'], 'hi' + k);
@@ -172,7 +172,7 @@ def('SCREEN', { title: 'LCD screen', tier: 4, ready: true, ports: [['M', 'in', 8
 const KEY4 = ['up', 'down', 'left', 'right'];
 const KEYPINS = [['5V', '1'], ['0V', '0'], ...KEY4.map((k, i) => ['IN' + i, 'e' + i])];
 def('KEYS4', { title: 'Buttons', tier: 4, ports: [['e', 'out', 4]], text: 'A small board of its own with four buttons. Behind each one is a little circuit that waits until the button has stopped bouncing. It plugs in, and it is not part of the microcontroller.',
-  build(m) { KEY4.forEach((k, i) => { m.g('k' + i, 'KEY', [], 'p' + i, { key: k, k: 7 }); m.g('db' + i, 'DELAY', ['p' + i], 'e' + i); }); KEYPINS.forEach(([t, n], k) => m.g('h' + k, 'HP', [n], null, { mark: t })); } });
+  build(m) { KEY4.forEach((k, i) => { m.g('k' + i, 'KEY', [], 'p' + i, { key: k, k: 7 }); m.g('db' + i, 'DELAY', ['p' + i], 'e' + i); }); KEYPINS.forEach(([t, n], k) => m.g('h' + k, 'HP', [n], null, { mark: t, right: 1 })); } });
 def('LATCH5', { title: 'Input port and timer', tier: 4, ports: [['e', 'in', 4], ['A', 'in', 8], ['D', 'out', 8], ['in', 'in'], ['out', 'in'], ['port', 'in'], ['clk', 'in'], ['rst_n', 'in'], ['sc', 'out']], text: 'The way in. Four cells for the buttons and one for the timer, an oscillator that ticks a few times a second. A press sets its cell, and the cell stays set until the program has seen it and clears it, so even a short press is never missed.',
   build(m) {
     m.g('tm', 'TIMER', [], 'e4'); m.g('nr', 'NOT', ['rst_n'], 'rst'); m.g('np', 'NOT', ['port'], 'keys'); m.g('w0', 'AND3', ['out', 'clk', 'keys'], 'wk'); m.g('w1', 'AND3', ['out', 'clk', 'port'], 'sc');

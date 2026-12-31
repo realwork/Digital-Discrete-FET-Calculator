@@ -35,7 +35,7 @@ def board():
     s = read(ROOT, 'logic', 'board.js'); used = 0
     for n, a, b in build2.SWAPS:
         if s.count(a) == n and 'layDigits' not in b: s = s.replace(a, b); used += 1
-    assert used == 26, f'{used} of the 26 drawing swaps found their text'   # the other 13 are for the HP-35's page and display
+    assert used == 44, f'{used} of the 44 drawing swaps found their text'   # the other 13 are for the HP-35's page and display
     a = s.index("  const bg = ctx.createLinearGradient("); b = s.index("  drawInst(T);", a); s = s[:a] + "  drawGround(T);\n" + s[b:]   # a machine may stand on more than one board
     s = swap(s, 1, "  drawPowerIn(T);\n", "  drawPowerIn(BOARDS ? BOARDS[0] : T);\n")
     s = swap(s, 1, "if (dio.length > 40) return layMatrix(", "if (dio.length > 40 || (HINTS[I.type] || {}).matrix) return layMatrix(")
@@ -45,7 +45,7 @@ def board():
               + cut(D, "/* ---------------------------------------------------------------- the lights\n", "/* a block's name: across its middle")
               + cut(D, "/* where the buttons along the top end:", "/* the digits and the keyboard under them")
               + cut(D, "/* the whole board, clear of the buttons */", "function lightsButtons()") + D[D.index("/* the kinds of LED this board has */"):])
-    return s + lights
+    return s + read(ROOT, 'hp35', 'realparts.js') + '\n' + lights
 
 def page_code():
     """moving about the board and the info card: the HP-35 page's own code"""

@@ -52,6 +52,27 @@ SWAPS = [
     # inside a gate, the strap between two transistors keeps clear of the supply line, so that its holes can be made
     (2, "gx, yt: rc - 6.2, yb: rc + 6.2 }", "gx, yt: rc - 5.8, yb: rc + 5.8 }"),
     (2, "seg(gx, rc - 6.2, gx, rc + 6.2,", "seg(gx, rc - 5.8, gx, rc + 5.8,"),
+    # the legs of a real SOT-23 (see realparts.js): the P transistor stands to the left of the gate line, the N transistor to the right
+    (2, "{ x: c.x + 2.6, y: py - 4.6 } : { x: c.x, y: py + 4.6 }", "{ x: c.px - 2.6, y: py - 4.6 } : { x: c.px, y: py + 4.6 }"),
+    (1, "const x0 = 6, inset = b === 'XOR' ? 15 : b === 'OR' || b === 'NOR' ? 11 : 4;", "const x0 = /OR$/.test(b) ? 6 : 4, inset = b === 'XOR' ? 18 : b === 'OR' || b === 'NOR' ? 12 : 9;"),
+    (1, "x: x0 + inset + 9 + (j++) * GP, s: leafSrc(l) }));", "x: x0 + inset + 9 + (j++) * GP, s: leafSrc(l) })).map((c) => ({ ...c, px: c.x - PDX }));"),
+    (1, "const cx1 = cols[cols.length - 1].x + 8;", "const cx1 = cols[cols.length - 1].x + (b === 'OR' || b === 'NOR' ? 7 : 5);"),
+    (1, "x: left + 19 + (j++) * GP }));", "x: left + 19 + (j++) * GP })).map((c) => ({ ...c, px: c.x - PDX }));"),
+    (2, "gx = sl[sl.length - 1].x + 7.2;", "gx = row === 'P' ? sl[sl.length - 1].px + 4.8 : sl[sl.length - 1].x + 7.2;"),
+    (1, "seg(gxl, py - 3.6, c.x - 2.6, py - 3.6, c.s);", "seg(gxl, py - 3.6, c.px + 2.6, py - 3.6, c.s);"),
+    (1, "seg(gx, py - 3.6, c.x - 2.6, py - 3.6, c.leaf);", "seg(gx, py - 3.6, c.px + 2.6, py - 3.6, c.leaf);"),
+    (1, "T.fets.push([c.x, py, false, c.leaf, 0]", "T.fets.push([c.px, py, false, c.leaf, 0]"),
+    (1, "['Q' + (2 * k + 1), c.x - 2.6, py - 6.2,", "['Q' + (2 * k + 1), c.px - 2.6, yV - 1.2,"),
+    (1, "['Q' + (2 * k + 2), c.x - 2.6, ny + 8.6,", "['Q' + (2 * k + 2), c.x - 2.6, yG + 3.1,"),
+    (1, "['5V', x1, y - 2.3, 2.6, 'center', 2.6] : ['0V', x1, y + 4.5, 2.6, 'center', 2.6]", "['5V', x1 + 2.3, y + 0.9, 2.6, 'left', 2.6] : ['0V', x1, y + 4.5, 2.6, 'center', 2.6]"),
+    (1, "yG + 4.8, 2.4, 'center', 2]", "yG + 6, 2.4, 'center', 2]"),
+    # the back of an OR is less hollow, so that its first transistor stands clear of the outline
+    (2, "ctx.quadraticCurveTo(xs + 9, mid, xs, top);", "ctx.quadraticCurveTo(xs + 4, mid, xs, top);"),
+    (1, "ctx.quadraticCurveTo(x0 + 9, mid, x0, bot);", "ctx.quadraticCurveTo(x0 + 4, mid, x0, bot);"),
+    # the line of a later stage lies above that of an earlier one, so that the drains of neighbors do not meet
+    (1, "const nodeY = { y: yOut, m: yM1, an: yM1, bn: yM2 };", "const nodeY = b === 'XOR' ? { y: yM1, bn: yOut, an: yM2 } : { y: yOut, m: yM2 };"),
+    (1, "touch(yOut, w, [out, 0]);", "if (b === 'XOR') { const xj = cols[cols.length - 1].x + 8.5; touch(yM1, xj, [out, 0]); segs.push([xj, yM1, xj, yOut, 0, out, 0], [xj, yOut, w, yOut, 0, out, 0]); } else touch(yOut, w, [out, 0]);"),
+    (1, "ctx.arc(-2.6, -d * 1.1, 0.45, 0, 6.29)", "ctx.arc(d * 2.6, -d * 1.1, 0.45, 0, 6.29)"),
     # the page
     (1, "teal = switched on.", "blue = switched on, in a gate that puts out a 1. A gate that puts out a 0 stays dark, though some of its transistors are switched on there too, to hold the output at 0 V. The LED at the output is lit for a 1, and its color is the kind of gate."),
     (1, '      <span style="color:var(--lit)">● orange = 1</span><span style="color:var(--cu)">● copper = 0</span><span style="color:#36f0d4">■ transistor on</span><span style="color:#36f0d4">▬ flash = just changed</span>\n', ''),
@@ -81,7 +102,7 @@ def fast(s):
 def build(routes=True):
     s = fast(open(os.path.join(HERE, 'board.html'), encoding='utf-8').read())
     assert s.count(MARK) == 1
-    s = s.replace(MARK, open(os.path.join(HERE, 'discrete.js'), encoding='utf-8').read() + '\n' + neat(HERE, routes) + '\n' + MARK)
+    s = s.replace(MARK, open(os.path.join(HERE, 'realparts.js'), encoding='utf-8').read() + '\n' + open(os.path.join(HERE, 'discrete.js'), encoding='utf-8').read() + '\n' + neat(HERE, routes) + '\n' + MARK)
     for n, old, new in SWAPS:
         assert s.count(old) == n, f'{s.count(old)} times, not {n}: {old[:90]}'
         s = s.replace(old, new)

@@ -124,8 +124,7 @@ its text is found, so a change in the first version cannot slip past). The machi
 - `neat.js` (in the page) puts those ways in, chooses the side of the board for each run (across on top, down at the
   bottom, unless one side can carry the whole trace), puts a hole only where the side changes and cuts corners at 45°.
 - Legs stand on the top side: `surface()` in discrete.js brings a trace up through a hole just before a leg.
-- `hp35/boardcheck.py` checks the result without using any of that: distances (at least 0.127 mm), shorts, copper across
-  parts, every leg and pin on its own trace, every trace in one piece, no loose end.
+- Checks: see the next section.
 - Phones (`phone.js`, `phone.css`): the board takes the fingers itself, so the page never zooms. Where drawing is slow the
   finished picture is slid and stretched while fingers move and drawn anew when they rest. On a small screen the panel keeps
   only what is needed to use the machine, and the calculator takes the lower part of the screen, or the left one, with the
@@ -133,3 +132,37 @@ its text is found, so a change in the first version cannot slip past). The machi
 - `logic/fastsim.js` stands in for the inner loop of the simulator in all four machines (build2.fast()): flat tables, and all
   register cells on one clock line in one go. Every line was compared with the plain loop after each clock, on all four. The
   HP-35 runs 2 to 2.5 times faster with it. The first version keeps the plain loop.
+
+## Real parts (2026-12-31, for all four machines)
+Up to then the boards kept the rules of a board maker, but nobody had asked whether they would work. They would not have:
+- The upper transistors were drawn as mirror images. A SOT-23 cannot be soldered in upside down: from above, with its pair of
+  legs at the top, its gate is on the right and its source on the left. Every gate and every cell was wrong.
+- The four legs of a push button are two pairs that are joined inside. The board joined the wrong ones, so every button was
+  always pressed. The crystal oscillator, the power-on reset and the debounce had parts missing or in the wrong place.
+- Digits and lights had no resistors; ready-made digits of that size need 8 V or more. They are rows of single LEDs now, each
+  with 1 kΩ.
+- In some places a trace changed sides without a hole, or two holes stood closer than a drill can make them.
+
+What stands on the boards now (`realparts.js`, sizes in `footprints.json`, taken from KiCad's library):
+- Transistors 2N7002 (N) and BSS84 (P), SOT-23, both 1 gate, 2 source, 3 drain. Supply capacitor 100 nF 0603 at every gate and
+  cell. Gate LED 0805 with 1 kΩ 0603. Diodes SMA. Pull resistors 10 kΩ 2010.
+- Digits and lights: PLCC-2 LEDs (3.4 × 3 mm), each with 1 kΩ. Buttons: Omron B3F-40xx (12 mm, two pegs) under a clear cap.
+  Slide switches: C&K S102031MS02Q (not in KiCad's library, drawn from the maker's sheet). Connectors: pins 5.08 mm apart
+  (Phoenix MSTBVA). Power: screw terminal and an electrolytic capacitor.
+- An LED takes 2 to 3 mA. If all 3,811 of the HP-35 were lit at once that would be about 11 A at 5 V.
+- Program memory: transistors with a floating gate are not sold one by one. To build that board one would solder a plain
+  2N7002 where a 1 is and leave out those that are a 0, and then the program cannot be changed.
+- The screen of the microcontroller is a ready-made one and drawn much bigger than such screens are.
+- Size: JLCPCB makes four-layer boards up to about 100 × 60 cm, PCBWay up to about 110 × 56 cm (their pages, December 2026).
+  The adder fits; the others would have to be cut into boards joined by connectors, which is not worked out.
+
+Three checks, which share nothing but the list of the parts and their pads (`solder.js`):
+1. `boardcheck.py`, one block of each kind: distances (at least 0.127 mm), shorts, copper across parts, every leg and pin on its
+   own trace, every trace in one piece, no loose end.
+2. `metercheck.py`, the whole board: follows the copper from leg to leg. Then it tries every gate and every flip-flop with all
+   its inputs, transistor by transistor, and looks at each LED, resistor, capacitor, diode, button and switch.
+3. `kicadcheck.py`, the whole board: writes `.kicad_pcb` files (parts, traces, holes, the 5 V and 0 V planes) and runs KiCad's design
+   rule check with the limits of a cheap four-layer board. KiCad lists 499 loose ends at most and holds about four meters, so a
+   big board is checked in pieces for distances and supply, and as a whole, made smaller, for all other traces.
+   `kicadcheck.py --save board.kicad_pcb page.html` keeps the file, to open in KiCad.
+Planted faults (a trace cut, two joined, a part moved, legs swapped, a hole left out) are found.

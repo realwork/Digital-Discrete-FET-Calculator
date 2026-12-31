@@ -743,13 +743,13 @@ def('DIGITH', { title: 'Hundreds driver', tier: 3, ports: [['H', 'in', 2], ['SEG
   text: 'The hundreds digit can only be 1, 2 or dark, so it needs no decoder: one line has the diodes of a 1, the other those of a 2.',
   build(m) {
     [1, 2].forEach((v, i) => { for (const s of SEGS[v]) m.g(`d${v}${s}`, 'DIODE', ['H' + i], s); });
-    for (const s of SEGN) { if (s !== 'f') { m.g('pd_' + s, 'PULLDOWN', [s], null); m.g('tr_' + s, 'DRIVER', [s], 'seg_' + s); } else m.g('tr_f', 'DRIVER', ['0'], 'seg_f'); }
+    for (const s of SEGN) { if (s !== 'f') { m.g('pd_' + s, 'PULLDOWN', [s], null); m.g('tr_' + s, 'BUF', [s], 'seg_' + s); } else m.g('tr_f', 'BUF', ['0'], 'seg_f'); }
   } });
 def('DIGIT8', { title: 'Digit driver', tier: 3, ports: [['B', 'in', 4], ['blank', 'in'], ['SEG', 'out', 7, SEGN.split('').map((s) => 'seg_' + s)]],
   text: 'Drives one digit. The decoder picks one of ten lines, the diodes turn that line into segments, and a transistor for each segment switches the light.',
   build(m) {
     m.g('nb', 'NOT', ['blank'], 'en'); m.sub('dec', 'DEC10', { B: 'B', en: 'en', N: 'n' }); m.sub('rom', 'SEGROM', { N: 'n', SG: SEGN.split('') });
-    for (const s of SEGN) m.g('tr_' + s, 'DRIVER', [s], 'seg_' + s);
+    for (const s of SEGN) m.g('tr_' + s, 'BUF', [s], 'seg_' + s);
   } });
 
 def('TINY8', { title: 'Tiny 8-bit computer', tier: 5, ports: [],
@@ -1803,15 +1803,15 @@ function gateGeo(p) {
   const n = p.ins.length, b = kindBase(p.kind), stages = gateStages(p.kind, n);
   const ins = p.ins.map(nidx), out = nidx(p.out);
   const yIn = (k) => 5 + k * 4.5, yV = yIn(n - 1) + 6.5, py = yV + 7.5, yOut = py + 12, yM1 = yOut - 4, yM2 = yOut + 4, ny = yOut + 12, yG = ny + 7.5, h = Math.max(yG + 7, 2 * yOut);   // outline centered on the output node, so the tip meets the output trace
-  const nodeY = { y: yOut, m: yM1, an: yM1, bn: yM2 };
+  const nodeY = b === 'XOR' ? { y: yM1, bn: yOut, an: yM2 } : { y: yOut, m: yM2 };
   const nodeSrc = (nm) => (nm === 'y' ? [out, 0] : nm === 'm' ? (b === 'BUF' ? [ins[0], 1] : [out, 1]) : nm === 'an' ? [ins[0], 1] : nm === 'bn' ? [ins[1], 1] : [-2, 0]);
   const leafSrc = (l) => { const k = 'abcdef'.indexOf(l); return l.length === 1 && k >= 0 ? [ins[k], 0] : nodeSrc(l); };
-  const x0 = 6, inset = b === 'XOR' ? 15 : b === 'OR' || b === 'NOR' ? 11 : 4;
+  const x0 = /OR$/.test(b) ? 6 : 4, inset = b === 'XOR' ? 18 : b === 'OR' || b === 'NOR' ? 12 : 9;
   const cols = []; let j = 0;
-  const st = stages.map((sg) => { const ls = leavesOf(sg.expr), cs = ls.map((l) => ({ leaf: l, x: x0 + inset + 9 + (j++) * GP, s: leafSrc(l) })); cols.push(...cs); return { ...sg, cs }; });
+  const st = stages.map((sg) => { const ls = leavesOf(sg.expr), cs = ls.map((l) => ({ leaf: l, x: x0 + inset + 9 + (j++) * GP, s: leafSrc(l) })).map((c) => ({ ...c, px: c.x - PDX })); cols.push(...cs); return { ...sg, cs }; });
   const segs = [], vias = [], seg = (x1, y1, x2, y2, src) => segs.push([x1, y1, x2, y2, x1 === x2 ? 1 : 0, src[0], src[1]]);
   const VDD = [0, 0], GND = [1, 0], INT = [-2, 0];
-  const pad = (c, row, top) => (row === 'P' ? (top ? { x: c.x + 2.6, y: py - 4.6 } : { x: c.x, y: py + 4.6 }) : (top ? { x: c.x, y: ny - 4.6 } : { x: c.x + 2.6, y: ny + 4.6 }));
+  const pad = (c, row, top) => (row === 'P' ? (top ? { x: c.px - 2.6, y: py - 4.6 } : { x: c.px, y: py + 4.6 }) : (top ? { x: c.x, y: ny - 4.6 } : { x: c.x + 2.6, y: ny + 4.6 }));
   const lineX = new Map();   // line y -> [xs] for extents
   const touch = (y, x, src) => { if (!lineX.has(y)) lineX.set(y, { xs: [], src }); lineX.get(y).xs.push(x); };
   const conn = (pd, T, top) => {
@@ -1827,7 +1827,7 @@ function gateGeo(p) {
     let top = T;
     parts.forEach(([kd, sl], i) => {
       let bot = B;
-      if (i < parts.length - 1) { const rc = row === 'P' ? py : ny, gx = sl[sl.length - 1].x + 7.2; bot = { gx, yt: rc - 5.8, yb: rc + 5.8 }; seg(gx, rc - 5.8, gx, rc + 5.8, INT); }
+      if (i < parts.length - 1) { const rc = row === 'P' ? py : ny, gx = row === 'P' ? sl[sl.length - 1].px + 4.8 : sl[sl.length - 1].x + 7.2; bot = { gx, yt: rc - 5.8, yb: rc + 5.8 }; seg(gx, rc - 5.8, gx, rc + 5.8, INT); }
       wire(kd, sl, top, bot, row); top = bot;
     });
   };
@@ -1836,7 +1836,7 @@ function gateGeo(p) {
     wire(sg.expr, sg.cs, { line: ny_, src }, { line: yG, src: GND }, 'N');
     wire(dualOf(sg.expr), sg.cs, { line: yV, src: VDD }, { line: ny_, src }, 'P');
   }
-  const cx1 = cols[cols.length - 1].x + 8;
+  const cx1 = cols[cols.length - 1].x + (b === 'OR' || b === 'NOR' ? 7 : 5);
   let bodyEnd;
   if (b === 'NOT' || b === 'BUF') bodyEnd = cx1 + 10 + h * 0.5;
   else if (b === 'AND' || b === 'NAND') bodyEnd = cx1 + h / 2;
@@ -1848,12 +1848,12 @@ function gateGeo(p) {
   for (const c of cols) {
     const gxl = c.x - 6.5, k = 'abcdef'.indexOf(c.leaf), fromY = c.leaf.length === 1 && k >= 0 ? yIn(k) : nodeY[c.leaf];
     seg(gxl, Math.min(fromY, py - 3.6), gxl, ny + 3.6, c.s); vias.push([gxl, fromY, c.s[0], c.s[1]]);
-    seg(gxl, py - 3.6, c.x - 2.6, py - 3.6, c.s); seg(gxl, ny + 3.6, c.x - 2.6, ny + 3.6, c.s);
+    seg(gxl, py - 3.6, c.px + 2.6, py - 3.6, c.s); seg(gxl, ny + 3.6, c.x - 2.6, ny + 3.6, c.s);
     if (c.leaf.length === 1 && k >= 0) inReach.set(k, Math.max(inReach.get(k) || 0, gxl)); else touch(fromY, gxl, c.s);
   }
   for (const [k, xr] of inReach) seg(0, yIn(k), xr, yIn(k), [ins[k], 0]);
   // rails and stage nodes as horizontal lines over what they connect
-  touch(yOut, w, [out, 0]);
+  if (b === 'XOR') { const xj = cols[cols.length - 1].x + 8.5; touch(yM1, xj, [out, 0]); segs.push([xj, yM1, xj, yOut, 0, out, 0], [xj, yOut, w, yOut, 0, out, 0]); } else touch(yOut, w, [out, 0]);
   for (const [y, L] of lineX) {
     const xs = L.xs, rail = y === yV || y === yG, xm = Math.max(...xs);
     // the rail's via down to the 5 V or 0 V plane sits past its right end, or right above the last pin if a gate line is there
@@ -1906,10 +1906,10 @@ function rowGeo(T, cfg) {
   const ny = py + 8 + (cfg.nodes.length - 1) * 3.6 + 8.6, yG = ny + 7.5;
   const seg = (x1, y1, x2, y2, n) => T.segs.push([x1, y1, x2, y2, x1 === x2 ? 1 : 0, n]);
   const cols = []; let j = 0;
-  const st = cfg.stages.map((sg) => { const cs = leavesOf(sg.expr).map((l) => ({ leaf: l, x: left + 19 + (j++) * GP })); cols.push(...cs); return { ...sg, cs }; });
+  const st = cfg.stages.map((sg) => { const cs = leavesOf(sg.expr).map((l) => ({ leaf: l, x: left + 19 + (j++) * GP })).map((c) => ({ ...c, px: c.x - PDX })); cols.push(...cs); return { ...sg, cs }; });
   const lineX = new Map();
   const touch = (y, x, n) => { if (!lineX.has(y)) lineX.set(y, { xs: [], n }); lineX.get(y).xs.push(x); };
-  const pad = (c, row, up) => (row === 'P' ? (up ? { x: c.x + 2.6, y: py - 4.6 } : { x: c.x, y: py + 4.6 }) : (up ? { x: c.x, y: ny - 4.6 } : { x: c.x + 2.6, y: ny + 4.6 }));
+  const pad = (c, row, up) => (row === 'P' ? (up ? { x: c.px - 2.6, y: py - 4.6 } : { x: c.px, y: py + 4.6 }) : (up ? { x: c.x, y: ny - 4.6 } : { x: c.x + 2.6, y: ny + 4.6 }));
   const conn = (pd, E, up) => {
     if (E.line != null) { seg(pd.x, pd.y, pd.x, E.line, E.n); touch(E.line, pd.x, E.n); if (E.dot) via(T, pd.x, E.line, E.n); return; }
     const ly = up ? E.yt : E.yb;
@@ -1923,7 +1923,7 @@ function rowGeo(T, cfg) {
     let a = A;
     parts.forEach(([kd, sl], i) => {
       let b = B;
-      if (i < parts.length - 1) { const rc = row === 'P' ? py : ny, gx = sl[sl.length - 1].x + 7.2; b = { gx, yt: rc - 5.8, yb: rc + 5.8 }; seg(gx, rc - 5.8, gx, rc + 5.8, 'INT'); }
+      if (i < parts.length - 1) { const rc = row === 'P' ? py : ny, gx = row === 'P' ? sl[sl.length - 1].px + 4.8 : sl[sl.length - 1].x + 7.2; b = { gx, yt: rc - 5.8, yb: rc + 5.8 }; seg(gx, rc - 5.8, gx, rc + 5.8, 'INT'); }
       wire(kd, sl, a, b, row); a = b;
     });
   };
@@ -1936,10 +1936,10 @@ function rowGeo(T, cfg) {
   cols.forEach((c, k) => {
     const gx = c.x - 6.5, i = ins.indexOf(c.leaf), fromY = i >= 0 ? yIn(i) : nodeY[c.leaf];
     seg(gx, Math.min(fromY, py - 3.6), gx, ny + 3.6, c.leaf); via(T, gx, fromY, c.leaf);
-    seg(gx, py - 3.6, c.x - 2.6, py - 3.6, c.leaf); seg(gx, ny + 3.6, c.x - 2.6, ny + 3.6, c.leaf);
+    seg(gx, py - 3.6, c.px + 2.6, py - 3.6, c.leaf); seg(gx, ny + 3.6, c.x - 2.6, ny + 3.6, c.leaf);
     if (i >= 0) reach.set(i, Math.max(reach.get(i) || 0, gx)); else touch(fromY, gx, c.leaf);
-    T.fets.push([c.x, py, false, c.leaf, 0], [c.x, ny, true, c.leaf, 1]);   // P conducts on a 0, N on a 1
-    T.silk.push(['Q' + (2 * k + 1), c.x - 2.6, py - 6.2, 2.6, 'left', 2.6], ['Q' + (2 * k + 2), c.x - 2.6, ny + 8.6, 2.6, 'left', 2.6]);
+    T.fets.push([c.px, py, false, c.leaf, 0], [c.x, ny, true, c.leaf, 1]);   // P conducts on a 0, N on a 1
+    T.silk.push(['Q' + (2 * k + 1), c.px - 2.6, yV - 1.2, 2.6, 'left', 2.6], ['Q' + (2 * k + 2), c.x - 2.6, yG + 3.1, 2.6, 'left', 2.6]);
   });
   for (const [i, xr] of reach) seg((cfg.inX || {})[ins[i]] ?? 0, yIn(i), xr, yIn(i), ins[i]);
   const xEnd = cols[cols.length - 1].x + 8, w = xEnd + (cfg.right || 0) + 4;
@@ -1948,12 +1948,12 @@ function rowGeo(T, cfg) {
   for (const [y, L] of lineX) {
     const rail = y === yV || y === yG, x1 = Math.max(...L.xs) + (rail ? 4 : 0);
     seg(Math.min(...L.xs) - (rail ? 4 : 0), y, x1, y, L.n);
-    if (rail) { pvia(T, x1, y, L.n); T.silk.push(y === yV ? ['5V', x1, y - 2.3, 2.6, 'center', 2.6] : ['0V', x1, y + 4.5, 2.6, 'center', 2.6]); }
+    if (rail) { pvia(T, x1, y, L.n); T.silk.push(y === yV ? ['5V', x1 + 2.3, y + 0.9, 2.6, 'left', 2.6] : ['0V', x1, y + 4.5, 2.6, 'center', 2.6]); }
   }
   // which gate each group of transistors is, under the 0 V rail
   for (const sg of st) {
     const n = leavesOf(sg.expr).length, nm = typeof sg.expr === 'string' ? 'NOT' : (sg.expr[0] === 'S' ? 'NAND' : 'NOR') + n;
-    T.silk.push([nm, (sg.cs[0].x + sg.cs[sg.cs.length - 1].x) / 2, yG + 4.8, 2.4, 'center', 2]);
+    T.silk.push([nm, (sg.cs[0].x + sg.cs[sg.cs.length - 1].x) / 2, yG + 6, 2.4, 'center', 2]);
   }
   return { yIn, yV, py, nodeY, ny, yG, w, xEnd };
 }
@@ -2514,7 +2514,7 @@ function gateShapePath(x, y, g) {
   ctx.beginPath();
   if (g.b === 'AND' || g.b === 'NAND') { const r = (bot - top) / 2; ctx.moveTo(x0, top); ctx.lineTo(be - r, top); ctx.arc(be - r, mid, r, -Math.PI / 2, Math.PI / 2); ctx.lineTo(x0, bot); ctx.closePath(); }
   else if (g.b === 'NOT' || g.b === 'BUF') { ctx.moveTo(x0, top); ctx.lineTo(be, mid); ctx.lineTo(x0, bot); ctx.closePath(); }
-  else { const xs = g.b === 'XOR' ? x0 + 5 : x0, w = be - xs; ctx.moveTo(xs, top); ctx.quadraticCurveTo(xs + w * 0.6, top, be, mid); ctx.quadraticCurveTo(xs + w * 0.6, bot, xs, bot); ctx.quadraticCurveTo(xs + 9, mid, xs, top); ctx.closePath(); }
+  else { const xs = g.b === 'XOR' ? x0 + 5 : x0, w = be - xs; ctx.moveTo(xs, top); ctx.quadraticCurveTo(xs + w * 0.6, top, be, mid); ctx.quadraticCurveTo(xs + w * 0.6, bot, xs, bot); ctx.quadraticCurveTo(xs + 4, mid, xs, top); ctx.closePath(); }
 }
 function gateShape(x, y, g) {
   const top = y + 2, bot = y + g.h - 2, mid = y + g.h / 2, x0 = x + g.x0, be = x + g.bodyEnd;
@@ -2523,8 +2523,8 @@ function gateShape(x, y, g) {
   else if (g.b === 'NOT' || g.b === 'BUF') { ctx.moveTo(x0, top); ctx.lineTo(be, mid); ctx.lineTo(x0, bot); ctx.closePath(); }
   else {
     const xs = g.b === 'XOR' ? x0 + 5 : x0, w = be - xs;
-    ctx.moveTo(xs, top); ctx.quadraticCurveTo(xs + w * 0.6, top, be, mid); ctx.quadraticCurveTo(xs + w * 0.6, bot, xs, bot); ctx.quadraticCurveTo(xs + 9, mid, xs, top); ctx.closePath();
-    if (g.b === 'XOR') { ctx.moveTo(x0, top); ctx.quadraticCurveTo(x0 + 9, mid, x0, bot); }
+    ctx.moveTo(xs, top); ctx.quadraticCurveTo(xs + w * 0.6, top, be, mid); ctx.quadraticCurveTo(xs + w * 0.6, bot, xs, bot); ctx.quadraticCurveTo(xs + 4, mid, xs, top); ctx.closePath();
+    if (g.b === 'XOR') { ctx.moveTo(x0, top); ctx.quadraticCurveTo(x0 + 4, mid, x0, bot); }
   }
   ctx.stroke();
   if (g.inv) { ctx.beginPath(); ctx.arc(be + 3, mid, 3, 0, 6.29); ctx.stroke(); }
@@ -2568,7 +2568,7 @@ function sot23(cx, cy, flip, on, s) {
     ctx.fillStyle = 'rgba(54,240,212,.42)'; rr(-4, -2.3, 8, 4.6, 0.7);
     ctx.strokeStyle = 'rgba(160,255,240,.9)'; ctx.lineWidth = Math.max(0.3, 0.8 / s); ctx.beginPath(); ctx.roundRect(-4, -2.3, 8, 4.6, 0.7); ctx.stroke();
   }
-  if (s > 2.2) { ctx.fillStyle = on ? 'rgba(0,40,34,.7)' : '#6a6a6a'; ctx.beginPath(); ctx.arc(-2.6, -d * 1.1, 0.45, 0, 6.29); ctx.fill(); }   // pin-1 dimple
+  if (s > 2.2) { ctx.fillStyle = on ? 'rgba(0,40,34,.7)' : '#6a6a6a'; ctx.beginPath(); ctx.arc(d * 2.6, -d * 1.1, 0.45, 0, 6.29); ctx.fill(); }   // pin-1 dimple
   ctx.restore();
 }
 function drawGate(it) {
@@ -3289,6 +3289,203 @@ function layMatrix(I, items, ports, dio, tier, pad, fz, lh) {
   const H = Math.max(ribbon + colsN.length * 5, ey) + pad + 10;
   I.L = { w: W, h: H, items, ports, segs, vias, tier, pad, fz, name, gates: 0 };
 }
+/* realparts.js: the parts as they are sold.  hp35/build2.py and machines/build.py paste it after logic/board.js.
+
+   Every part on the boards is one that can be bought, and stands on the pads its maker asks for.  One unit is 2.9 mm / 8, so
+   the numbers here are the real sizes: SOT-23 transistors (2N7002 for N, BSS84 for P), 0805 LEDs, 0603 and 0805 resistors and
+   capacitors, SMA diodes, a 3.2 x 1.5 mm watch crystal, 12 mm push buttons.
+   The legs of a SOT-23, seen from above with the single leg up: 1, the gate, at the lower left, 2, the source, at the lower
+   right, 3, the drain, on top.  Turned round, for the P transistors, the gate is at the upper RIGHT.  So the gate line of a pair
+   passes between them, the P transistor on its left and the N transistor on its right. */
+const PDX = 13;                      // the P transistor of a pair stands this far left of its N transistor
+const mm = (v) => (v * 8) / 2.9;     // millimeters to board units
+Object.assign(CHIP, { XTAL: [mm(3.2), mm(1.5), 1.6], r: [4.4, 2.4, 0.8], c: [4.4, 2.4, 0.8] });   // r, c: the 0603 size
+
+/* the register cell: as before, with room between its LED and the resistor, and its own 100 nF capacitor from 5 V to 0 V */
+ffLay = (neg) => {
+  const key = neg ? 'FFN' : 'FF'; if (LAYS[key]) return LAYS[key];
+  const T = newLay(), ck = neg ? 'ck' : 'clk';
+  const stages = (neg ? [{ expr: 'clk', out: 'ck' }] : []).concat([
+    { expr: Sx('n4', 'n2'), out: 'n1' }, { expr: Sx('n1', 'clr', ck), out: 'n2' }, { expr: Sx('n2', ck, 'n4'), out: 'n3' },
+    { expr: Sx('n3', 'clr', 'd'), out: 'n4' }, { expr: Sx('n2', 'qn'), out: 'q' }, { expr: Sx('q', 'n3', 'clr'), out: 'qn' }]);
+  const G = rowGeo(T, { ins: ['d', 'clk', 'clr'], nodes: ['qn', 'q', 'n4', 'n3', 'n2', 'n1'].concat(neg ? ['ck'] : []), stages, out: 'q', right: 12, outTo: 6 });
+  const yq = G.nodeY.q, xl = G.xEnd + 6, yo = G.yIn(0);
+  via(T, xl, yq, 'q'); trace(T, 'q', [xl, yq], [xl, yo], [G.w, yo]); via(T, xl, yo, 'q');
+  traceTop(T, 'q', [xl, yq], [xl, yq + 2.9]); T.chips.push(['LED', xl, yq + 5.5, true, 'q']);   // Q -> LED -> 1 kΩ -> 0 V
+  traceTop(T, 'INT', [xl, yq + 8.1], [xl, yq + 12.3]); T.chips.push(['r', xl, yq + 14.6, true, null, '102']);
+  traceTop(T, 'GND', [xl, yq + 16.9], [xl, yq + 19.3]); pvia(T, xl, yq + 19.3, 'GND');
+  steady(T, 6, G.ny + 1, G.yG, 33.6);
+  T.silk.push(['D', 1.4, G.yIn(0) - 1, 2.4, 'left', 2.2], ['CLK', 1.4, G.yIn(1) - 1, 2.4, 'left', 2.2], ['CLR', 1.4, G.yIn(2) - 1, 2.4, 'left', 2.2], ['Q', G.w - 1.4, yo - 1, 2.4, 'right', 2.2]);
+  Object.assign(T, { w: G.w, h: G.yG + 11, box: true, label: neg ? 'D FLIP-FLOP, FALLING EDGE' : 'D FLIP-FLOP', pinY: { d: G.yIn(0), clk: G.yIn(1), clr: G.yIn(2), q: yo } });
+  return (LAYS[key] = finishLay(T));
+};
+/* 100 nF beside the first N transistor, from a hole to the 5 V layer down to the 0 V line, which it lengthens to the left */
+function steady(T, x, y, yG, xr) { traceTop(T, 'VDD', [x, y - 6.6], [x, y - 2.2]); pvia(T, x, y - 6.6, 'VDD'); T.chips.push(['c', x, y, true, null]); traceTop(T, 'GND', [x, y + 2.2], [x, yG], [xr, yG]); T.silk.push(['C', x - 3.4, y + 0.9, 2.4, 'right', 2.6]); }
+
+/* the clock: a 32.768 kHz watch crystal in a Pierce oscillator (10 MΩ across the inverter, 330 kΩ so that the crystal is not
+   driven too hard, a small capacitor from each side of it to 0 V), and a second inverter that squares the wave up */
+const oscReal = () => {
+  if (LAYS.OSC) return LAYS.OSC; const T = newLay(), G = rowGeo(T, { ins: ['x1'], inX: { x1: 6.5 }, nodes: ['o', 'x2'], stages: [{ expr: 'x1', out: 'x2' }, { expr: 'x2', out: 'o' }], out: 'o', left: 30, extend: { x2: [22.3] } });
+  const y1 = G.yIn(0), y2 = G.nodeY.x2;
+  T.chips.push(['XTAL', 14.5, 16, true]); traceTop(T, 'x1', [14.5, y1], [14.5, 12.5]); traceTop(T, 'x3', [14.5, 19.5], [14.5, y2]);
+  T.chips.push(['R', 25.5, 16, true, null, '106']); traceTop(T, 'x1', [25.5, y1], [25.5, 13.5]); traceTop(T, 'x2', [25.5, 18.5], [25.5, y2]);
+  T.chips.push(['r', 20, y2, false, null, '334']); traceTop(T, 'x3', [17.7, y2], [6.5, y2]);
+  T.chips.push(['C', 6.5, 12, true]); traceTop(T, 'x1', [6.5, y1], [6.5, 9.4]); traceTop(T, 'GND', [6.5, 14.6], [6.5, 19]); pvia(T, 6.5, 19, 'GND');
+  T.chips.push(['C', 6.5, 34, true]); traceTop(T, 'x3', [6.5, y2], [6.5, 31.4]); traceTop(T, 'GND', [6.5, 36.6], [6.5, 41]); pvia(T, 6.5, 41, 'GND');
+  T.silk.push(['Y1', 17.6, 14, 2.6, 'left', 2.2], ['R1', 22.9, 11.4, 2.4, 'right', 2.2], ['R2', 20, y2 + 4.8, 2.4, 'center', 2.2], ['C1', 9, 13, 2.4, 'left', 2.2], ['C2', 9, 35, 2.4, 'left', 2.2]);
+  Object.assign(T, { w: G.w, h: G.yG + 11, box: true, label: 'OSCILLATOR', pinY: { o: G.nodeY.o } }); return (LAYS.OSC = finishLay(T)); };
+/* the slow one: no crystal ticks a few times a second, so here a resistor fills and empties a capacitor.  Two inverters in a row;
+   1 MΩ from between them and 100 nF from behind them meet, and 10 MΩ leads from there back to the front: about 4 ticks a second */
+let timerLay = () => {
+  if (LAYS.TIMER) return LAYS.TIMER; const T = newLay(), G = rowGeo(T, { ins: ['a'], inX: { a: 25.4 }, nodes: ['o', 'b'], stages: [{ expr: 'a', out: 'b' }, { expr: 'b', out: 'o' }], out: 'o', left: 30, extend: { b: [6.5], o: [16] } });
+  const y1 = G.yIn(0), yb = G.nodeY.b, yo = G.nodeY.o;
+  T.chips.push(['R', 22.8, y1, false, null, '106']); traceTop(T, 'c', [6.5, y1], [20.2, y1]);
+  T.chips.push(['R', 6.5, 16, true, null, '105']); traceTop(T, 'c', [6.5, y1], [6.5, 13.5]); traceTop(T, 'b', [6.5, 18.5], [6.5, yb]);
+  T.chips.push(['C', 16, 16, true]); traceTop(T, 'c', [16, y1], [16, 13.4]); traceTop(T, 'o', [16, 18.6], [16, yo]);
+  T.silk.push(['R2', 22.8, 10.6, 2.4, 'center', 2.2], ['R1', 9, 17, 2.4, 'left', 2.2], ['C1', 18.6, 17, 2.4, 'left', 2.2]);
+  Object.assign(T, { w: G.w, h: G.yG + 11, box: true, label: 'SLOW OSCILLATOR', pinY: { o: G.nodeY.o } }); return (LAYS.TIMER = finishLay(T)); };
+/* power-on reset: 100 kΩ from 5 V charges a capacitor; while it is still low the inverter holds reset at 1 */
+const porReal = () => {
+  if (LAYS.POR) return LAYS.POR; const T = newLay(), G = rowGeo(T, { ins: ['a'], inX: { a: 6.5 }, nodes: ['o'], stages: [{ expr: 'a', out: 'o' }], out: 'o', left: 20, top: 12 }), ya = G.yIn(0);
+  pvia(T, 6.5, 2.6, 'VDD'); traceTop(T, 'VDD', [6.5, 2.6], [6.5, 7]); T.chips.push(['R', 6.5, 9.5, true, null, '104']); traceTop(T, 'a', [6.5, 12], [6.5, ya]);
+  traceTop(T, 'a', [14.5, ya], [14.5, 21.4]); T.chips.push(['C', 14.5, 24, true]); traceTop(T, 'GND', [14.5, 26.6], [14.5, 31]); pvia(T, 14.5, 31, 'GND');
+  T.silk.push(['5V', 9.1, 3.6, 2.6, 'left', 2.6], ['R1', 9, 10.4, 2.4, 'left', 2.2], ['C1', 12, 24.9, 2.4, 'right', 2.2]);
+  Object.assign(T, { w: G.w, h: G.yG + 11, box: true, label: 'POWER-ON RESET', pinY: { o: G.nodeY.o } }); return (LAYS.POR = finishLay(T)); };
+/* key debounce: 100 kΩ and a capacitor slow the edge down, two inverters square it up again */
+const debReal = () => {
+  if (LAYS.DELAY) return LAYS.DELAY; const T = newLay(), G = rowGeo(T, { ins: ['a'], inX: { a: 9.5 }, nodes: ['o', 'm'], stages: [{ expr: 'a', out: 'm' }, { expr: 'm', out: 'o' }], out: 'o', left: 26 }), ya = G.yIn(0);
+  traceTop(T, 'i', [0, ya], [4.5, ya]); T.chips.push(['R', 7, ya, false, null, '104']);
+  traceTop(T, 'a', [18, ya], [18, 11.4]); T.chips.push(['C', 18, 14, true]); traceTop(T, 'GND', [18, 16.6], [18, 21]); pvia(T, 18, 21, 'GND');
+  T.silk.push(['R1', 4.6, 10.6, 2.4, 'left', 2.2], ['C1', 15.6, 15, 2.4, 'right', 2.2]);
+  Object.assign(T, { w: G.w, h: G.yG + 11, box: true, label: 'DEBOUNCE', pinY: { i: ya, o: G.nodeY.o } }); return (LAYS.DELAY = finishLay(T)); };
+oscLay = oscReal; porLay = porReal; debLay = debReal;
+
+/* ---------------------------------------------------------------- the parts for fingers and eyes, at the size they are sold
+   T.more: [footprint, x, y, turned, kind], for the checks; T.spots: where their pads are; T.bulbs: LEDs drawn lit or dark */
+const FP = { bulb: 'LED_PLCC-2_3.4x3.0mm_KA', key: 'SW_SPST_Omron_B3F-40xx', slide: 'SW_CK_S102031MS02Q', pull: 'R_2010_5025Metric', dio: 'D_SMA', screw: 'TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal', ecap: 'CP_Elec_10x10', pin: 'PinHeader_1x01_P2.54mm_Vertical', plug: 'Plug_Pin_5.08mm' };
+/* a row of n LEDs on one line, each with its own 1 kΩ to 0 V.  The line runs along (x, y) from the first LED to the last, `step`
+   apart; the LEDs and their resistors stand beside it, on the side `way` says */
+function ladder(T, net, x, y, n, step, way, seg) {
+  const at = { down: (u, v) => [x + u, y + v], up: (u, v) => [x + u, y - v], right: (u, v) => [x + v, y + u], left: (u, v) => [x - v, y + u] }[way], turn = { down: 90, up: 270, right: 180, left: 0 }[way], tall = way === 'down' || way === 'up';
+  if (n > 1) traceTop(T, net, at(0, 0), at((n - 1) * step, 0));
+  for (let k = 0; k < n; k++) { const u = k * step; traceTop(T, net, at(u, 0), at(u, 3.4)); traceTop(T, 'INT', at(u, 11.8), at(u, 16.7)); traceTop(T, 'GND', at(u, 21.3), at(u, 24.4)); pvia(T, ...at(u, 24.4), 'GND');
+    T.more.push([FP.bulb, ...at(u, 7.6), turn, 'LED']); T.spots.push(at(u, 3.46), at(u, 11.74), at(u, 16.7), at(u, 21.3)); T.chips.push(['r', ...at(u, 19), tall, null, '102']); T.bulbs.push([...at(u, 7.6), tall, seg]); }
+}
+const bigLay = () => Object.assign(newLay(), { more: [], spots: [], bulbs: [] });
+/* a digit: seven rows of LEDs (and one LED for the point), all on the top of the board */
+function digitLay(k, point) {
+  const key = 'DIGIT' + k + point; if (LAYS[key]) return LAYS[key]; const T = bigLay(), w = 46 * k, h = 74 * k, big = k > 4, xl = big ? 40 : 25, xr = w - xl, ya = big ? 44 : 30, yd = big ? 392 : 190, yg = (ya + yd) / 2, B = 7.6;
+  const row = (a, b) => { const n = Math.floor((b - a) / 14) + 1; return [n, (b - a) / (n - 1)]; }, [nv, sv] = row(ya + 12, yg - 12), [nh, sh] = row(xl + 17, xr - 17), mid = ya + 12 + sv * (Math.floor(nv / 2) - 0.5);
+  const Y = { a: ya - B, b: ya - 14, c: yd + 14, d: yd + B, e: mid + yg - ya, f: mid, g: yg, p: yd + 20 };
+  traceTop(T, 'a', [0, Y.a], [xl + 17, Y.a]); ladder(T, 'a', xl + 17, Y.a, nh, sh, 'down', 0);
+  traceTop(T, 'b', [0, Y.b], [xr - B, Y.b], [xr - B, ya + 12]); ladder(T, 'b', xr - B, ya + 12, nv, sv, 'right', 1);
+  traceTop(T, 'c', [0, Y.c], [xr - B, Y.c], [xr - B, yd - 12]); ladder(T, 'c', xr - B, yg + 12, nv, sv, 'right', 2);
+  traceTop(T, 'd', [0, Y.d], [xl + 17, Y.d]); ladder(T, 'd', xl + 17, Y.d, nh, sh, 'up', 3);
+  traceTop(T, 'e', [0, Y.e], [xl + B, Y.e]); ladder(T, 'e', xl + B, yg + 12, nv, sv, 'left', 4);
+  traceTop(T, 'f', [0, Y.f], [xl + B, Y.f]); ladder(T, 'f', xl + B, ya + 12, nv, sv, 'left', 5);
+  traceTop(T, 'g', [0, Y.g], [xl + 11, Y.g], [xl + 11, yg - B], [xl + 17, yg - B]); ladder(T, 'g', xl + 17, yg - B, nh, sh, 'down', 6);
+  if (point) { traceTop(T, 'p', [0, Y.p], [xr - B, Y.p]); ladder(T, 'p', xr - B, Y.p, 1, 0, 'right', 7); }
+  Object.assign(T, { w, h, digit: true, pinY: Y, bars: [[xl + 17, xr - 17, ya, 0], [ya + 12, yg - 12, xr, 1], [yg + 12, yd - 12, xr, 1], [xl + 17, xr - 17, yd, 0], [yg + 12, yd - 12, xl, 1], [ya + 12, yg - 12, xl, 1], [xl + 17, xr - 17, yg, 0], [Y.p, Y.p, xr, 1]] });
+  return (LAYS[key] = finishLay(T));
+}
+/* the light of a line (a switch, a bus, an answer): a short row of LEDs */
+function barLay(k) {
+  const key = 'BAR' + k; if (LAYS[key]) return LAYS[key]; const T = bigLay(), w = 38 * k, h = 40 * k, n = 2 * k - 1, step = 14, x = w / 2 - (n - 1) * step / 2, y = 20 * k;
+  traceTop(T, 'i', [0, y], [x, y]); ladder(T, 'i', x, y, n, step, 'down', 0);
+  Object.assign(T, { w, h, pinY: { i: y }, bars: [[x, x + (n - 1) * step, y + 7.6, 0]] }); return (LAYS[key] = finishLay(T));
+}
+/* a push button, 12 mm square.  Its two upper legs are one contact and its two lower legs the other (they are joined inside);
+   pressing joins the two contacts.  5 V comes to the upper legs, the line leaves from the lower ones, 10 kΩ holds it at 0 V. */
+function buttonLay(k) {
+  const key = 'BUTTON' + k; if (LAYS[key]) return LAYS[key]; const T = bigLay(), w = 50 * k, h = 75 * k, cx = 25 * k, cy = 41 * k, lx = mm(6.25), ly = mm(2.5), xr = cx + 22.8, yu = cy + 19.6;
+  for (const d of [-1, 1]) { traceTop(T, 'VDD', [cx + d * lx, cy - ly], [cx + d * lx, cy - 17.4]); pvia(T, cx + d * lx, cy - 17.4, 'VDD'); traceTop(T, 'o', [cx + d * lx, cy + ly], [cx + d * lx, yu]); }
+  traceTop(T, 'o', [cx - lx, yu], [xr, yu], [xr, cy], [w, cy]); traceTop(T, 'o', [xr, yu], [xr, cy + 22.9]); T.chips.push(['r', xr, cy + 25.2, true, null, '103']); traceTop(T, 'GND', [xr, cy + 27.5], [xr, cy + 30.6]); pvia(T, xr, cy + 30.6, 'GND');
+  T.more.push([FP.key, cx - lx, cy - ly, 0, 'SW']); T.spots.push(...[-1, 1].flatMap((d) => [-1, 1].map((e) => [cx + d * lx, cy + e * ly])));
+  T.silk.push(['5V', cx - lx + 2.4, cy - 17.6, 2.6, 'left', 2.2], ['5V', cx + lx - 2.4, cy - 17.6, 2.6, 'right', 2.2], ['0V', xr - 2.4, cy + 31.6, 2.6, 'right', 2.2], ['10 k', xr - 3.4, cy + 26.2, 2.4, 'right', 2.2]);
+  Object.assign(T, { w, h, pinY: { o: cy } }); return (LAYS[key] = finishLay(T));
+}
+/* a slide switch (C&K S102031MS02Q, 23 x 13.5 mm): its middle leg is the line; the knob joins it to the leg on its own side.
+   The legs stand in a row below the middle of the body.  The line leaves at both sides, or with `one` at the right only */
+function slideReal(k, one) {
+  const key = 'SLIDE' + k + (one ? 'R' : ''); if (LAYS[key]) return LAYS[key]; const T = bigLay(), w = 60 * k, h = 51 * k, cx = 30 * k, cy = 25 * k, yl = cy + mm(3.81), P = mm(6.35), yo = 48 * k;
+  for (const [d, n, t] of [[-1, 'GND', '0V'], [1, 'VDD', '5V']]) { traceTop(T, n, [cx + d * P, yl], [cx + d * P, cy + 24]); pvia(T, cx + d * P, cy + 24, n); T.silk.push([t, cx + d * (P + 2.6), cy + 25.4, 4, d < 0 ? 'right' : 'left', 1.2]); }
+  traceTop(T, 'o', [cx, yl], [cx, yo]); traceTop(T, 'o', [one ? cx : 0, yo], [w, yo]);
+  T.more.push([FP.slide, cx, cy, 0, 'SPDT']); T.spots.push([cx - P, yl], [cx, yl], [cx + P, yl]); Object.assign(T, { w, h, pinY: { o: yo } }); return (LAYS[key] = finishLay(T));
+}
+/* what partGeo gives for these, k times the size of the first board's drawing of them */
+function bigPart(p, k) {
+  const ins = p.ins.map(R), out = p.out == null ? null : R(p.out), of = (T, pins, keys) => ({ w: T.w, h: T.h, T, pins, keys, ni: pins.map((q) => nidx(q.net)) }), pin = (x, y, net, dir) => ({ x, y, net, dir });
+  if (p.kind === 'LED7') { const T = digitLay(k, ins.length > 7), keys = [...'abcdefgp'].slice(0, ins.length); return of(T, keys.map((c, j) => pin(0, T.pinY[c], ins[j], 'in')), keys); }
+  if (p.kind === 'LAMP') { const T = barLay(k); return of(T, [pin(0, T.pinY.i, ins[0], 'in')], ['i']); }
+  if (p.kind === 'KEY' || p.kind === 'STEPBTN') { const T = buttonLay(k); return of(T, [pin(T.w, T.pinY.o, out, 'out')], ['o']); }
+  const T = slideReal(k, p.one || p.kind === 'RUNSW'), r = pin(T.w, T.pinY.o, out, 'out'); return p.one || p.kind === 'RUNSW' ? of(T, [r], ['o']) : of(T, [r, pin(0, T.pinY.o, out, 'out')], ['o', 'o']);
+}
+const BIG = new Set(['LED7', 'LAMP', 'KEY', 'STEPBTN', 'RUNSW', 'SWITCH']);
+/* LEDs of a row: one by one close up, a glowing bar from afar */
+function bulbs(T, on, s, rgb, c, mid, off) {
+  const near = 9.7 * s >= 4; ctx.save(); ctx.lineCap = 'butt';
+  for (const lit of [false, true]) {
+    if (!near) { const wide = Math.max(9.7, (lit ? 1.6 : 0.8) / s), bar = (g) => { ctx.beginPath(); T.bars.forEach(([a, b, q, up], j) => { if (on(j) !== lit) return; const x = up ? q : (a + b) / 2, y = up ? (a + b) / 2 : q, L = Math.max(b - a + 8, 2 / s) + g, W = wide + g; ctx.rect(x - (up ? W : L) / 2, y - (up ? L : W) / 2, up ? W : L, up ? L : W); }); };
+      if (lit) { ctx.globalCompositeOperation = 'lighter'; for (const [g, a] of [[7 / s, 0.16], [3 / s, 0.3]]) { bar(g); ctx.fillStyle = `rgba(${rgb},${a})`; ctx.fill(); } ctx.globalCompositeOperation = 'source-over'; } bar(0); ctx.fillStyle = lit ? c : off; ctx.fill(); continue; }
+    if (lit) { ctx.globalCompositeOperation = 'lighter'; for (const [x, y, , j] of T.bulbs) if (on(j)) glowDot(x, y, 20, rgb, 0.5); ctx.globalCompositeOperation = 'source-over'; }
+    for (const [x, y, tall, j] of T.bulbs) { if (on(j) !== lit) continue; const w = tall ? mm(3) : mm(3.4), h = tall ? mm(3.4) : mm(3);
+      ctx.fillStyle = '#c4c4c4'; if (tall) ctx.fillRect(x - w * 0.36, y - h / 2 - 0.9, w * 0.72, h + 1.8); else ctx.fillRect(x - w / 2 - 0.9, y - h * 0.36, w + 1.8, h * 0.72);   // its two legs
+      ctx.fillStyle = '#ece6d6'; rr(x - w / 2, y - h / 2, w, h, 0.8); ctx.fillStyle = lit ? c : off; ctx.beginPath(); ctx.arc(x, y, 3.3, 0, 6.29); ctx.fill(); if (lit) { ctx.fillStyle = mid; ctx.beginPath(); ctx.arc(x, y, 1.6, 0, 6.29); ctx.fill(); } }
+  } ctx.restore();
+}
+const RED = ['255,50,30', '#ff3d26', '#ffd9cc', '#3a1410'];
+{ const base = partBody; partBody = (p, T, st, s, fine) => {
+  if (!BIG.has(p.kind)) { base(p, T, st, s, fine); return; }
+  const print = (t, x, y, fz, min = 5) => { if (fz * s < min) return; ctx.font = `700 ${fz}px "IBM Plex Sans Condensed", "Liberation Sans Narrow", "Arial Narrow", sans-serif`; ctx.textAlign = 'center'; ctx.fillText(t, x, y); ctx.textAlign = 'start'; };
+  if (p.kind === 'LED7') { const lit = (j) => j < 8 && (st[T.k['abcdefgp'[j]]] === 1 || (typeof ledHeld === 'function' && ledHeld(p, j))); if (s * T.w > 30) { silk(1); ctx.globalAlpha = 0.6; ctx.beginPath(); ctx.roundRect(2, 2, T.w - 4, T.h - 4, 4); ctx.stroke(); ctx.globalAlpha = 1; } bulbs(T, T.k.p === undefined ? (j) => j < 7 && lit(j) : lit, s, ...RED); return; }
+  if (p.kind === 'LAMP') { const k = T.w / 38, [, c, mid, off, rgb] = LEDS.line; ctx.fillStyle = COL.silk; print(String(p.mark ?? ''), T.w / 2, 13 * k, 13 * k); bulbs(T, () => st[T.k.i] === 1, s, rgb, c, mid, off); return; }
+  const on = st[T.k.o] === 1 || p.flash > performance.now();
+  if (p.kind === 'KEY' || p.kind === 'STEPBTN') {
+    const k = T.w / 50, cx = 25 * k, cy = 41 * k, t = p.kind === 'STEPBTN' ? 'STEP' : KEYLABEL[p.key] || p.key, a = mm(6), cap = k > 2 ? Math.min(k, 4.5) : 0; ctx.fillStyle = on ? COL.litTop : COL.silk; print(t, cx, (KY - 4) * k, (t.length > 4 ? 10.5 : t.length > 2 ? 12.5 : 16) * k, 3);
+    if (s * a > 2.5 || !cap) {
+      ctx.fillStyle = '#d9c38a'; for (const d of [-1, 1]) for (const e of [-1, 1]) { ctx.beginPath(); ctx.ellipse(cx + d * mm(6.25), cy + e * mm(2.5), mm(1.45), mm(0.85), 0, 0, 6.29); ctx.fill(); }   // solder
+      ctx.fillStyle = '#e4e4e0'; for (const d of [-1, 1]) for (const e of [-1, 1]) rr(cx + d * mm(6.15) - 1.5, cy + e * mm(2.5) - 1.3, 3, 2.6, 0.5);   // legs
+      ctx.fillStyle = '#232323'; rr(cx - a, cy - a, 2 * a, 2 * a, 1.6); ctx.fillStyle = '#c9ccce'; rr(cx - a + 1.4, cy - a + 1.4, 2 * a - 2.8, 2 * a - 2.8, 1.4); ctx.fillStyle = '#232323'; for (const d of [-1, 1]) for (const e of [-1, 1]) { ctx.beginPath(); ctx.arc(cx + d * (a - 4), cy + e * (a - 4), 1.5, 0, 6.29); ctx.fill(); }
+      ctx.fillStyle = on ? COL.litTop : '#2b2b2b'; ctx.beginPath(); ctx.arc(cx, cy, mm(3.5), 0, 6.29); ctx.fill();
+    }
+    if (cap) { const w = 30 * cap, h = 34 * cap, far = Math.max(0, Math.min(1, (0.55 - s) / 0.35)), x = cx - w / 2, y = cy - h / 2;   // a clear cap to press; from afar the board hardly shows through it
+      if (on) { ctx.globalCompositeOperation = 'lighter'; glowDot(cx, cy, w * 0.8, '255,197,61', 0.55); ctx.globalCompositeOperation = 'source-over'; }
+      ctx.fillStyle = on ? `rgba(255,205,90,${0.34 + 0.45 * far})` : `rgba(206,219,214,${0.13 + 0.5 * far})`; ctx.beginPath(); ctx.roundRect(x, y, w, h, 4 * cap); ctx.fill(); ctx.strokeStyle = on ? '#ffe2a0' : 'rgba(236,244,240,.8)'; ctx.lineWidth = Math.max(1.3, 0.9 / s); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.roundRect(x + 5, y + 5, w - 10, h - 10, 3 * cap); ctx.stroke(); }
+    return;
+  }
+  const k = T.w / 60, cx = 30 * k, cy = 25 * k, run = p.kind === 'RUNSW', b = [mm(22.99), mm(13.46)], K = [mm(7.11), mm(5.59)], dx = mm(4.57) / 2 * (st[T.k.o] === 1 ? 1 : -1);
+  ctx.fillStyle = COL.silk; if (run) { print('CLOCK', cx, 9.5 * k, 11 * k); print('STEP', 9 * k, cy + 2.6 * k, 7 * k); print('RUN', 51.4 * k, cy + 2.6 * k, 7 * k); } else { print(p.mark, cx, 9.5 * k, 11 * k); print('0', cx - b[0] / 2 - 6 * k, cy + 3 * k, 9 * k); print('1', cx + b[0] / 2 + 6 * k, cy + 3 * k, 9 * k); }
+  ctx.fillStyle = fine ? lgrad('slbody', 0, cy - b[1] / 2, 0, cy + b[1] / 2, MOLD) : '#222'; rr(cx - b[0] / 2, cy - b[1] / 2, b[0], b[1], 2); ctx.fillStyle = '#070707'; rr(cx - K[0] / 2 - mm(2.29) - 1, cy - K[1] / 2 - 1, K[0] + mm(4.57) + 2, K[1] + 2, 1);
+  if (st[T.k.o] === 1) { ctx.fillStyle = 'rgba(46,139,255,.75)'; rr(cx - K[0] / 2 - mm(2.29), cy - K[1] / 2, mm(4.57), K[1], 0.6); }   // the slot the knob has left shows blue for a 1
+  ctx.fillStyle = fine ? lgrad('slknob', 0, cy - 7, 0, cy + 7, TIN) : '#d8d8d8'; rr(cx + dx - K[0] / 2, cy - K[1] / 2, K[0], K[1], 1.2); ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 0.6; ctx.beginPath(); for (let q = -2; q < 3; q++) { ctx.moveTo(cx + dx + q * 2.8, cy - 5.4); ctx.lineTo(cx + dx + q * 2.8, cy + 5.4); } ctx.stroke();
+  if (s > 0.6) { ctx.strokeStyle = 'rgba(217,195,138,.75)'; ctx.lineWidth = 0.8; for (const q of [-1, 0, 1]) { ctx.beginPath(); ctx.arc(cx + q * mm(6.35), cy + mm(3.81), mm(0.9), 0, 6.29); ctx.stroke(); } }   // where its legs go through the board, under the body
+}; }
+
+/* where the power comes in: a screw terminal and 470 µF, and holes to the two inner planes that every 5 V and 0 V hole lands on.
+   The terminal's own legs pass through both planes too, so the current of the machine does not go through these thin lines */
+function powerLay() {
+  if (LAYS.POWER) return LAYS.POWER; const T = bigLay(), y = 34;
+  traceTop(T, 'VDD', [28, y], [28, y + 17], [57, y + 17], [57, y]); traceTop(T, 'GND', [14, y], [14, y + 23], [79, y + 23], [79, y]); for (const x of [38, 44, 50]) pvia(T, x, y + 17, 'VDD'); for (const x of [62, 67, 72]) pvia(T, x, y + 23, 'GND');
+  T.more.push([FP.screw, 28, y, 180, 'J'], [FP.ecap, 68, y, 0, 'CP']); T.spots.push([14, y], [28, y], [57, y], [79, y]); Object.assign(T, { w: 100, h: 84 }); return (LAYS.POWER = finishLay(T));
+}
+let powerAt = (T) => [T.ax + T.L.w - 126, T.ay + 26];
+drawPowerIn = (B) => {
+  const [x, y] = powerAt(B), s = S.s, T = powerLay(), Y = 34; if (!vis(x, y, T.w, T.h) || T.w * s < 8) return; ctx.save(); ctx.translate(x, y); ctx.lineCap = 'round'; ctx.lineWidth = Math.max(0.75, 0.9 / s);
+  ctx.strokeStyle = typeof LOOK === 'object' && LOOK.traces ? COL.cuTop : PLAIN.top; ctx.beginPath(); for (const q of T.segs) { ctx.moveTo(q[0], q[1]); ctx.lineTo(q[2], q[3]); } ctx.stroke(); drawVias(T, s);
+  ctx.fillStyle = lgrad('j1', 0, 0, 0, 30, ['#3fae63', '#2b8a4b', '#1f6a39']); rr(6.9, Y - 12.9, 28.1, 27.6, 1.5); ctx.fillStyle = '#123a20'; for (const c of [14, 28]) ctx.fillRect(c - 4.6, Y - 12.9, 9.2, 4);
+  for (const c of [14, 28]) { ctx.fillStyle = lgrad('screw', 0, 6, 0, 18, TIN); ctx.beginPath(); ctx.arc(c, Y, 4.8, 0, 6.29); ctx.fill(); ctx.strokeStyle = '#555'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(c - 3.2, Y); ctx.lineTo(c + 3.2, Y); ctx.stroke(); }
+  ctx.fillStyle = '#c4c4c4'; ctx.fillRect(51.5, Y - 1.8, 5, 3.6); ctx.fillRect(79.5, Y - 1.8, 5, 3.6); ctx.fillStyle = '#1b1b1b'; rr(68 - 14.2, Y - 14.2, 28.4, 28.4, 2); ctx.fillStyle = lgrad('ecap', 54, 0, 82, 0, ['#e9e9e9', '#bdbdbd', '#8e8e8e']); ctx.beginPath(); ctx.arc(68, Y, 13.4, 0, 6.29); ctx.fill(); ctx.fillStyle = '#1e2a52'; ctx.beginPath(); ctx.arc(68, Y, 13.4, -0.75, 0.75); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = COL.silk; const word = (t, a, b, fz, al = 'start') => { if (fz * s < 4.5) return; ctx.font = `700 ${fz}px "IBM Plex Sans Condensed", "Liberation Sans Narrow", "Arial Narrow", sans-serif`; ctx.textAlign = al; ctx.fillText(t, a, b); ctx.textAlign = 'start'; };
+  word('J1  5 V DC IN', 6, 14, 7); word('C1  470 µF', 56, 14, 7); word('−', 14, Y + 22, 7, 'end'); word('+', 24.6, Y + 22, 7, 'end'); word('5V', 44, Y + 14.6, 3.4, 'center'); word('0V', 67, Y + 28, 3.4, 'center'); word('INNER LAYERS: 0 V PLANE, 5 V PLANE', 6, 76, 4.4); ctx.restore();
+};
+
+{ const base = layState; layState = (it) => { const st = base(it), T = it.g.T, k = T.k, o = st[k.o]; if (it.obj.kind === 'OSC') st[k.x3] = st[k.x2]; else if (it.obj.kind === 'TIMER') { st[k.a] = st[k.c] = o; st[k.b] = notv(o); } return st; }; }
+
+/* the parts that the board draws without a layout: which real part each is, where it stands, and its copper */
+const pullGeo = (net) => ({ parts: [[FP.pull, 7, 14.5, 90, 'R']], segs: [[0, 5, 7, 5, 0], [7, 5, 7, 8, 0], [7, 21, 7, 26, 0]], vias: [[7, 26, net]] });
+{ const base = partGeo; partGeo = (p) => { const g = base(p); return p.kind === 'DIODE' ? Object.assign(g, { parts: [[FP.dio, 14, 6, 180, 'D']], segs: [[0, 6, 8.5, 6, 0], [19.5, 6, 28, 6, 0]] }) : p.kind === 'PULLDOWN' ? Object.assign(g, pullGeo(1)) : g; }; }
+
 /* what the buttons switch: lamps, copper colored by its 1s, gate symbols filled while their output is 1, block names */
 const LOOK = { lights: true, leds: true, traces: false, gates: false, labels: true };
 const BLUE = { on: '#2e8bff', hot: '#a8d4ff', off: '#0a1a30', rgb: '30,120,255' };
@@ -3306,7 +3503,9 @@ function tidy(segs, vias, key, power, signal, w, legs) {
     if (vias.some((v) => Math.abs(v[0] - x) < E && Math.abs(v[1] - y) < E) || segs.some((q) => q !== a && key(q) === key(a) && on(q, x, y))) continue;
     const xs = [...vias.map((v) => [v[0], v[1]]), ...segs.filter((q) => q !== a && key(q) === key(a)).flatMap((q) => [[q[0], q[1]], [q[2], q[3]]])].filter(([px, py]) => Math.abs(py - y) < E && on(a, px, py)).map(([px]) => px); if (xs.length) a[e] = xs.reduce((m, v) => (Math.abs(v - x) < Math.abs(m - x) ? v : m));
   }
-  const holes = []; for (const a of segs) if (a[4] === 1) for (const b of segs) if (b[4] === 0 && key(a) === key(b)) for (const [x, y] of [[a[0], a[1]], [a[2], a[3]], [b[0], b[1]], [b[2], b[3]]]) if (on(a, x, y) && on(b, x, y) && !holes.some((h) => Math.abs(h[0] - x) < 0.5 && Math.abs(h[1] - y) < 0.5)) holes.push([x, y, a]);
+  const holes = []; for (const a of segs) if (a[4] === 1) for (const b of segs) if (b[4] === 0 && key(a) === key(b)) for (const [x, y] of [[a[0], a[1]], [a[2], a[3]], [b[0], b[1]], [b[2], b[3]], ...(a[0] === a[2] && b[1] === b[3] ? [[a[0], b[1]]] : a[1] === a[3] && b[0] === b[2] ? [[b[0], a[1]]] : [])]) if (on(a, x, y) && on(b, x, y) && !holes.some((h) => Math.abs(h[0] - x) < 0.5 && Math.abs(h[1] - y) < 0.5)) holes.push([x, y, a]);
+  for (let i = holes.length - 1; i > 0; i--) { const [x, y, a] = holes[i], o = holes.slice(0, i).find((h) => key(h[2]) === key(a) && Math.hypot(h[0] - x, h[1] - y) < 1.7); if (!o) continue;   // a drill needs room: two lines side by side share one hole
+    const s = a.slice(); [s[0], s[1], s[2], s[3]] = [x, y, o[0], o[1]]; s[4] = 1; segs.push(s); holes.splice(i, 1); }
   return holes.map(([x, y, a]) => signal(x, y, a));
 }
 /* the legs stand on the top: a line that comes to one on the bottom surfaces just before it */
@@ -3323,9 +3522,9 @@ const fetPads = (list) => list.flatMap(([x, y, up]) => { const d = up ? -1 : 1; 
 { const done = finishLay; finishLay = (T) => {
   done(T); const pw = T.vias.filter((v) => v[3] === 1);
   for (const [x, y, k] of pw) for (const q of T.segs) if (q[5] === k) for (const e of [0, 2]) if (q[0] === q[2] ? q[0] === x && Math.abs(q[e + 1] - y) < 1.6 : q[1] === y && Math.abs(q[e] - x) < 1.6) { q[e] = x; q[e + 1] = y; }   // a supply line runs right into its hole
-  T.vias = [...pw, ...tidy(T.segs, pw, (q) => q[5], (q) => q[5] === T.k.VDD || q[5] === T.k.GND, (x, y, a) => [x, y, a[5], 0], T.w, fetPads(T.fets)).filter((h) => !pw.some((v) => Math.hypot(v[0] - h[0], v[1] - h[1]) < 1))];
+  T.vias = [...pw, ...tidy(T.segs, pw, (q) => q[5], (q) => q[5] === T.k.VDD || q[5] === T.k.GND, (x, y, a) => [x, y, a[5], 0], T.w, [...fetPads(T.fets), ...(T.spots || [])]).filter((h) => !pw.some((v) => Math.hypot(v[0] - h[0], v[1] - h[1]) < 1))];
   T.vias.push(...surface(T.segs, T.vias, fetPads(T.fets), (q) => q[5]).map(([x, y, a]) => [x, y, a[5], 0]));
-  bevel(T.segs, [...T.vias, ...fetPads(T.fets), ...T.chips.flatMap(([, x, y, up]) => (up ? [[x, y - 3], [x, y + 3]] : [[x - 3, y], [x + 3, y]]))], (q) => q[5], 1.6);
+  bevel(T.segs, [...T.vias, ...fetPads(T.fets), ...(T.spots || []), ...T.chips.flatMap(([, x, y, up]) => (up ? [[x, y - 3], [x, y + 3]] : [[x - 3, y], [x + 3, y]]))], (q) => q[5], 1.6);
   const edge = (q) => q[0] === 0 || q[2] === 0 || q[0] === T.w || q[2] === T.w; T.byLayer = [T.segs.filter((q) => q[4] === 1), T.segs.filter((q) => q[4] === 0)]; T.edgeByLayer = T.byLayer.map((l) => l.filter(edge)); return T; }; }
 drawVias = (T, s) => {
   for (const pw of [0, 1]) {
@@ -3341,22 +3540,23 @@ const LEDS = { and: ['AND', '#25e85c', '#dcffe6', '#0f3a1c', '37,232,92'], or: [
   not: ['NOT', '#f4f4ee', '#ffffff', '#3a3c3a', '240,240,230'], mem: ['memory', '#ff3b2f', '#ffe8de', '#4a1611', '255,59,47'], line: ['line', '#ff9420', '#ffe9c9', '#40240a', '255,148,32'] };
 const LEDOF = { AND: 'and', NAND: 'and', OR: 'or', NOR: 'or', XOR: 'xor', NOT: 'not', BUF: 'not' };
 const LEDON = {}, LEDOFF = []; for (const k in LEDS) LEDON[k] = [];
-{ const bare = gateGeo;      // output -> LED -> 1 kΩ -> 0 V, in the free corner of the gate below its output line
+{ const bare = gateGeo;      // output -> LED -> 1 kΩ -> 0 V, in the free corner of the gate below its output line; 100 nF from 5 V to 0 V in the corner left of its first N transistor
   gateGeo = (p) => {
-    const g = bare(p), y = g.out[1], x = g.cols[g.cols.length - 1].x + 12.2, o = [g.outIdx, 0], seg = (y1, y2, n) => g.segs.push([x, y1, x, y2, 0, n[0], n[1]]);
-    seg(y, y + 1, o); seg(y + 7.8, y + 9, [-2, 0]); seg(y + 13, y + 15.3, [1, 0]); g.vias.push([x, y + 15.3, 1, 0, 1]);
-    const pw = g.vias.filter((v) => v[4] === 1), legs = fetPads(g.cols.flatMap((c) => [[c.x, g.py, false], [c.x, g.ny, true]])); g.vias = [...pw, ...tidy(g.segs, pw, (q) => q[5] * 2 + q[6], (q) => !q[6] && (q[5] === 0 || q[5] === 1), (sx, sy, a) => [sx, sy, a[5], a[6]], g.w, legs)];
+    const g = bare(p), y = g.out[1], x = g.cols[g.cols.length - 1].x + 8.5, xc = g.b === 'XOR' ? 18.4 : /OR/.test(g.b) ? 13.4 : 9, o = [g.outIdx, 0], V = [0, 0], G = [1, 0], seg = (x1, y1, x2, y2, n) => g.segs.push([x1, y1, x2, y2, 0, n[0], n[1]]);
+    seg(x, y, x, y + 2.3, o); seg(x, y + 7.5, x, y + 11.6, [-2, 0]); seg(x, y + 16.2, x, g.yG, G); seg(xc, g.yG, x, g.yG, G);
+    seg(xc, g.ny - 5.6, xc, g.ny - 1.2, V); g.vias.push([xc, g.ny - 5.6, 0, 0, 1]); seg(xc, g.ny + 3.2, xc, g.yG, G);
+    const pw = g.vias.filter((v) => v[4] === 1), legs = fetPads(g.cols.flatMap((c) => [[c.px, g.py, false], [c.x, g.ny, true]])); g.vias = [...pw, ...tidy(g.segs, pw, (q) => q[5] * 2 + q[6], (q) => !q[6] && (q[5] === 0 || q[5] === 1), (sx, sy, a) => [sx, sy, a[5], a[6]], g.w, legs)];
     g.vias.push(...surface(g.segs, g.vias, legs, (q) => q[5] * 2 + q[6]).map(([sx, sy, a]) => [sx, sy, a[5], a[6]]));
-    bevel(g.segs, [...g.vias, ...legs, [x, y + 1], [x, y + 7.8], [x, y + 9], [x, y + 13]], (q) => q[5] * 2 + q[6], 1.6);
-    return Object.assign(g, { led: [x, y + 4.4], res: [x, y + 11] });
+    bevel(g.segs, [...g.vias, ...legs, [x, y + 2.3], [x, y + 7.5], [x, y + 11.6], [x, y + 16.2], [xc, g.ny - 1.2], [xc, g.ny + 3.2]], (q) => q[5] * 2 + q[6], 1.6);
+    return Object.assign(g, { led: [x, y + 4.9], res: [x, y + 13.9], cap: [xc, g.ny + 1], up5: pw.find((v) => v[2] === 0 && v[1] === g.yV) });
   }; }
 /* a part made of gates that has one output (oscillator, power-on reset, debounce) gets its LED behind that output */
 function ledTail(T, kind = 'not') {
   if (T.tail) return T; const o = T.k.o, y = T.pinY.o, x = T.w + 1, w = T.w + 9, end = (q) => (q[0] === T.w ? 0 : q[2] === T.w ? 2 : -1);
   for (const q of T.segs) if (q[5] === o && end(q) >= 0) q[end(q)] = w;
-  T.segs.push([x, y, x, y + 1.6, 0, o], [x, y + 7.4, x, y + 9, 0, T.k.INT], [x, y + 14.9, x, y + 17.4, 0, T.k.GND]); T.vias.push([x, y + 17.4, T.k.GND, 1]);
-  T.chips.push(['LED', x, y + 4.5, true, o, kind], ['R', x, y + 12, true, -1, '102']);
-  const h = Math.max(T.h, y + 20), edge = (q) => q[0] === 0 || q[2] === 0 || q[0] === w || q[2] === w;
+  T.segs.push([x, y, x, y + 2.4, 0, o], [x, y + 7.6, x, y + 11.7, 0, T.k.INT], [x, y + 16.3, x, y + 18.8, 0, T.k.GND]); T.vias.push([x, y + 18.8, T.k.GND, 1]);
+  T.chips.push(['LED', x, y + 5, true, o, kind], ['r', x, y + 14, true, -1, '102']);
+  const h = Math.max(T.h, y + 21), edge = (q) => q[0] === 0 || q[2] === 0 || q[0] === w || q[2] === w;
   T.byLayer = [T.segs.filter((q) => q[4] === 1), T.segs.filter((q) => q[4] === 0)]; T.edgeByLayer = T.byLayer.map((l) => l.filter(edge));
   return Object.assign(T, { w, h, tail: true });
 }
@@ -3392,7 +3592,7 @@ function led(x, y, i, kind, vert = true, L = 6.8, W = 4.2) {
   if (q) { ctx.fillStyle = '#2f7a45'; ctx.fillRect(-W / 2, L / 2 - e - L * 0.07, W, L * 0.07); }   // cathode mark
   ctx.restore();
 }
-{ const chip = drawChip; drawChip = (c, st, s, fine) => { if (c[0] !== 'LED') chip(c, st, s, fine); }; }   // the LEDs of parts are drawn by led() too
+{ const chip = drawChip, big = { r: 'R', c: 'C' }; drawChip = (c, st, s, fine) => { const k = big[c[0]]; if (!k) { if (c[0] !== 'LED') chip(c, st, s, fine); return; } ctx.save(); ctx.translate(c[1], c[2]); ctx.scale(0.735, 0.735); chip([k, 0, 0, ...c.slice(3)], st, s * 0.735, fine); ctx.restore(); }; }   // the LEDs of parts are drawn by led() too
 const fresh = (i) => calm && i >= 0 && NOW - NETT[i] < 170;
 /* a lamp for a part (w, h: its size on the board) centered at (cx, cy) */
 function lamp(cx, cy, w, h, i, dark = true) {
@@ -3500,27 +3700,22 @@ drawGate = (it) => {
   if (detail) for (const pw of [0, 1]) { if (!pw && s <= 0.9) continue; const r = pw ? holeR(s) : HOLER; ctx.beginPath(); for (const v of g.vias) if ((v[4] === 1) === !!pw) { ctx.moveTo(x + v[0] + r, y + v[1]); ctx.arc(x + v[0], y + v[1], r, 0, 6.29); } ctx.fillStyle = pw ? '#1d2a22' : COL.board; ctx.fill(); ctx.strokeStyle = COL.via; ctx.lineWidth = Math.max(pw ? 0.7 : 0.4, (pw ? 0.9 : 0.6) / s); ctx.stroke(); }
   g.ins.forEach(([px, py_], k) => lead(x + px, y + py_, x + g.x0 + 5, y + py_, g.insIdx[k]));
   lead(x + g.bodyEnd + (g.inv ? 6 : 0), y + g.h / 2, x + g.w, y + g.h / 2, g.outIdx);
-  ctx.globalAlpha = s < 0.5 ? 0.5 : 0.85; silk(0.9); gateShape(x, y, g); ctx.globalAlpha = 1;
+  ctx.globalAlpha = s < 0.5 ? 0.5 : 0.85; silk(0.9); if (detail && /NOT|BUF|XOR/.test(g.b)) { ctx.save(); ctx.beginPath(); ctx.rect(x, y, g.w, g.h); ctx.rect(x + g.res[0] - 2.4, y + g.res[1] - 5, 4.8, 13); ctx.clip('evenodd'); gateShape(x, y, g); ctx.restore(); } else gateShape(x, y, g); ctx.globalAlpha = 1;   // no print where the resistor is soldered
+
   if (s >= DOTS && (LOOK.lights || detail)) for (const c of g.cols) {
     const v = vOf(c.s[0]), eff = v === 2 ? 2 : c.s[1] ? 1 - v : v, P = LOOK.lights && on && eff === 0, N = LOOK.lights && on && eff === 1;
-    if (s < 1.6) { dot(x + c.x, y + g.py, false, P, g.outIdx); dot(x + c.x, y + g.ny, true, N, g.outIdx); }
-    else { sot23(x + c.x, y + g.py, false, P, s); sot23(x + c.x, y + g.ny, true, N, s); }
+    if (s < 1.6) { dot(x + c.px, y + g.py, false, P, g.outIdx); dot(x + c.x, y + g.ny, true, N, g.outIdx); }
+    else { sot23(x + c.px, y + g.py, false, P, s); sot23(x + c.x, y + g.ny, true, N, s); }
   }
-  if (detail) { ctx.save(); ctx.translate(x + g.res[0], y + g.res[1]); ctx.scale(0.72, 0.72); drawChip(['R', 0, 0, true, -1, '102'], VALS, s, s >= 1); ctx.restore(); led(x + g.led[0], y + g.led[1], g.outIdx, LEDOF[g.b]); }   // over the glow of its transistors
+  if (detail) { drawChip(['r', x + g.res[0], y + g.res[1], true, -1, '102'], VALS, s, s >= 1); drawChip(['c', x + g.cap[0], y + g.cap[1], true, -1], VALS, s, s >= 1); led(x + g.led[0], y + g.led[1], g.outIdx, LEDOF[g.b]); }   // over the glow of its transistors
   if (s > 2.6) {
     ctx.fillStyle = COL.silk; ctx.font = '600 2.6px "IBM Plex Mono", monospace';
-    g.cols.forEach((c, k) => { ctx.fillText('Q' + (2 * k + 1), x + c.x - 2.6, y + g.py - 6.2); ctx.fillText('Q' + (2 * k + 2), x + c.x - 2.6, y + g.ny + 8.6); });
-    ctx.fillText('5V', x + g.cols[0].x - 9, y + g.yV - 1); ctx.fillText('0V', x + g.cols[0].x - 9, y + g.yG + 3.2);
+    g.cols.forEach((c, k) => { ctx.fillText('Q' + (2 * k + 1), x + c.px - 2.6, y + g.yV - 1.2); ctx.fillText('Q' + (2 * k + 2), x + c.x - 2.6, y + g.yG + 3.1); });
+    ctx.fillText('5V', x + g.up5[0] + 2.3, y + g.yV + 0.9); ctx.fillText('0V', x + g.cap[0] - 1.6, y + g.yG + 3.2);
   }
   if (s * 5 >= 5) { ctx.fillStyle = COL.silk; ctx.font = '600 5px "IBM Plex Mono", monospace'; ctx.fillText(g.b + (g.n > 1 ? g.n : ''), x + g.x0 + 1, y + g.h + 4); }
 };
 
-/* a digit or a key drawn k times bigger, by the first board's own drawing */
-function enlarged(it, k, draw1) {
-  const { ax, ay, g } = it, s = S.s; ctx.save(); ctx.translate(ax, ay); ctx.scale(k, k); S.s = s * k;
-  it.ax = 0; it.ay = 0; it.g = { ...g, w: g.w / k, h: g.h / k, pins: g.pins.map((q) => ({ ...q, x: q.x / k, y: q.y / k })) };
-  draw1(it); it.ax = ax; it.ay = ay; it.g = g; S.s = s; ctx.restore();
-}
 /* register cells and the other parts built from a layout: a lamp for the stored bit from afar, then each transistor */
 let ATX = 0, ATY = 0, ONE = false;   // where the part being drawn is, and whether it puts out a 1
 drawFets = (T, st, s) => {
@@ -3530,7 +3725,6 @@ drawFets = (T, st, s) => {
 { const parts = drawLayPart;
   drawLayPart = (it) => {
     const T = it.g.T, q = T.k.q;
-    if (it.g.k) { enlarged(it, it.g.k, parts); if (it.obj.kind === 'LAMP') { const k = it.g.k, [x, y, l, w] = LAMPAT; led(it.ax + x * k, it.ay + y * k, it.g.ni[0], 'line', false, l * k, w * k); } return; }
     const s = S.s, o = it.g.keys.findIndex((k) => k === 'q' || k === 'o'); ATX = it.ax; ATY = it.ay; ONE = o >= 0 && stateOf(it.g.ni[o]) === 1;
     if (q != null && s < DOTS && LOOK.lights && !LOOK.leds) lamp(it.ax + T.w / 2, it.ay + T.h / 2, T.w * 0.5, T.h, it.g.ni[it.g.keys.indexOf('q')]);
     if (T.w * s >= 5) parts(it);
@@ -3538,13 +3732,12 @@ drawFets = (T, st, s) => {
     if (o >= 0) for (const c of T.chips) if (c[0] === 'LED') led(it.ax + c[1], it.ay + c[2], it.g.ni[o], c[5] || 'mem');
   }; }
 
-/* diodes: a lamp while the anode carries a 1, so a ROM's selected row shows as a line of lights; and the bigger digits */
+/* diodes: a lamp while the anode carries a 1, so a ROM's selected row shows as a line of lights */
 { const parts = drawPart;
   drawPart = (it) => {
     const p = it.obj, s = S.s;
     if (p.kind === 'DIODE' && it.w * s < 5) { if (LOOK.lights) lamp(it.ax + 14, it.ay + 6, 14, 8, nidx(it.g.pins[0].net), false); return; }
-    if (p.kind !== 'LED7') { parts(it); return; }
-    enlarged(it, it.g.k, parts);
+    parts(it);
   }; }
 
 /* the frame: board, then the lights over it, then the block names (they would be lost under the lights) */
@@ -3577,37 +3770,16 @@ function legend() {
 /* ---------------------------------------------------------------- the parts, as they would be soldered */
 const PARTK = { SWITCH: 3, LAMP: 3, LED7: 3, KEY: 3, STEPBTN: 3, RUNSW: 3 };   // drawn this many times bigger than the transistors, as they are in life
 KIND_TEXT.SWITCH = ['Slide switch', 'Slid to 1 it joins its line to 5 V; slid to 0 it joins it to 0 V. Tap it to flip it.'];
-KIND_TEXT.TIMER = ['Slow oscillator', 'The same circuit as the clock with bigger capacitors: it ticks a few times a second.'];
-KIND_TEXT.LAMP = ['Light', 'An LED with a 1 kΩ resistor. It shines while its line is a 1.'];
-const HPH = 24;   // from one pin of a connector to the next
-const LAMPAT = [15, 24, 14, 7.6];   // where the LED of a LAMP lies, and its size
-/* slide switch: the middle leg is the line, which leaves at either side (or, with `one`, at the right only); the outer
-   legs go to 0 V and 5 V */
-function switchLay(one) {
-  const key = one ? 'SWITCH1' : 'SWITCH'; if (LAYS[key]) return LAYS[key];
-  const T = newLay(), y = (v) => v + 13;
-  traceTop(T, 'GND', [18, y(26)], [18, y(29)]); pvia(T, 18, y(30.3), 'GND');
-  traceTop(T, 'VDD', [42, y(26)], [42, y(29)]); pvia(T, 42, y(30.3), 'VDD');
-  traceTop(T, 'o', [30, y(26)], [30, y(35)]); traceTop(T, 'o', [one ? 30 : 0, y(35)], [60, y(35)]);
-  T.silk.push(['0V', 15.6, y(31.3), 2.6, 'right', 1.2], ['5V', 44.4, y(31.3), 2.6, 'left', 1.2]);
-  Object.assign(T, { w: 60, h: 51, pinY: { o: y(35) } });
-  return (LAYS[key] = finishLay(T));
-}
-/* the light of a line (a switch, a bus, an answer): the same SMD LED as on the gates, with 1 kΩ to 0 V */
-function lampLay() {
-  if (LAYS.LAMP) return LAYS.LAMP;
-  const T = newLay(), y = 24;
-  traceTop(T, 'i', [0, y], [8, y]); traceTop(T, 'INT', [22, y], [32, y], [32, y + 3]);
-  T.chips.push(['R', 32, y + 6, true, null, '102']);
-  traceTop(T, 'GND', [32, y + 9], [32, y + 11.5]); pvia(T, 32, y + 12.8, 'GND');
-  T.silk.push(['0V', 29.4, y + 13.8, 2.6, 'right', 1.2]);
-  Object.assign(T, { w: 38, h: 40, pinY: { i: y } });
-  return (LAYS.LAMP = finishLay(T));
-}
+KIND_TEXT.TIMER = ['Slow oscillator', 'Two inverters, a capacitor and a resistor. The resistor slowly fills and empties the capacitor, and each time it is half full the inverters turn over: about four ticks a second.'];
+KIND_TEXT.LAMP = ['Light', 'A row of LEDs, each with its own 1 kΩ resistor. They shine while their line is a 1.'];
+KIND_TEXT.LED7 = ['Digit', 'Seven rows of single LEDs, each LED with its own 1 kΩ resistor. A row shines while its line is a 1.'];
+KIND_TEXT.KEY = ['Push button', 'A 12 mm button under a big clear cap. Pressed, it joins its line to 5 V; let go, a 10 kΩ resistor holds the line at 0 V.'];
+const HPH = mm(5.08);   // from one pin of a connector to the next, as plugs with screws for the wires have it
+{ const bare = timerLay; timerLay = () => ledTail(bare()); }
 /* flash memory: the transistor stands between its bit line above it (or below, `up` says which) and the source line at the
    other side.  Where two bit lines run side by side, the one further off is reached under the nearer one (`far`). */
 const flashUp = (p) => !(((15 - p.bit) >> 1) & 1), flashFar = (p) => p.bit & 1;
-KIND_TEXT.FLASH = ['Memory transistor', 'One bit of the program. Between its gate and its channel lies a second gate that nothing touches. If there are electrons on it the transistor never switches on, and the bit is a 0; without them it switches on when its word line does and pulls the bit line down, and the bit is a 1 (red). The electrons stay for years without power, until the memory is erased.'];
+KIND_TEXT.FLASH = ['Memory transistor', 'One bit of the program. Between its gate and its channel lies a second gate that nothing touches. If there are electrons on it the transistor never switches on, and the bit is a 0; without them it switches on when its word line does and pulls the bit line down, and the bit is a 1 (red). The electrons stay for years without power, until the memory is erased. Transistors like this are not sold one by one: to build this board you would solder in a plain one for each 1, leave out the 0s, and have a program that never changes.'];
 KIND_TEXT.WRITER = ['Writing transistor', 'Joins the bit line to 5 V while a 0 is written, so that current flows through the chosen memory transistor and electrons jump onto its second gate.'];
 KIND_TEXT.PULLUP = ['Pull-up resistor', 'Holds the bit line at 1 when no memory transistor pulls it down (10 kΩ to 5 V).'];
 KIND_TEXT.PIN = ['Pin for a plug', 'Something outside can put a 1 on it. With nothing plugged in, the resistor (10 kΩ) holds it at 0 V.'];
@@ -3615,39 +3787,17 @@ KIND_TEXT.HP = ['Pin of a connector', 'The cable is plugged onto it.'];
 Object.assign(LAYFETS, { FLASH: () => 1, WRITER: () => 1 });
 { const base = partGeo;
   partGeo = (p) => {
-    if (p.kind === 'TIMER') return base({ ...p, kind: 'OSC' });
-    if (p.kind === 'FLASH') { const up = flashUp(p), h = flashFar(p) ? 18 : 20, y = up ? h - 10 : 10; return { w: 14, h, y, pins: [{ x: 0, y: y + (up ? 3.5 : -3.5), net: R(p.ins[0]), dir: 'in' }, { x: 9.6, y: up ? h : 0, net: R(p.ins[1]), dir: 'in' }, { x: 7, y: up ? 0 : h, net: R(p.out), dir: 'out' }] }; }
-    if (p.kind === 'WRITER') return { w: 22, h: 26, pins: [{ x: 0, y: 9.5, net: R(p.ins[0]), dir: 'in' }, { x: 22, y: 19, net: R(p.ins[1]), dir: 'out' }] };
-    if (p.kind === 'PULLUP') return { w: 14, h: 30, pins: [{ x: 0, y: 5, net: R(p.ins[0]), dir: 'in' }] };
-    if (p.kind === 'PIN') return { w: 26, h: 70, pins: [{ x: 26, y: 26, net: R(p.out), dir: 'out' }] };
-    if (p.kind === 'HP') return { w: 84, h: HPH, pins: [{ x: 0, y: HPH / 2, net: R(p.ins[0]), dir: 'in' }, { x: 84, y: HPH / 2, net: R(p.ins[0]), dir: 'in' }] };
-    const pin = (x, y, net, dir) => ({ x, y, net, dir }), of = (T, pins, keys) => ({ w: T.w, h: T.h, T, pins, keys, ni: pins.map((q) => nidx(q.net)) });
-    const g = p.kind === 'RUNSW' ? of(switchLay(1), [pin(60, 48, R(p.out), 'out')], ['o']) : p.kind === 'SWITCH' ? of(switchLay(p.one), p.one ? [pin(60, 48, R(p.out), 'out')] : [pin(60, 48, R(p.out), 'out'), pin(0, 48, R(p.out), 'out')], p.one ? ['o'] : ['o', 'o'])
-      : p.kind === 'LAMP' ? of(lampLay(), [pin(0, 24, R(p.ins[0]), 'in')], ['i']) : base(p);
-    const k = p.k || PARTK[p.kind]; if (!k) return g;
-    return { ...g, k, w: g.w * k, h: g.h * k, pins: g.pins.map((q) => ({ ...q, x: q.x * k, y: q.y * k })) };
+    if (p.kind === 'TIMER') { const T = timerLay(); return { w: T.w, h: T.h, T, keys: ['o'], pins: [{ x: T.w, y: T.pinY.o, net: R(p.out), dir: 'out' }], ni: [nidx(R(p.out))] }; }
+    if (BIG.has(p.kind)) return bigPart(p, p.k || PARTK[p.kind]);
+    const in0 = R(p.ins[0]), pin = (x, y, net, dir) => ({ x, y, net, dir });
+    // seen from above a SOT-23 with its pair of legs below has its gate left and its source right; turned round, its gate is right and its source left
+    if (p.kind === 'FLASH') { const up = flashUp(p), h = flashFar(p) ? 18 : 20, y = up ? h - 10 : 10, d = up ? 1 : -1, e = up ? h : 0; return { w: 14, h, y, pins: [pin(up ? 0 : 14, y + d * 3.5, in0, 'in'), pin(7 + d * 2.6, e, R(p.ins[1]), 'in'), pin(7, h - e, R(p.out), 'out')], parts: [['SOT-23', 7, y, up ? 90 : 270, 'N']], segs: [[up ? 0 : 14, y + d * 3.5, 7 - d * 2.6, y + d * 3.5, 0], [7 + d * 2.6, y + d * 3.5, 7 + d * 2.6, e, 0], [7, y - d * 3.5, 7, h - e, 0]] }; }
+    if (p.kind === 'WRITER') return { w: 22, h: 26, pins: [pin(0, 16.5, in0, 'in'), pin(22, 9.5, R(p.ins[1]), 'out')], parts: [['SOT-23', 11, 13, 90, 'P']], segs: [[0, 16.5, 8.4, 16.5, 0], [13.6, 16.5, 13.6, 22.4, 0], [11, 9.5, 22, 9.5, 0]], vias: [[13.6, 22.4, 0]] };
+    if (p.kind === 'PULLUP') return { w: 14, h: 30, pins: [pin(0, 5, in0, 'in')], ...pullGeo(0) };
+    if (p.kind === 'PIN') return { w: 26, h: 70, pins: [pin(26, 26, R(p.out), 'out')], parts: [[FP.pin, 9, 26, 0, 'H'], [FP.pull, 9, 48, 90, 'R']], segs: [[9, 26, 26, 26, 0], [9, 26, 9, 41.6, 0], [9, 54.4, 9, 60.5, 0]], vias: [[9, 60.5, 1]] };
+    if (p.kind === 'HP') { const c = HPH / 2, a = p.right ? 70 : 14; return { w: 84, h: HPH, pins: [pin(0, c, in0, 'in'), pin(84, c, in0, 'in')], parts: [[FP.plug, a, c, 90, 'H']], segs: [[p.right ? 0 : 84, c, a, c, 0]] }; }
+    return base(p);
   }; }
-{ const base = partBody;
-  partBody = (p, T, st, s, fine) => {
-    if (p.kind === 'TIMER') { base({ ...p, kind: 'OSC' }, T, st, s, fine); return; }
-    if (p.kind !== 'SWITCH' && p.kind !== 'LAMP' && p.kind !== 'RUNSW') { base(p, T, st, s, fine); return; }
-    const on = st[p.kind === 'LAMP' ? T.k.i : T.k.o] === 1, print = (t, x, y, fz, min = 5) => { if (fz * s < min) return; ctx.font = `700 ${fz}px "IBM Plex Sans Condensed", "Liberation Sans Narrow", "Arial Narrow", sans-serif`; ctx.textAlign = 'center'; ctx.fillText(t, x, y); ctx.textAlign = 'start'; };
-    ctx.fillStyle = COL.silk;
-    if (p.kind !== 'LAMP') {
-      if (p.kind === 'RUNSW') { print('CLOCK', 30, 9.5, 11); print('STEP', 0.5, 27.5, 7); print('RUN', 59, 27.5, 7); } else { print(p.mark, 30, 9.5, 11); print('0', 5, 27.5, 9); print('1', 55, 27.5, 9); }
-      ctx.save(); ctx.translate(0, 12);
-      ctx.fillStyle = '#d9c38a'; for (const lx of [18, 30, 42]) rr(lx - 2, 23.2, 4, 4, 0.6);          // solder pads
-      ctx.fillStyle = lgrad('swlegs', 0, 21, 0, 26.5, TIN); for (const lx of [18, 30, 42]) rr(lx - 1.1, 21, 2.2, 5.5, 0.3);
-      ctx.fillStyle = fine ? lgrad('swbody', 0, 3, 0, 23, MOLD) : '#222'; rr(9, 3, 42, 20, 2); if (fine) sheen(9, 3, 42);
-      ctx.fillStyle = '#070707'; rr(12, 8, 36, 10, 1.6);
-      if (on) { ctx.fillStyle = 'rgba(46,139,255,.55)'; rr(12.6, 8.6, 18, 8.8, 1.2); }                 // the slot the knob has left shows blue for a 1
-      ctx.fillStyle = fine ? lgrad('swknob', 0, 7, 0, 19, TIN) : '#c8c8c8'; rr(on ? 31 : 13, 6.4, 16, 13.2, 1.6);
-      ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 0.5; ctx.beginPath(); for (let k = 0; k < 4; k++) { const lx = (on ? 34.2 : 16.2) + k * 3.2; ctx.moveTo(lx, 8.6); ctx.lineTo(lx, 17.4); } ctx.stroke();
-      ctx.restore(); return;
-    }
-    print(String(p.mark), 15, 11, 13);
-  }; }
-
 /* the parts of a flash memory, and connectors.  A memory transistor that holds a 1 carries a red mark, the color of
    every cell that remembers; it shines blue while it is read */
 const FL1 = [];
@@ -3663,24 +3813,25 @@ const FL1 = [];
         if (s >= 0.4) { const d = flashUp(p) ? -1 : 1, yP = cy - d * 2.3 - (d < 0 ? 0 : 2.4), yO = cy + d * 2.3 - (d < 0 ? 2.4 : 0); PADS.push(cx - 3.7, yP, 2.2, 2.4, cx + 1.5, yP, 2.2, 2.4, cx - 1.1, yO, 2.2, 2.4); }
         if (s < 0.9) return;
       }
-      const u = flashUp(p), d = u ? 1 : -1; copper(st(p.ins[0])); near(x, cy + d * 3.5, cx - 2.6, cy + d * 3.5); copper(0); near(cx + 2.6, cy + d * 3.5, cx + 2.6, u ? y + it.h : y); copper(st(p.out)); near(cx, cy - d * 3.5, cx, u ? y : y + it.h);
+      const u = flashUp(p), d = u ? 1 : -1; copper(st(p.ins[0])); near(u ? x : x + 14, cy + d * 3.5, cx - d * 2.6, cy + d * 3.5); copper(0); near(cx + d * 2.6, cy + d * 3.5, cx + d * 2.6, u ? y + it.h : y); copper(st(p.out)); near(cx, cy - d * 3.5, cx, u ? y : y + it.h);
       if (s >= 1.6) { sot23(cx, cy, u, on, s); if (one && LOOK.leds) { ctx.fillStyle = '#ff3b2f'; rr(cx - 2.6, cy - 0.7, 5.2, 1.4, 0.5); } }
       return;
     }
     if (p.kind === 'WRITER') {
-      if (it.w * s < 5) return; const on = st(p.ins[0]) === 0, cx = x + 11, cy = y + 13; copper(st(p.ins[0])); near(x, y + 9.5, cx - 2.6, y + 9.5); copper(st(p.ins[1])); near(cx, cy + 3.5, cx, y + 19); near(cx, y + 19, x + 22, y + 19); copper(1); near(cx + 2.6, cy - 3.5, cx + 2.6, y + 5);
-      hole(cx + 2.6, y + 3.6); word('5V', cx + 5, y + 4.9, 3.6); if (s < 1.6) dot(cx, cy, false, on && LOOK.lights, -1); else sot23(cx, cy, false, on, s); return;
+      if (it.w * s < 5) return; const on = st(p.ins[0]) === 0, cx = x + 11, cy = y + 13; copper(st(p.ins[0])); near(x, y + 16.5, cx - 2.6, y + 16.5); copper(st(p.ins[1])); near(cx, y + 9.5, x + 22, y + 9.5); copper(1); near(cx + 2.6, y + 16.5, cx + 2.6, y + 22.4);
+      hole(cx + 2.6, y + 22.4); word('5V', cx + 5.4, y + 23.8, 3.6); if (s < 1.6) dot(cx, cy, true, on && LOOK.lights, -1); else sot23(cx, cy, true, on, s); return;
     }
-    if (p.kind === 'PULLUP') { if (it.w * s >= 5) { copper(st(p.ins[0])); near(x, y + 5, x + 7, y + 5); near(x + 7, y + 5, x + 7, y + 9); copper(1); near(x + 7, y + 20, x + 7, y + 25); ctx.save(); ctx.translate(x + 7, y + 14.5); ctx.scale(2.1, 2.1); drawChip(['R', 0, 0, true, -1, '103'], VALS, s * 2.1, s >= 1); ctx.restore(); hole(x + 7, y + 26); word('5V', x + 9.4, y + 28.4, 3.4); } return; }
+    const big = (cx, cy) => { ctx.save(); ctx.translate(cx, cy); ctx.scale(2.2, 2.2); drawChip(['R', 0, 0, true, -1, '103'], VALS, s * 2.2, s >= 1); ctx.restore(); };   // the 2010 size
+    if (p.kind === 'PULLUP') { if (it.w * s >= 5) { copper(st(p.ins[0])); near(x, y + 5, x + 7, y + 5); near(x + 7, y + 5, x + 7, y + 8); copper(1); near(x + 7, y + 21, x + 7, y + 26); big(x + 7, y + 14.5); hole(x + 7, y + 26); word('5V', x + 9.4, y + 28.4, 3.4); } return; }
     if (p.kind === 'PIN') {
-      const px = x + 9, py = y + 26; if (it.w * s < 3) return; copper(st(p.out)); near(px, py, x + 26, py); near(px, py, px, y + 42); copper(0); near(px, y + 54, px, y + 60); ctx.save(); ctx.translate(px, y + 48); ctx.scale(2.1, 2.1); drawChip(['R', 0, 0, true, -1, '103'], VALS, s * 2.1, s >= 1); ctx.restore(); hole(px, y + 61.5); word('0V', px + 4, y + 64, 6.5, 'start', 4);
-      ctx.fillStyle = '#141414'; ctx.fillRect(x - 5, y + 16, 28, 20); goldPin(px, py, st(p.out)); word(p.mark, px, y + 11, p.mark.length > 3 ? 7.4 : 8.5, 'center'); return;
+      const px = x + 9, py = y + 26; if (it.w * s < 3) return; copper(st(p.out)); near(px, py, x + 26, py); near(px, py, px, y + 42); copper(0); near(px, y + 54, px, y + 60); big(px, y + 48); hole(px, y + 60.5); word('0V', px + 4, y + 63.5, 6.5, 'start', 4);
+      ctx.fillStyle = '#141414'; ctx.fillRect(px - 3.5, py - 3.5, 7, 7); goldPin(px, py, st(p.out), 2.4); word(p.mark, px, y + 18, p.mark.length > 3 ? 7.4 : 8.5, 'center'); return;
     }
-    if (p.kind === 'HP') { if (it.h * s < 1.5) return; const c = y + HPH / 2; copper(st(p.ins[0])); near(x + 14, c, x + 84, c); ctx.fillStyle = '#141414'; ctx.fillRect(x, y - 0.4, 28, HPH + 0.8); goldPin(x + 14, c, 0); word(p.mark, x + 44, c - 2.5, 10); return; }
+    if (p.kind === 'HP') { if (it.h * s < 1.5) return; const c = y + HPH / 2, a = x + (p.right ? 70 : 14); copper(st(p.ins[0])); near(a, c, p.right ? x : x + 84, c); ctx.fillStyle = '#26774a'; ctx.fillRect(a - 11.8, y - 0.4, 23.6, HPH + 0.8); ctx.fillStyle = '#184d30'; ctx.fillRect(a - 7, y + 1.4, 14, HPH - 2.8); goldPin(a, c, 0, 3); word(p.mark, x + (p.right ? 30 : 52), c - 2, 8.5, 'center'); return; }
     base(it);
   };
   const lights = paintLights; paintLights = () => { if (FL1.length) { paint(FL1, S.s < DOTS ? '#c2382c' : '#d63f31'); FL1.length = 0; } lights(); }; }
-function goldPin(x, y, on) { ctx.fillStyle = lgrad('gold', -4, -4, 4, 4, ['#fff0b8', '#e0b64a', '#96701c']); ctx.save(); ctx.translate(x, y); if (on === 1) { ctx.fillStyle = '#fff2c4'; } rr(-4, -4, 8, 8, 1); ctx.restore(); }
+function goldPin(x, y, on, w = 8) { ctx.fillStyle = lgrad('gold', -4, -4, 4, 4, ['#fff0b8', '#e0b64a', '#96701c']); ctx.save(); ctx.translate(x, y); if (on === 1) { ctx.fillStyle = '#fff2c4'; } rr(-w / 2, -w / 2, w, w, w / 8); ctx.restore(); }
 /* the green boards.  BOARDS: the blocks that are a board of their own, the main one first; else the whole machine is one */
 let BOARDS = null;
 function drawGround(T) {
@@ -3921,12 +4072,13 @@ function columns(I, items, ports, tier, pad, cols, o = {}) {
   finish(I, W, w, H, items, out, tier, pad, 20, { titleAt: [0, 0, 0], notes, titles: TS }); if (o.flow) o.flow(I.L, W, by);
 }
 
-const ROUTES = {"15ynx71":"2:Hkq9,0,c1c!;3:Hno8,0,c1c!;4:Hhk8,0,c1c!;5:Hoew,0,c1c!","1bu9f42":"0:Hth4,77j2,786o!H1m2a,77j2,786o!H2kfs,6pfo,77j2H2umv,77j2,786o!H3pxo,77j2,786o!H46lo,77j2,786o!H4p4c,77j2,b65s!H66lw,b5i6,b65s!H8m28,1crk,77j2H9by1,1crk,1e5k!V1crk,8m28,9by1V77j2,th4,8m28Vb5i6,4p4c,66lw;2:Hvze,77re,786o!H1okk,77re,786o!H2jo0,6pfo,77reH2r9w,77re,786o!H3sfy,77re,786o!H493y,77re,786o!H57n0,77re,b65s!H6946,b5qi,b65s!H7f26,77re,786o!H8mve,1dqa,77reH9bel,1dqa,1e5k!V1dqa,8mve,9belV77re,vze,8mveVb5qi,57n0,6946;r:H1k68,6rd4,6pfo!H3r5a,6pfo,6rd4V6rd4,1k68,3r5a;s:H1kk4,6r4s,6pfo!H3y0i,6pfo,6r4sV6r4s,1kk4,3y0i;t:H1ky0,6qjy,6pfo!H3qlu,6pfo,6qjyV6qjy,1ky0,3qlu;u:H1lbw,6qbm,6pfo!H3v06,6pfo,6qbmV6qbm,1lbw,3v06;v:H1lps,6q3a,6pfo!H3ugq,6pfo,6q3aV6q3a,1lps,3ugq;11:H2iw8,6puy,6pfo!Hae0q,6pfo,6puyV6puy,2iw8,ae0q","1crrb37":"1:H6m2,fb4,1f5oH9ii,ct4,fb4H9ii,1f5o,1fp4!Vfb4,6m2,9iiV1f5o,6m2,9ii;3:Hcvm,qcc,rmgHdkm,g04,qccHdv6,rmg,1e8cHfua,ct4,g04Hfua,1e8c,1fp4!Vg04,dkm,fuaVqcc,cvm,dkmVrmg,cvm,dv6V1e8c,dv6,fua;4:H7ia,r1c,rbc!H7ia,11u8,1248!Hf82,11u8,1248!Hjgu,5w8,ggsHk5u,jg,668!Hkx2,0,jgHkx2,ggs,11u8Hlju,ggs,gqs!Hlju,r1c,rbc!Hmxu,11u8,1248!Hskm,r1c,rbc!Htym,11u8,1248!Hy7e,5w8,668!Vjg,k5u,kx2V5w8,jgu,y7eVggs,jgu,ljuVr1c,7ia,skmV11u8,7ia,tym;5:Hkic,4qk,668!Ho0q,0,4qkHrj4,4qk,668!V4qk,kic,rj4;6:Hkge,dt8,11dkHls6,11dk,1e8cHmik,dck,dt8Hmik,1e8c,1fp4!Vdt8,kge,mikV11dk,kge,ls6V1e8c,ls6,mik;7:H7ia,g8g,gqs!Hdu2,g8g,qt0Hej2,qt0,rbc!Hjmv,0,578Hq0y,578,g8gHr6m,578,668!Hskm,g8g,gqs!V578,jmv,r6mVg8g,7ia,skmVqt0,du2,ej2;8:Hrvm,dt8,11lwHt2e,11lw,1f5oHtjc,dck,dt8Htjc,1f5o,1fp4!Vdt8,rvm,tjcV11lw,rvm,t2eV1f5o,t2e,tjc;9:H7us,fjg,gqs!Hevk,fjg,gqs!Hj06,578,fjgHj3f,0,578Hyjw,4yw,668!V4yw,j3f,yjwV578,j06,j3fVfjg,7us,j06;a:Hywe,ggs,11u8H10k4,dck,ggsH10k4,11u8,1fp4!Vggs,ywe,10k4V11u8,ywe,10k4;b:H6ue,om4,1db0H9v0,nx4,om4Ha1y,1db0,1fp4!Vom4,6ue,9v0V1db0,6ue,a1y;c:Hej2,ggs,gqs!Hise,5fk,ggsHp28,0,5fkHzle,frs,gqs!V5fk,ise,p28Vfrs,ise,zleVggs,ej2,ise;d:Hdkm,qko,12fcHeaq,12fc,1f5oHgvs,nx4,qkoHgvs,1f5o,1fp4!Vqko,dkm,gvsV12fc,dkm,eaqV1f5o,eaq,gvs;e:Hlwc,fjg,gqs!Hqhm,5nw,fjgHsx4,0,5nwHsx4,fjg,gqs!Hzxw,fjg,gqs!V5nw,qhm,sx4Vfjg,lwc,zxw;f:Hkoq,qt0,11lwHm1m,11lw,1f5oHnwk,nx4,qt0Hnwk,1f5o,1fp4!Vqt0,koq,nwkV11lw,koq,m1mV1f5o,m1m,nwk;g:Huxc,nx4,r1cHuxc,1f5o,1fp4!Hzly,r1c,1f5oVr1c,uxc,zlyV1f5o,uxc,zly;h:H11y4,nx4,1fp4!;i:H6ue,5w8,odsH7us,ods,rbc!Hbd6,0,5w8Hevk,ods,rbc!V5w8,6ue,bd6Vods,6ue,evk;j:H9v0,yho,11lwHale,1f5o,1fp4!He2e,11lw,1f5oV11lw,9v0,e2eV1f5o,ale,e2e;k:Hek6,11lw,1c5cHgvs,yho,11lwHhf8,1c5c,1fp4!V11lw,ek6,gvsV1c5c,ek6,hf8;l:Hj8i,5nw,g04Hkoq,g04,qkoHlwc,0,5nwHlwc,qko,rbc!V5nw,j8i,lwcVg04,j8i,koqVqko,koq,lwc;m:Hm9y,11lw,1bx0Hnwk,yho,11lwHog0,1bx0,1fp4!V11lw,m9y,nwkV1bx0,m9y,og0;n:Hq9a,5fk,ggsHrna,ggs,qt0Hsx4,qt0,rbc!Htgk,0,5fkV5fk,q9a,tgkVggs,q9a,rnaVqt0,rna,sx4;o:Htaq,11lw,1bgcHuxc,yho,11lwHvgs,1bgc,1fp4!V11lw,taq,uxcV1bgc,taq,vgs;p:H65e,5fk,11lwH7us,11lw,1248!H81q,0,5fkV5fk,65e,81qV11lw,65e,7us;q:H6dq,5nw,zvoH87a,zvo,1248!H8l6,0,5nwV5nw,6dq,8l6Vzvo,6dq,87a;s:Hcvm,5nw,h1wHdca,h1w,11dkHfkk,0,5nwHfkk,11dk,1248!V5nw,cvm,fkkVh1w,cvm,dcaV11dk,dca,fkk;t:Hd52,5w8,zf0Hfx2,zf0,1248!Hg40,0,5w8V5w8,d52,g40Vzf0,d52,fx2;v:Hnac,0,5nwHnac,11dk,1248!Hpsm,5nw,g04Hr6m,g04,11dkV5nw,nac,psmVg04,psm,r6mV11dk,nac,r6m;x:Hub4,0,5nwHub4,11u8,1248!Hxie,5nw,ggsHy7e,ggs,11u8V5nw,ub4,xieVggs,xie,y7eV11u8,ub4,y7e","1oh9d0s":"0:H3fm,2qc,ac8H43i,2qc,30c!H4g0,ac8,c44!Hb5o,ac8,c44!Heq5,0,2qcHguy,ac8,n6gHkcx,n6g,nx4!Hvzo,ac8,c44!V2qc,3fm,eq5Vac8,3fm,vzoVn6g,guy,kcx;4:H43i,nn4,nx4!Hbi6,nn4,nx4!He6p,0,2i0Hg4u,2i0,30c!Hgfy,bu4,nn4Hlhm,2i0,bu4Ho8i,bu4,c44!V2i0,e6p,lhmVbu4,gfy,o8iVnn4,43i,gfy;5:Hi52,96k,9n8Hk0f,nes,nx4!Hnei,9n8,nesHvn6,9n8,c44!V9n8,i52,vn6Vnes,k0f,nei;7:Hjnx,nn4,nx4!Hn66,b18,nn4Ho5q,96k,b18Vb18,n66,o5qVnn4,jnx,n66;b:Hi7u,yr4,z14!Hqxq,kiw,yr4Vyr4,i7u,qxq;c:Hd5w,jag,nesHikc,nes,z14!Vnes,d5w,ikc;g:Hat6,xpw,z14!Hjvk,jag,my4Hpa0,xpw,z14!Hq09,my4,y6kVmy4,jvk,q09Vxpw,at6,pa0Vy6k,pa0,q09","1tsza50":"6:H3mu,bpo,byk!H7dp,0,2qcH8l6,2qc,bpoHb4k,bpo,byk!V2qc,7dp,8l6Vbpo,3mu,b4k","1xl2b7w":"0:H5hi,2qc,38o!H6j0,14rs,15ig!Hdoi,bls,14rsHfbo,bls,c44!Hfbo,nck,qp4!Hgm7,0,blsHo4c,14rs,15ig!Hwx0,bls,c44!V2qc,5hi,gm7Vbls,doi,wx0Vnck,doi,fboV14rs,6j0,o4c;2:H66i,1504,15ig!Hbi6,2yo,38o!Hjk6,0,2yoHmh6,asw,1504Hmui,2yo,aswHnru,asw,c44!Hnru,nck,qp4!Hwki,asw,c44!V2yo,bi6,muiVasw,mh6,wkiVnck,mh6,nruV1504,66i,mh6;3:H4la,asw,ogkH66i,asw,c44!H66i,ogk,qp4!Hdg6,ogk,1248Hdie,9ew,aswHez6,asw,c44!Hez6,ogk,qp4!Hez6,1248,15ig!Hnru,1248,15ig!Vasw,4la,ez6Vogk,4la,ez6V1248,dg6,nru;4:H4tm,qf4,11xkH5u0,o88,qp4!H5u0,11xk,15ig!Hda2,akk,o88Hdg6,0,2i0Hemo,o88,qp4!Hgdv,2i0,akkHhiu,2i0,38o!Hnfc,o88,qp4!V2i0,dg6,hiuVakk,da2,gdvVo88,5u0,nfcVqf4,4tm,5u0V11xk,4tm,5u0;6:Hea6,1478,15ig!Hkau,0,2qcHm0i,akk,14jgHmey,2qc,akkHn2u,14jg,15ig!Hnji,2qc,38o!V2qc,kau,njiVakk,m0i,meyV1478,ea6,m0iV14jg,m0i,n2u;8:H4tm,bu4,nckH6vi,bu4,c44!H6vi,nck,qp4!H6vi,158g,15ig!Hd7u,qf4,158gHfo6,bu4,c44!Hfo6,qf4,qp4!Hfo6,158g,15ig!Hguj,1p4,bu4Hhfi,0,1p4Hogu,bu4,c44!Hogu,qf4,qp4!Hogu,158g,15ig!Hx9i,bu4,c44!V1p4,guj,hfiVbu4,4tm,x9iVnck,4tm,6viVqf4,6vi,oguV158g,6vi,ogu;b:Hm8u,q6s,1j3cHqh2,n2k,q6sHqh2,1j3c,1jms!Vq6s,m8u,qh2V1j3c,m8u,qh2;c:Hz9q,n2k,1jms!;d:H4tm,14jg,1he8H8vq,11nk,14jgH9f6,1he8,1jms!V14jg,4tm,8vqV1he8,4tm,9f6;e:Hdg6,13yw,1he8Hhoe,11nk,13ywHi7u,1he8,1jms!V13yw,dg6,hoeV1he8,dg6,i7u;f:Hqh2,11nk,158gHr0i,1j3c,1jms!Hut6,158g,1j3cV158g,qh2,ut6V1j3c,r0i,ut6","2kn9rp":"1:H4k6,6uo,efgH56y,bhc,bq8!H59q,53c,6uoH9jw,efg,fic!Hcoe,53c,5c8V5c8,59q,coeV6uo,4k6,59qVbhc,4k6,56yVefg,4k6,9jw;2:H4bu,6mc,j1kH56y,f9g,fic!H5p0,j1k,jag!H7qm,53c,6mcV6mc,4bu,7qmVf9g,4bu,56yVj1k,4bu,5p0;3:H59q,730,7bw!H7qm,730,7bw!H8f2,2oo,730Ha7i,0,2xk!Hcoe,2oo,2xk!Hf5a,2oo,2xk!V2oo,8f2,f5aV730,59q,8f2;4:H9jw,730,bq8!Ha7i,53c,730Hcwq,bhc,bq8!V730,9jw,a7iVbhc,9jw,cwq;5:Hd3o,j1k,jag!Hf5a,53c,j1kHggi,j1k,jag!Vj1k,d3o,ggi;7:H5p0,qdg,qmc!H7qm,9ho,qdgH91u,qdg,qmc!Vqdg,5p0,91u;8:H86q,e74,vekH9jw,dqg,e74H9jw,vek,vy0!Ve74,86q,9jwVvek,86q,9jw;9:H8f2,mto,t38H9jw,hik,mtoHa3c,t38,vy0!Vmto,8f2,9jwVt38,8f2,a3c;a:H4k6,lrc,vekH5p0,lao,lrcH5p0,vek,vy0!Vlrc,4k6,5p0Vvek,4k6,5p0;b:Hd3o,lao,vy0!;c:H5p0,p2s,q54H68g,vek,vy0!H7da,q54,vekVq54,5p0,7daVvek,68g,7da;d:Hams,9c4,b90Hams,vek,vy0!Hb86,b90,vekVb90,ams,b86Vvek,ams,b86","3sk5gj":"3:Hjpg,1em8,1fi6H19qy,4bu,1fi6H1ndv,4bu,58w!V4bu,19qy,1ndvV1fi6,jpg,19qy;4:Hxha,1em8,1f1iH1a7m,4tm,1f1iH1otl,4tm,58w!V4tm,1a7m,1otlV1f1i,xha,1a7m;5:Hqrm,1em8,1f9uH19za,4k6,1f9uH1oa5,4k6,58w!V4k6,19za,1oa5V1f9u,qrm,19za;8:H1o5a,1em8,1g08H2e6s,4bu,1g08H2rto,4bu,58w!V4bu,2e6s,2rtoV1g08,1o5a,2e6s;9:H21x4,1em8,1f1iH2eng,4tm,1f1iH2t9f,4tm,58w!V4tm,2eng,2t9fV1f1i,21x4,2eng;a:H1v7g,1em8,1f9uH2ef4,4k6,1f9uH2spz,4k6,58w!V4k6,2ef4,2spzV1f9u,1v7g,2ef4;d:H2sl4,1em8,1fi6H3iea,43i,1fi6H3w9j,43i,58w!V43i,3iea,3w9jV1fi6,2sl4,3iea;e:H36cy,1em8,1f1iH3iuy,4k6,1f1iH3xp9,4k6,58w!V4k6,3iuy,3xp9V1f1i,36cy,3iuy;f:H2zna,1em8,1f9uH3imm,4bu,1f9uH3x5t,4bu,58w!V4bu,3imm,3x5tV1f9u,2zna,3imm;m:H3j3a,4tm,1j7iH3xei,0,4tmH3xei,1j7i,1jms!V4tm,3j3a,3xeiV1j7i,3j3a,3xei;r:Hjpg,2t04,2tw2H2dcl,1is8,2tw2H2qzh,1is8,1jms!V1is8,2dcl,2qzhV2tw2,jpg,2dcl;s:Hxha,2t04,2tfeH2dt9,1j7i,2tfeH2sf8,1j7i,1jms!V1j7i,2dt9,2sf8V2tfe,xha,2dt9;t:Hqrm,2t04,2tnqH2dkx,1j0k,2tnqH2rvs,1j0k,1jms!V1j0k,2dkx,2rvsV2tnq,qrm,2dkx","frofpj":"0:H4f6,3t8,fygH5fa,3t8,438!H5fa,fyg,g7c!Hbr2,fyg,yl0Htns,yc4,zygHxie,zyg,10t0!V3t8,4f6,5faVfyg,4f6,br2Vyl0,br2,tnsVzyg,tns,xie;2:H64a,3t8,438!Hdi4,yc4,zygHjgu,zyg,10t0!Hky6,3t8,zygHlky,fyg,g7c!V3t8,64a,ky6Vfyg,ky6,lkyVzyg,di4,ky6;3:H6gs,3kw,438!Hcg2,3kw,ytcHlky,yc4,zygHqhm,zyg,10t0!V3kw,6gs,cg2Vytc,cg2,lkyVzyg,lky,qhm;4:H8h0,dqg,e74Hc6m,e74,zygHcg2,zyg,10t0!Htns,e74,g7c!Ve74,8h0,tnsVzyg,c6m,cg2;5:H5rs,fq4,g7c!Hdum,fq4,g7c!Hhw1,0,3kwHlxg,3kw,g7c!Hu0a,fq4,g7c!V3kw,hw1,lxgVfq4,5rs,u0a;6:H64a,efg,g7c!He74,efg,g7c!Hifh,0,efgHm9y,efg,g7c!Hucs,efg,g7c!Vefg,64a,ucs;7:H5rs,10j0,10t0!Hcsk,10j0,10t0!Hjtc,0,fygHjtc,10j0,10t0!Hjwe,fyg,10j0Hqu4,10j0,10t0!Hxuw,10j0,10t0!Vfyg,jtc,jweV10j0,5rs,xuw","hp2pcp":"0:H5nm,jg,3e8!Hnio,dck,g1s!Hrka,0,jgHuau,jg,q1sHvxg,dck,g1s!Hvxg,q1s,tv0!Hw08,jg,3e8!H14c8,dck,g1s!Vjg,5nm,w08Vdck,nio,14c8Vq1s,uau,vxg;2:H6cm,t4c,tv0!Hbze,1uo,3e8!Here,frs,g1s!Hgvs,1uo,frsHlky,fjg,t4cHmsa,0,1uoHn66,t4c,tv0!Hvky,t4c,tv0!Hvnq,1uo,3e8!H13zq,fjg,g1s!V1uo,bze,vnqVfjg,lky,13zqVfrs,ere,lkyVt4c,6cm,vky;3:H6cm,em4,g1s!Hcxu,em4,snoHdzm,9kg,em4Here,sno,tv0!Hn66,ei8,g1s!Hvky,ei8,g1s!Vei8,n66,vkyVem4,6cm,n66Vsno,cxu,ere;4:H4zq,frs,tcoH604,frs,g1s!H604,tco,tv0!Hib6,348,3e8!Hkzl,0,348Hmto,tco,tv0!Hu2i,348,tcoHv8g,eqk,g1s!Hv8g,tco,tv0!Hvb8,348,3e8!V348,ib6,vb8Veqk,u2i,v8gVfrs,4zq,604Vtco,4zq,v8g;5:Hdei,f2s,re4Heew,f2s,g1s!Heew,re4,tv0!Hkbe,9kg,f2sHmto,f2s,g1s!H13n8,f2s,g1s!Vf2s,dei,13n8Vre4,dei,eew;6:H5nm,sw0,tv0!Hd66,eug,sw0He2e,sw0,tv0!Hh44,2vw,eugHitx,0,2vwHomy,2vw,3e8!Huyq,2vw,3e8!V2vw,h44,uyqVeug,d66,h44Vsw0,5nm,e2e;7:H5nm,fb4,g1s!He2e,fb4,g1s!Hlcm,fb4,tl0Hmh6,d48,g1s!Hmh6,sw0,tv0!Hqn6,9kg,frsHuvy,fb4,g1s!Huvy,sw0,tv0!H13aq,fb4,g1s!Vd48,mh6,qn6Vfb4,5nm,mh6Vfb4,uvy,13aqVfrs,qn6,uvyVsw0,mh6,uvyVtl0,lcm,mh6;8:Hlta,q1s,16d0Hpiw,prs,q1sHpiw,16d0,16wg!Vq1s,lta,piwV16d0,lta,piw;9:Hdei,tl0,16d0Hh44,prs,tl0Hh44,16d0,16wg!Vtl0,dei,h44V16d0,dei,h44;a:H16cg,prs,16wg!;b:H4zq,tl0,16d0H8pc,prs,tl0H8pc,16d0,16wg!Vtl0,4zq,8pcV16d0,4zq,8pc;c:Huau,tl0,16d0Hxxo,prs,tl0Hxxo,16d0,16wg!Vtl0,uau,xxoV16d0,uau,xxo;h:Hy0g,d48,frsHz0k,16d0,16wg!H11xa,frs,16d0Vfrs,y0g,11xaV16d0,z0k,11xa","mk99hf":"6:H8c0,1kjk,1ksg!H15ig,1kjk,28pkV1kjk,8c0,15ig;d:H8c0,ugo,upk!H187o,ugo,28pkVugo,8c0,187o","rqpsir":"2:H2mg,0,7wlkH4we,1054,10f4!H4we,1zmw,1zww!H4we,2z4o,2zeo!H4we,3ymg,3ywg!H4we,4y48,4ye8!H4we,5xm0,5xw0!H4we,6x3s,6xds!H4we,7wga,7wvk!H120w,7wga,7wvk!V1054,2mg,4weV1zmw,2mg,4weV2z4o,2mg,4weV3ymg,2mg,4weV4y48,2mg,4weV5xm0,2mg,4weV6x3s,2mg,4weV7wga,4we,120wV7wlk,2mg,4we;b:H6wm,7814,78b4Hbm2,6wyi,78b4Hjvu,6wyi,6xds!V6wyi,bm2,jvuV78b4,6wm,bm2;h:H6wm,68jc,68tcHbm2,5xgq,68tcHjvu,5xgq,5xw0!V5xgq,bm2,jvuV68tc,6wm,bm2;n:H6wm,591k,59bkHbm2,4xyy,59bkHjvu,4xyy,4ye8!V4xyy,bm2,jvuV59bk,6wm,bm2;t:H6wm,49js,49tsHbm2,3yh6,49tsHjvu,3yh6,3ywg!V3yh6,bm2,jvuV49ts,6wm,bm2;z:H6wm,3a20,3ac0Hbm2,2yze,3ac0Hjvu,2yze,2zeo!V2yze,bm2,jvuV3ac0,6wm,bm2;15:H6wm,2ak8,2au8Hbm2,1zhm,2au8Hjvu,1zhm,1zww!V1zhm,bm2,jvuV2au8,6wm,bm2;1b:H6wm,1b2g,1bcgHbm2,zzu,1bcgHjvu,zzu,10f4!Vzzu,bm2,jvuV1bcg,6wm,bm2","svtnfd":"p:H1ng,fm8,o9cH2bc,fm8,fw8!H2bc,o9c,ojc!H5d2,ei8,fm8Vfm8,1ng,5d2Vo9c,1ng,2bc","uij8le":"g:Hgfe,32dm,32sw!Hiv6,2z6c,32dmH1i6s,32dm,32sw!V32dm,gfe,1i6s;h:H1le2,3jp8,3k4iH1seu,326o,3k4iH39o2,326o,32sw!V326o,1seu,39o2V3k4i,1le2,1seu","w7ywe7":"0:H1ng,znc,3y4oH2nu,znc,109k!H2nu,1z54,1zrc!H2nu,2ymw,2z94!H2nu,3y4o,3yqw!Hhlc,kr8,zncVznc,1ng,hlcV1z54,1ng,2nuV2ymw,1ng,2nuV3y4o,1ng,2nu;d:Hfbo,4g9g,4goqHswk,45vu,4goqHvhw,45vu,46b4!V45vu,swk,vhwV4goq,fbo,swk;i:Hfbo,3gro,3h6yHswk,36e2,3h6yHvhw,36e2,36tc!V36e2,swk,vhwV3h6y,fbo,swk;l:Hfbo,2h9w,2hp6Hswk,26wa,2hp6Hvhw,26wa,27bk!V26wa,swk,vhwV2hp6,fbo,swk;n:Hfbo,1hs4,1i7eHswk,17ei,1i7eHvhw,17ei,17ts!V17ei,swk,vhwV1i7e,fbo,swk","xco4nx":"0:Hjag,ho4,hx0Hri0,bt0,l3qHse8,bt0,c9o!Hupu,l3q,lrc!Vbt0,ri0,se8Vhx0,jag,ri0Vl3q,ri0,upu;4:Hc44,21do,2fvcHse8,2fvc,2g48!V2fvc,c44,se8;5:Hrqc,bzo,lc2Hu6e,lc2,lrc!Hudc,a3w,bzoVbzo,rqc,udcVlc2,rqc,u6e;6:Hueg,ifw,kakH11fi,kak,lrc!Vkak,ueg,11fi;7:Hrqc,17ts,1gi0Hse8,1gi0,1gs0!Hwj4,15wc,17tsV17ts,rqc,wj4V1gi0,rqc,se8;9:Hsqq,1gi0,1gs0!Hueg,1e8c,1gi0V1gi0,sqq,ueg;b:Hse8,1x0g,1xag!Hv0o,1ucw,1x0gV1x0g,se8,v0o;e:Hse8,2oek,2ook!Hudc,2m4w,2oekV2oek,se8,udc","xm6vgd":"3:Hd0m,hto,jjwHkb4,jjw,jtw!Vjjw,d0m,kb4;5:Hog0,i20,jjwHog0,txs,uh8!Hpyg,jjw,txsVjjw,og0,pygVtxs,og0,pyg;7:Hmnu,re4,uh8!"};
+const ROUTES = {"16lq46":"0:Hth4,7bp2,7cco!H1m2a,7bp2,7cco!H2kfs,6tlo,7bp2H2umv,7bp2,7cco!H3pxo,7bp2,7cco!H4754,7bp2,7cco!H4pns,7bp2,babs!H675c,b9o6,babs!H8m28,1gxk,7bp2H9by1,1gxk,1ibk!V1gxk,8m28,9by1V7bp2,th4,8m28Vb9o6,4pns,675c;2:Hvze,7bxe,7cco!H1okk,7bxe,7cco!H2jo0,6tlo,7bxeH2r9w,7bxe,7cco!H3sfy,7bxe,7cco!H49ne,7bxe,7cco!H586g,7bxe,babs!H69nm,b9wi,babs!H7flm,7bxe,7cco!H8mve,1hwa,7bxeH9bel,1hwa,1ibk!V1hwa,8mve,9belV7bxe,vze,8mveVb9wi,586g,69nm;r:H1k68,6vj4,6tlo!H3wl4,6tlo,6vj4V6vj4,1k68,3wl4;s:H1kk4,6vas,6tlo!H468c,6tlo,6vasV6vas,1kk4,468c;t:H1ky0,6upy,6tlo!H3w1o,6tlo,6upyV6upy,1ky0,3w1o;u:H1lbw,6uhm,6tlo!H3vi8,6tlo,6uhmV6uhm,1lbw,3vi8;v:H1lps,6u9a,6tlo!H45ow,6tlo,6u9aV6u9a,1lps,45ow;11:H2iw8,6u0y,6tlo!Hae0q,6tlo,6u0yV6u0y,2iw8,ae0q","1crrb37":"1:H6m2,fb4,1f5oH9ii,ct4,fb4H9ii,1f5o,1fp4!Vfb4,6m2,9iiV1f5o,6m2,9ii;3:Hcvm,qcc,rgwHdkm,g04,qccHdv6,rgw,1e8cHfua,ct4,g04Hfua,1e8c,1fp4!Vg04,dkm,fuaVqcc,cvm,dkmVrgw,cvm,dv6V1e8c,dv6,fua;4:H7ia,r1c,rbc!H7ia,11u8,1248!Hf82,11u8,1248!Hjgu,5w8,ggsHk5u,jg,668!Hkx2,0,jgHkx2,ggs,11u8Hlju,ggs,gqs!Hlju,r1c,rbc!Hmxu,11u8,1248!Hskm,r1c,rbc!Htym,11u8,1248!Hy7e,5w8,668!Vjg,k5u,kx2V5w8,jgu,y7eVggs,jgu,ljuVr1c,7ia,skmV11u8,7ia,tym;5:Hkic,4qk,668!Ho0q,0,4qkHrj4,4qk,668!V4qk,kic,rj4;6:Hkge,dt8,11dkHls6,11dk,1e8cHmik,dck,dt8Hmik,1e8c,1fp4!Vdt8,kge,mikV11dk,kge,ls6V1e8c,ls6,mik;7:H7ia,g8g,gqs!Hdu2,g8g,qt0Hej2,qt0,rbc!Hjmv,0,578Hq0y,578,g8gHr6m,578,668!Hskm,g8g,gqs!V578,jmv,r6mVg8g,7ia,skmVqt0,du2,ej2;8:Hrvm,dt8,11lwHt2e,11lw,1f5oHtjc,dck,dt8Htjc,1f5o,1fp4!Vdt8,rvm,tjcV11lw,rvm,t2eV1f5o,t2e,tjc;9:H7us,fjg,gqs!Hevk,fjg,gqs!Hj06,578,fjgHj3f,0,578Hyjw,4yw,668!V4yw,j3f,yjwV578,j06,j3fVfjg,7us,j06;a:Hywe,ggs,11u8H10k4,dck,ggsH10k4,11u8,1fp4!Vggs,ywe,10k4V11u8,ywe,10k4;b:H6ue,om4,1db0H9v0,nx4,om4Ha1y,1db0,1fp4!Vom4,6ue,9v0V1db0,6ue,a1y;c:Hej2,ggs,gqs!Hise,5fk,ggsHp28,0,5fkHzle,frs,gqs!V5fk,ise,p28Vfrs,ise,zleVggs,ej2,ise;d:Hdkm,qko,129sHeaq,129s,1f5oHgvs,nx4,qkoHgvs,1f5o,1fp4!Vqko,dkm,gvsV129s,dkm,eaqV1f5o,eaq,gvs;e:Hlwc,fjg,gqs!Hqhm,5nw,fjgHsx4,0,5nwHsx4,fjg,gqs!Hzxw,fjg,gqs!V5nw,qhm,sx4Vfjg,lwc,zxw;f:Hkoq,qt0,11lwHm1m,11lw,1f5oHnwk,nx4,qt0Hnwk,1f5o,1fp4!Vqt0,koq,nwkV11lw,koq,m1mV1f5o,m1m,nwk;g:Huxc,nx4,r1cHuxc,1f5o,1fp4!Hzly,r1c,1f5oVr1c,uxc,zlyV1f5o,uxc,zly;h:H11y4,nx4,1fp4!;i:H6ue,5w8,odsH7us,ods,rbc!Hbd6,0,5w8Hevk,ods,rbc!V5w8,6ue,bd6Vods,6ue,evk;j:H9v0,yho,11lwHale,1f5o,1fp4!He2e,11lw,1f5oV11lw,9v0,e2eV1f5o,ale,e2e;k:Hek6,11lw,1c5cHgvs,yho,11lwHhf8,1c5c,1fp4!V11lw,ek6,gvsV1c5c,ek6,hf8;l:Hj8i,5nw,g04Hkoq,g04,qkoHlwc,0,5nwHlwc,qko,rbc!V5nw,j8i,lwcVg04,j8i,koqVqko,koq,lwc;m:Hm9y,11lw,1bx0Hnwk,yho,11lwHog0,1bx0,1fp4!V11lw,m9y,nwkV1bx0,m9y,og0;n:Hq9a,5fk,ggsHrna,ggs,qt0Hsx4,qt0,rbc!Htgk,0,5fkV5fk,q9a,tgkVggs,q9a,rnaVqt0,rna,sx4;o:Htaq,11lw,1bgcHuxc,yho,11lwHvgs,1bgc,1fp4!V11lw,taq,uxcV1bgc,taq,vgs;p:H65e,5fk,11lwH7us,11lw,1248!H81q,0,5fkV5fk,65e,81qV11lw,65e,7us;q:H6dq,5nw,zvoH87a,zvo,1248!H8l6,0,5nwV5nw,6dq,8l6Vzvo,6dq,87a;s:Hcvm,5nw,gwcHdca,gwc,11dkHfkk,0,5nwHfkk,11dk,1248!V5nw,cvm,fkkVgwc,cvm,dcaV11dk,dca,fkk;t:Hd52,5w8,zf0Hfx2,zf0,1248!Hg40,0,5w8V5w8,d52,g40Vzf0,d52,fx2;v:Hnac,0,5nwHnac,11dk,1248!Hpsm,5nw,g04Hr6m,g04,11dkV5nw,nac,psmVg04,psm,r6mV11dk,nac,r6m;x:Hub4,0,5nwHub4,11u8,1248!Hxie,5nw,ggsHy7e,ggs,11u8V5nw,ub4,xieVggs,xie,y7eV11u8,ub4,y7e","1emjet9":"2:Hkq9,0,c1c!;3:Hno8,0,c1c!;4:Hhk8,0,c1c!;5:Hoew,0,c1c!","1oh9d0s":"0:H3fm,2qc,ac8H43i,2qc,30c!H4g0,ac8,c44!Hb5o,ac8,c44!Heq5,0,2qcHguy,ac8,n6gHkcx,n6g,nx4!Hvzo,ac8,c44!V2qc,3fm,eq5Vac8,3fm,vzoVn6g,guy,kcx;4:H43i,nn4,nx4!Hbi6,nn4,nx4!He6p,0,2i0Hg4u,2i0,30c!Hgfy,bu4,nn4Hlhm,2i0,bu4Ho8i,bu4,c44!V2i0,e6p,lhmVbu4,gfy,o8iVnn4,43i,gfy;5:Hi52,96k,9n8Hk0f,nes,nx4!Hnei,9n8,nesHvn6,9n8,c44!V9n8,i52,vn6Vnes,k0f,nei;7:Hjnx,nn4,nx4!Hn66,b18,nn4Ho5q,96k,b18Vb18,n66,o5qVnn4,jnx,n66;b:Hi7u,yr4,z14!Hqxq,kiw,yr4Vyr4,i7u,qxq;c:Hd5w,jag,nesHikc,nes,z14!Vnes,d5w,ikc;g:Hat6,xpw,z14!Hjvk,jag,my4Hpa0,xpw,z14!Hq09,my4,y6kVmy4,jvk,q09Vxpw,at6,pa0Vy6k,pa0,q09","1sp6d90":"g:Hiv6,2z6c,32dmHkwi,32dm,32sw!H1k70,32dm,32sw!V32dm,iv6,1k70;h:H1nea,3jp8,3k4iH1uf2,326o,3k4iH3dwk,326o,32sw!V326o,1uf2,3dwkV3k4i,1nea,1uf2","1tsza50":"6:H3mu,bpo,byk!H7dp,0,2qcH8l6,2qc,bpoHb4k,bpo,byk!V2qc,7dp,8l6Vbpo,3mu,b4k","1xl2b7w":"0:H5hi,2qc,38o!H6j0,14rs,15ig!Hdoi,bls,14rsHfbo,bls,c44!Hfbo,nck,qp4!Hgm7,0,blsHo4c,14rs,15ig!Hwx0,bls,c44!V2qc,5hi,gm7Vbls,doi,wx0Vnck,doi,fboV14rs,6j0,o4c;2:H66i,1504,15ig!Hbi6,2yo,38o!Hjk6,0,2yoHmh6,asw,1504Hmui,2yo,aswHnru,asw,c44!Hnru,nck,qp4!Hwki,asw,c44!V2yo,bi6,muiVasw,mh6,wkiVnck,mh6,nruV1504,66i,mh6;3:H4la,asw,ogkH66i,asw,c44!H66i,ogk,qp4!Hdg6,ogk,1248Hdie,9ew,aswHez6,asw,c44!Hez6,ogk,qp4!Hez6,1248,15ig!Hnru,1248,15ig!Vasw,4la,ez6Vogk,4la,ez6V1248,dg6,nru;4:H4tm,qf4,11xkH5u0,o88,qp4!H5u0,11xk,15ig!Hda2,akk,o88Hdg6,0,2i0Hemo,o88,qp4!Hgdv,2i0,akkHhiu,2i0,38o!Hnfc,o88,qp4!V2i0,dg6,hiuVakk,da2,gdvVo88,5u0,nfcVqf4,4tm,5u0V11xk,4tm,5u0;6:Hea6,1478,15ig!Hkau,0,2qcHm0i,akk,14jgHmey,2qc,akkHn2u,14jg,15ig!Hnji,2qc,38o!V2qc,kau,njiVakk,m0i,meyV1478,ea6,m0iV14jg,m0i,n2u;8:H4tm,bu4,nckH6vi,bu4,c44!H6vi,nck,qp4!H6vi,158g,15ig!Hd7u,qf4,158gHfo6,bu4,c44!Hfo6,qf4,qp4!Hfo6,158g,15ig!Hguj,1p4,bu4Hhfi,0,1p4Hogu,bu4,c44!Hogu,qf4,qp4!Hogu,158g,15ig!Hx9i,bu4,c44!V1p4,guj,hfiVbu4,4tm,x9iVnck,4tm,6viVqf4,6vi,oguV158g,6vi,ogu;b:Hm8u,q6s,1j3cHqh2,n2k,q6sHqh2,1j3c,1jms!Vq6s,m8u,qh2V1j3c,m8u,qh2;c:Hz9q,n2k,1jms!;d:H4tm,14jg,1he8H8vq,11nk,14jgH9f6,1he8,1jms!V14jg,4tm,8vqV1he8,4tm,9f6;e:Hdg6,13yw,1he8Hhoe,11nk,13ywHi7u,1he8,1jms!V13yw,dg6,hoeV1he8,dg6,i7u;f:Hqh2,11nk,158gHr0i,1j3c,1jms!Hut6,158g,1j3cV158g,qh2,ut6V1j3c,r0i,ut6","3sk5gj":"3:Hjpg,1em8,1fi6H19qy,4bu,1fi6H1ndv,4bu,58w!V4bu,19qy,1ndvV1fi6,jpg,19qy;4:Hxha,1em8,1f1iH1a7m,4tm,1f1iH1otl,4tm,58w!V4tm,1a7m,1otlV1f1i,xha,1a7m;5:Hqrm,1em8,1f9uH19za,4k6,1f9uH1oa5,4k6,58w!V4k6,19za,1oa5V1f9u,qrm,19za;8:H1o5a,1em8,1g08H2e6s,4bu,1g08H2rto,4bu,58w!V4bu,2e6s,2rtoV1g08,1o5a,2e6s;9:H21x4,1em8,1f1iH2eng,4tm,1f1iH2t9f,4tm,58w!V4tm,2eng,2t9fV1f1i,21x4,2eng;a:H1v7g,1em8,1f9uH2ef4,4k6,1f9uH2spz,4k6,58w!V4k6,2ef4,2spzV1f9u,1v7g,2ef4;d:H2sl4,1em8,1fi6H3iea,43i,1fi6H3w9j,43i,58w!V43i,3iea,3w9jV1fi6,2sl4,3iea;e:H36cy,1em8,1f1iH3iuy,4k6,1f1iH3xp9,4k6,58w!V4k6,3iuy,3xp9V1f1i,36cy,3iuy;f:H2zna,1em8,1f9uH3imm,4bu,1f9uH3x5t,4bu,58w!V4bu,3imm,3x5tV1f9u,2zna,3imm;m:H3j3a,4tm,1j7iH3xei,0,4tmH3xei,1j7i,1jms!V4tm,3j3a,3xeiV1j7i,3j3a,3xei;r:Hjpg,2t04,2tw2H2dcl,1is8,2tw2H2qzh,1is8,1jms!V1is8,2dcl,2qzhV2tw2,jpg,2dcl;s:Hxha,2t04,2tfeH2dt9,1j7i,2tfeH2sf8,1j7i,1jms!V1j7i,2dt9,2sf8V2tfe,xha,2dt9;t:Hqrm,2t04,2tnqH2dkx,1j0k,2tnqH2rvs,1j0k,1jms!V1j0k,2dkx,2rvsV2tnq,qrm,2dkx","5xx8vx":"2:H4qa,jxs,kg4!H79y,4v0,jxsH8l6,jxs,kg4!Vjxs,4qa,8l6;3:H9qu,2gc,2p8!Hc7q,2gc,2p8!Heom,0,2p8!Hh5i,2gc,2p8!Hjme,2gc,2p8!V2gc,9qu,jme;4:H9qu,4v0,baoHewy,bao,bt0!Hiru,bao,bt0!Vbao,9qu,iru;5:Hea6,bj0,k78Heom,4v0,bj0Hewy,jxs,kg4!Hiru,jxs,kg4!Vbj0,ea6,eomVjxs,ewy,iruVk78,ea6,ewy;6:H4qa,skw,t38!H8l6,skw,t38!Hh5i,4v0,skwVskw,4qa,h5i;7:Hewy,st8,t38!Hhv2,bj0,st8Hiru,st8,t38!Hjme,4v0,bj0Vbj0,hv2,jmeVst8,ewy,iru;8:Hi3y,k64,129sHks2,ifw,k64Hks2,129s,12t8!Vk64,i3y,ks2V129s,i3y,ks2;9:H7xa,k64,129sHale,ifw,k64Hale,129s,12t8!Vk64,7xa,aleV129s,7xa,ale;a:Hale,r30,st8Hb4u,129s,12t8!Hdji,st8,129sVst8,ale,djiV129s,b4u,dji;b:Hks2,r30,st8Hlbi,129s,12t8!Hnq6,st8,129sVst8,ks2,nq6V129s,lbi,nq6;d:Ho0q,9c4,12t8!","6xx2sb":"6:H6z4,1kjk,1ksg!H15ig,1kjk,28pkV1kjk,6z4,15ig;d:H6z4,ugo,upk!H187o,ugo,28pkVugo,6z4,187o","frofpj":"0:H4f6,3t8,fygH5fa,3t8,438!H5fa,fyg,g7c!Hbr2,fyg,yl0Htns,yc4,zygHxie,zyg,10t0!V3t8,4f6,5faVfyg,4f6,br2Vyl0,br2,tnsVzyg,tns,xie;2:H64a,3t8,438!Hdi4,yc4,zygHjgu,zyg,10t0!Hky6,3t8,zygHlky,fyg,g7c!V3t8,64a,ky6Vfyg,ky6,lkyVzyg,di4,ky6;3:H6gs,3kw,438!Hcg2,3kw,ytcHlky,yc4,zygHqhm,zyg,10t0!V3kw,6gs,cg2Vytc,cg2,lkyVzyg,lky,qhm;4:H8h0,dqg,e74Hc6m,e74,zygHcg2,zyg,10t0!Htns,e74,g7c!Ve74,8h0,tnsVzyg,c6m,cg2;5:H5rs,fq4,g7c!Hdum,fq4,g7c!Hhw1,0,3kwHlxg,3kw,g7c!Hu0a,fq4,g7c!V3kw,hw1,lxgVfq4,5rs,u0a;6:H64a,efg,g7c!He74,efg,g7c!Hifh,0,efgHm9y,efg,g7c!Hucs,efg,g7c!Vefg,64a,ucs;7:H5rs,10j0,10t0!Hcsk,10j0,10t0!Hjtc,0,fygHjtc,10j0,10t0!Hjwe,fyg,10j0Hqu4,10j0,10t0!Hxuw,10j0,10t0!Vfyg,jtc,jweV10j0,5rs,xuw","hp2pcp":"0:H5nm,jg,3e8!Hnio,dck,g1s!Hrka,0,jgHuau,jg,q1sHvxg,dck,g1s!Hvxg,q1s,tv0!Hw08,jg,3e8!H14c8,dck,g1s!Vjg,5nm,w08Vdck,nio,14c8Vq1s,uau,vxg;2:H6cm,t4c,tv0!Hbze,1uo,3e8!Here,frs,g1s!Hgvs,1uo,frsHlky,fjg,t4cHmsa,0,1uoHn66,t4c,tv0!Hvky,t4c,tv0!Hvnq,1uo,3e8!H13zq,fjg,g1s!V1uo,bze,vnqVfjg,lky,13zqVfrs,ere,lkyVt4c,6cm,vky;3:H6cm,em4,g1s!Hcxu,em4,snoHdzm,9kg,em4Here,sno,tv0!Hn66,ei8,g1s!Hvky,ei8,g1s!Vei8,n66,vkyVem4,6cm,n66Vsno,cxu,ere;4:H4zq,frs,tcoH604,frs,g1s!H604,tco,tv0!Hib6,348,3e8!Hkzl,0,348Hmto,tco,tv0!Hu2i,348,tcoHv8g,eqk,g1s!Hv8g,tco,tv0!Hvb8,348,3e8!V348,ib6,vb8Veqk,u2i,v8gVfrs,4zq,604Vtco,4zq,v8g;5:Hdei,f2s,re4Heew,f2s,g1s!Heew,re4,tv0!Hkbe,9kg,f2sHmto,f2s,g1s!H13n8,f2s,g1s!Vf2s,dei,13n8Vre4,dei,eew;6:H5nm,sw0,tv0!Hd66,eug,sw0He2e,sw0,tv0!Hh44,2vw,eugHitx,0,2vwHomy,2vw,3e8!Huyq,2vw,3e8!V2vw,h44,uyqVeug,d66,h44Vsw0,5nm,e2e;7:H5nm,fb4,g1s!He2e,fb4,g1s!Hlcm,fb4,tl0Hmh6,d48,g1s!Hmh6,sw0,tv0!Hqn6,9kg,frsHuvy,fb4,g1s!Huvy,sw0,tv0!H13aq,fb4,g1s!Vd48,mh6,qn6Vfb4,5nm,mh6Vfb4,uvy,13aqVfrs,qn6,uvyVsw0,mh6,uvyVtl0,lcm,mh6;8:Hlta,q1s,16d0Hpiw,prs,q1sHpiw,16d0,16wg!Vq1s,lta,piwV16d0,lta,piw;9:Hdei,tl0,16d0Hh44,prs,tl0Hh44,16d0,16wg!Vtl0,dei,h44V16d0,dei,h44;a:H16cg,prs,16wg!;b:H4zq,tl0,16d0H8pc,prs,tl0H8pc,16d0,16wg!Vtl0,4zq,8pcV16d0,4zq,8pc;c:Huau,tl0,16d0Hxxo,prs,tl0Hxxo,16d0,16wg!Vtl0,uau,xxoV16d0,uau,xxo;h:Hy0g,d48,frsHz0k,16d0,16wg!H11xa,frs,16d0Vfrs,y0g,11xaV16d0,z0k,11xa","rqpsir":"2:H2mg,0,7wlkH4we,1054,10f4!H4we,1zmw,1zww!H4we,2z4o,2zeo!H4we,3ymg,3ywg!H4we,4y48,4ye8!H4we,5xm0,5xw0!H4we,6x3s,6xds!H4we,7wga,7wvk!H120w,7wga,7wvk!V1054,2mg,4weV1zmw,2mg,4weV2z4o,2mg,4weV3ymg,2mg,4weV4y48,2mg,4weV5xm0,2mg,4weV6x3s,2mg,4weV7wga,4we,120wV7wlk,2mg,4we;b:H6wm,7814,78b4Hbm2,6wyi,78b4Hjvu,6wyi,6xds!V6wyi,bm2,jvuV78b4,6wm,bm2;h:H6wm,68jc,68tcHbm2,5xgq,68tcHjvu,5xgq,5xw0!V5xgq,bm2,jvuV68tc,6wm,bm2;n:H6wm,591k,59bkHbm2,4xyy,59bkHjvu,4xyy,4ye8!V4xyy,bm2,jvuV59bk,6wm,bm2;t:H6wm,49js,49tsHbm2,3yh6,49tsHjvu,3yh6,3ywg!V3yh6,bm2,jvuV49ts,6wm,bm2;z:H6wm,3a20,3ac0Hbm2,2yze,3ac0Hjvu,2yze,2zeo!V2yze,bm2,jvuV3ac0,6wm,bm2;15:H6wm,2ak8,2au8Hbm2,1zhm,2au8Hjvu,1zhm,1zww!V1zhm,bm2,jvuV2au8,6wm,bm2;1b:H6wm,1b2g,1bcgHbm2,zzu,1bcgHjvu,zzu,10f4!Vzzu,bm2,jvuV1bcg,6wm,bm2","svtnfd":"p:H1ng,fm8,o9cH2bc,fm8,fw8!H2bc,o9c,ojc!H5d2,ei8,fm8Vfm8,1ng,5d2Vo9c,1ng,2bc","tx8p4t":"0:Hjag,ho4,hx0Hri0,bt0,l3qHse8,bt0,c9o!Hupu,l3q,lrc!Vbt0,ri0,se8Vhx0,jag,ri0Vl3q,ri0,upu;4:Hc44,21do,2fvcHse8,2fvc,2g48!V2fvc,c44,se8;5:Hrqc,bzo,lc2Hu3c,a3w,bzoHu6e,lc2,lrc!Vbzo,rqc,u3cVlc2,rqc,u6e;6:Hueg,ifw,kakH11fi,kak,lrc!Vkak,ueg,11fi;7:Hrqc,17ts,1gi0Hse8,1gi0,1gs0!Hwj4,15wc,17tsV17ts,rqc,wj4V1gi0,rqc,se8;9:Hsqq,1gi0,1gs0!Hueg,1e8c,1gi0V1gi0,sqq,ueg;b:Hse8,1x0g,1xag!Hv0o,1ucw,1x0gV1x0g,se8,v0o;e:Hse8,2oek,2ook!Hu3c,2m4w,2oekV2oek,se8,u3c","w7ywe7":"0:H1ng,znc,3y4oH2nu,znc,109k!H2nu,1z54,1zrc!H2nu,2ymw,2z94!H2nu,3y4o,3yqw!Hhlc,kr8,zncVznc,1ng,hlcV1z54,1ng,2nuV2ymw,1ng,2nuV3y4o,1ng,2nu;d:Hfbo,4g9g,4goqHswk,45vu,4goqHvhw,45vu,46b4!V45vu,swk,vhwV4goq,fbo,swk;i:Hfbo,3gro,3h6yHswk,36e2,3h6yHvhw,36e2,36tc!V36e2,swk,vhwV3h6y,fbo,swk;l:Hfbo,2h9w,2hp6Hswk,26wa,2hp6Hvhw,26wa,27bk!V26wa,swk,vhwV2hp6,fbo,swk;n:Hfbo,1hs4,1i7eHswk,17ei,1i7eHvhw,17ei,17ts!V17ei,swk,vhwV1i7e,fbo,swk","xm6vgd":"3:Hd0m,hto,jjwHkb4,jjw,jtw!Vjjw,d0m,kb4;5:Hog0,i20,jjwHog0,txs,uh8!Hpyg,jjw,txsVjjw,og0,pygVtxs,og0,pyg;7:Hmnu,re4,uh8!"};
 /* neat.js: the last step before a board is drawn, for all boards of the series.
    1. Lines take the shorter ways that hp35/router.js found for them (ROUTES).  A block that has changed since then keeps
       the wiring its floorplan gave it, which is just as right, only longer.
    2. Copper as a board house would make it: a line stays on top of the board where nothing is in its way, there is a hole only
-      where it changes sides, and a corner without a hole is cut at 45 degrees. */
+      where it changes sides, and a corner without a hole is cut at 45 degrees.
+   3. A line that goes on into another block, or into a part, on the other side of the board gets a hole at that seam. */
 function neatKey(L) {   // the shape of a block: its parts and its wiring as the floorplan made it
   let h = 2166136261; const nets = new Map(), add = (v) => { h = Math.imul(h ^ (Math.round(v * 100) | 0), 16777619); }; add(L.w); add(L.h);
   for (const it of L.items) { add(it.x); add(it.y); add(it.w); add(it.h); }
@@ -3971,7 +4123,29 @@ function copper(L) {
 }
 const pinsOf = (L) => L.items.flatMap((it) => (it.pins || []).map((p) => [it.x + p.x, it.y + p.y]));
 function neat(I) {
-  const done = new Set(); (function go(I) { const L = I.L; if (done.has(L)) return; done.add(L); if (L.segs.length && !L.cables) { takeRoutes(L); const tees = copper(L); bevel(L.segs, L.vias.concat(tees, pinsOf(L)), (g) => g[5]); } for (const it of L.items) if (it.kind === 'inst') go(it.obj); })(I);
+  const done = new Set(); (function go(I) { const L = I.L; if (done.has(L)) return; done.add(L); if (L.segs.length && !L.cables) { takeRoutes(L); const tees = copper(L); bevel(L.segs, L.vias.concat(tees, pinsOf(L)), (g) => g[5]); } for (const it of L.items) if (it.kind === 'inst') go(it.obj); })(I); seams(I); for (const L of done) roomy(L);
+}
+/* a drill needs room: two holes of a line that nearly touch become one, with copper on both sides to where the other was */
+function roomy(L) {
+  if (L.cables) return; const near = new Map(), cell = (x, y) => Math.floor(x / 2) + ',' + Math.floor(y / 2), keep = [];
+  for (const v of L.vias) {
+    const [x, y, n] = v; let o = null; for (const dx of [-2, 0, 2]) for (const dy of [-2, 0, 2]) for (const w of near.get(cell(x + dx, y + dy)) || []) if (w[2] === n && Math.hypot(w[0] - x, w[1] - y) < 1.7) o = w;
+    if (o) { if (o[0] !== x || o[1] !== y) for (const side of [0, 1]) L.segs.push([x, y, o[0], o[1], side, n]); continue; }
+    keep.push(v); const k = cell(x, y); if (!near.has(k)) near.set(k, []); near.get(k).push(v);
+  }
+  if (keep.length < L.vias.length) L.vias.splice(0, L.vias.length, ...keep);
+}
+/* the seams of a block: where its lines, and those of the blocks and parts in it, are handed on to each other */
+const insideOf = (it) => (it.kind === 'inst' ? it.obj.L.segs : it.kind === 'gate' ? it.g.segs : it.g.T ? it.g.T.segs : it.g.segs || []);
+function seams(I) {
+  const L = I.L; for (const it of L.items) if (it.kind === 'inst') seams(it.obj); if (L.cables) return;
+  const at = new Map(), key = (x, y) => Math.round(x * 5) + ',' + Math.round(y * 5), pins = []; for (const it of L.items) for (const p of it.pins || []) if (p.net != null) { const k = key(it.x + p.x, it.y + p.y); if (!at.has(k)) { at.set(k, 0); pins.push([it.x + p.x, it.y + p.y, nidx(p.net), k]); } }
+  const see = (x, y, side) => { const k = key(x, y); if (at.has(k)) at.set(k, at.get(k) | (side ? 2 : 1)); };
+  const line = [new Map(), new Map()], r5 = (v) => Math.round(v * 5); for (const p of pins) for (const i of [0, 1]) { const k = r5(p[i]); if (!line[i].has(k)) line[i].set(k, []); line[i].get(k).push(p); }
+  for (const g of L.segs) { const i = g[0] === g[2] ? 0 : g[1] === g[3] ? 1 : -1; if (i < 0) { see(g[0], g[1], g[4]); see(g[2], g[3], g[4]); continue; } const j = 1 - i, a = Math.min(g[j], g[j + 2]) - 0.1, b = Math.max(g[j], g[j + 2]) + 0.1; for (const p of line[i].get(r5(g[i])) || []) if (p[j] >= a && p[j] <= b && p[2] === g[5]) see(p[0], p[1], g[4]); }   // also where it only passes by
+  for (const it of L.items) { const own = new Set((it.pins || []).map((p) => key(p.x, p.y))); for (const g of insideOf(it)) for (const e of [0, 2]) if (own.has(key(g[e], g[e + 1]))) see(it.x + g[e], it.y + g[e + 1], g[4]); }
+  const holes = new Set(L.vias.map((v) => key(v[0], v[1]))); for (const it of L.items) if (it.kind === 'inst') for (const v of it.obj.L.vias) holes.add(key(it.x + v[0], it.y + v[1]));
+  for (const [x, y, n, k] of pins) if (at.get(k) === 3 && !holes.has(k)) L.vias.push([x, y, n]);
 }
 
 /* ---------------------------------------------------------------- info card */

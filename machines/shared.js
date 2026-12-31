@@ -2,37 +2,16 @@
 /* ---------------------------------------------------------------- the parts, as they would be soldered */
 const PARTK = { SWITCH: 3, LAMP: 3, LED7: 3, KEY: 3, STEPBTN: 3, RUNSW: 3 };   // drawn this many times bigger than the transistors, as they are in life
 KIND_TEXT.SWITCH = ['Slide switch', 'Slid to 1 it joins its line to 5 V; slid to 0 it joins it to 0 V. Tap it to flip it.'];
-KIND_TEXT.TIMER = ['Slow oscillator', 'The same circuit as the clock with bigger capacitors: it ticks a few times a second.'];
-KIND_TEXT.LAMP = ['Light', 'An LED with a 1 kΩ resistor. It shines while its line is a 1.'];
-const HPH = 24;   // from one pin of a connector to the next
-const LAMPAT = [15, 24, 14, 7.6];   // where the LED of a LAMP lies, and its size
-/* slide switch: the middle leg is the line, which leaves at either side (or, with `one`, at the right only); the outer
-   legs go to 0 V and 5 V */
-function switchLay(one) {
-  const key = one ? 'SWITCH1' : 'SWITCH'; if (LAYS[key]) return LAYS[key];
-  const T = newLay(), y = (v) => v + 13;
-  traceTop(T, 'GND', [18, y(26)], [18, y(29)]); pvia(T, 18, y(30.3), 'GND');
-  traceTop(T, 'VDD', [42, y(26)], [42, y(29)]); pvia(T, 42, y(30.3), 'VDD');
-  traceTop(T, 'o', [30, y(26)], [30, y(35)]); traceTop(T, 'o', [one ? 30 : 0, y(35)], [60, y(35)]);
-  T.silk.push(['0V', 15.6, y(31.3), 2.6, 'right', 1.2], ['5V', 44.4, y(31.3), 2.6, 'left', 1.2]);
-  Object.assign(T, { w: 60, h: 51, pinY: { o: y(35) } });
-  return (LAYS[key] = finishLay(T));
-}
-/* the light of a line (a switch, a bus, an answer): the same SMD LED as on the gates, with 1 kΩ to 0 V */
-function lampLay() {
-  if (LAYS.LAMP) return LAYS.LAMP;
-  const T = newLay(), y = 24;
-  traceTop(T, 'i', [0, y], [8, y]); traceTop(T, 'INT', [22, y], [32, y], [32, y + 3]);
-  T.chips.push(['R', 32, y + 6, true, null, '102']);
-  traceTop(T, 'GND', [32, y + 9], [32, y + 11.5]); pvia(T, 32, y + 12.8, 'GND');
-  T.silk.push(['0V', 29.4, y + 13.8, 2.6, 'right', 1.2]);
-  Object.assign(T, { w: 38, h: 40, pinY: { i: y } });
-  return (LAYS.LAMP = finishLay(T));
-}
+KIND_TEXT.TIMER = ['Slow oscillator', 'Two inverters, a capacitor and a resistor. The resistor slowly fills and empties the capacitor, and each time it is half full the inverters turn over: about four ticks a second.'];
+KIND_TEXT.LAMP = ['Light', 'A row of LEDs, each with its own 1 kΩ resistor. They shine while their line is a 1.'];
+KIND_TEXT.LED7 = ['Digit', 'Seven rows of single LEDs, each LED with its own 1 kΩ resistor. A row shines while its line is a 1.'];
+KIND_TEXT.KEY = ['Push button', 'A 12 mm button under a big clear cap. Pressed, it joins its line to 5 V; let go, a 10 kΩ resistor holds the line at 0 V.'];
+const HPH = mm(5.08);   // from one pin of a connector to the next, as plugs with screws for the wires have it
+{ const bare = timerLay; timerLay = () => ledTail(bare()); }
 /* flash memory: the transistor stands between its bit line above it (or below, `up` says which) and the source line at the
    other side.  Where two bit lines run side by side, the one further off is reached under the nearer one (`far`). */
 const flashUp = (p) => !(((15 - p.bit) >> 1) & 1), flashFar = (p) => p.bit & 1;
-KIND_TEXT.FLASH = ['Memory transistor', 'One bit of the program. Between its gate and its channel lies a second gate that nothing touches. If there are electrons on it the transistor never switches on, and the bit is a 0; without them it switches on when its word line does and pulls the bit line down, and the bit is a 1 (red). The electrons stay for years without power, until the memory is erased.'];
+KIND_TEXT.FLASH = ['Memory transistor', 'One bit of the program. Between its gate and its channel lies a second gate that nothing touches. If there are electrons on it the transistor never switches on, and the bit is a 0; without them it switches on when its word line does and pulls the bit line down, and the bit is a 1 (red). The electrons stay for years without power, until the memory is erased. Transistors like this are not sold one by one: to build this board you would solder in a plain one for each 1, leave out the 0s, and have a program that never changes.'];
 KIND_TEXT.WRITER = ['Writing transistor', 'Joins the bit line to 5 V while a 0 is written, so that current flows through the chosen memory transistor and electrons jump onto its second gate.'];
 KIND_TEXT.PULLUP = ['Pull-up resistor', 'Holds the bit line at 1 when no memory transistor pulls it down (10 kΩ to 5 V).'];
 KIND_TEXT.PIN = ['Pin for a plug', 'Something outside can put a 1 on it. With nothing plugged in, the resistor (10 kΩ) holds it at 0 V.'];
@@ -40,39 +19,17 @@ KIND_TEXT.HP = ['Pin of a connector', 'The cable is plugged onto it.'];
 Object.assign(LAYFETS, { FLASH: () => 1, WRITER: () => 1 });
 { const base = partGeo;
   partGeo = (p) => {
-    if (p.kind === 'TIMER') return base({ ...p, kind: 'OSC' });
-    if (p.kind === 'FLASH') { const up = flashUp(p), h = flashFar(p) ? 18 : 20, y = up ? h - 10 : 10; return { w: 14, h, y, pins: [{ x: 0, y: y + (up ? 3.5 : -3.5), net: R(p.ins[0]), dir: 'in' }, { x: 9.6, y: up ? h : 0, net: R(p.ins[1]), dir: 'in' }, { x: 7, y: up ? 0 : h, net: R(p.out), dir: 'out' }] }; }
-    if (p.kind === 'WRITER') return { w: 22, h: 26, pins: [{ x: 0, y: 9.5, net: R(p.ins[0]), dir: 'in' }, { x: 22, y: 19, net: R(p.ins[1]), dir: 'out' }] };
-    if (p.kind === 'PULLUP') return { w: 14, h: 30, pins: [{ x: 0, y: 5, net: R(p.ins[0]), dir: 'in' }] };
-    if (p.kind === 'PIN') return { w: 26, h: 70, pins: [{ x: 26, y: 26, net: R(p.out), dir: 'out' }] };
-    if (p.kind === 'HP') return { w: 84, h: HPH, pins: [{ x: 0, y: HPH / 2, net: R(p.ins[0]), dir: 'in' }, { x: 84, y: HPH / 2, net: R(p.ins[0]), dir: 'in' }] };
-    const pin = (x, y, net, dir) => ({ x, y, net, dir }), of = (T, pins, keys) => ({ w: T.w, h: T.h, T, pins, keys, ni: pins.map((q) => nidx(q.net)) });
-    const g = p.kind === 'RUNSW' ? of(switchLay(1), [pin(60, 48, R(p.out), 'out')], ['o']) : p.kind === 'SWITCH' ? of(switchLay(p.one), p.one ? [pin(60, 48, R(p.out), 'out')] : [pin(60, 48, R(p.out), 'out'), pin(0, 48, R(p.out), 'out')], p.one ? ['o'] : ['o', 'o'])
-      : p.kind === 'LAMP' ? of(lampLay(), [pin(0, 24, R(p.ins[0]), 'in')], ['i']) : base(p);
-    const k = p.k || PARTK[p.kind]; if (!k) return g;
-    return { ...g, k, w: g.w * k, h: g.h * k, pins: g.pins.map((q) => ({ ...q, x: q.x * k, y: q.y * k })) };
+    if (p.kind === 'TIMER') { const T = timerLay(); return { w: T.w, h: T.h, T, keys: ['o'], pins: [{ x: T.w, y: T.pinY.o, net: R(p.out), dir: 'out' }], ni: [nidx(R(p.out))] }; }
+    if (BIG.has(p.kind)) return bigPart(p, p.k || PARTK[p.kind]);
+    const in0 = R(p.ins[0]), pin = (x, y, net, dir) => ({ x, y, net, dir });
+    // seen from above a SOT-23 with its pair of legs below has its gate left and its source right; turned round, its gate is right and its source left
+    if (p.kind === 'FLASH') { const up = flashUp(p), h = flashFar(p) ? 18 : 20, y = up ? h - 10 : 10, d = up ? 1 : -1, e = up ? h : 0; return { w: 14, h, y, pins: [pin(up ? 0 : 14, y + d * 3.5, in0, 'in'), pin(7 + d * 2.6, e, R(p.ins[1]), 'in'), pin(7, h - e, R(p.out), 'out')], parts: [['SOT-23', 7, y, up ? 90 : 270, 'N']], segs: [[up ? 0 : 14, y + d * 3.5, 7 - d * 2.6, y + d * 3.5, 0], [7 + d * 2.6, y + d * 3.5, 7 + d * 2.6, e, 0], [7, y - d * 3.5, 7, h - e, 0]] }; }
+    if (p.kind === 'WRITER') return { w: 22, h: 26, pins: [pin(0, 16.5, in0, 'in'), pin(22, 9.5, R(p.ins[1]), 'out')], parts: [['SOT-23', 11, 13, 90, 'P']], segs: [[0, 16.5, 8.4, 16.5, 0], [13.6, 16.5, 13.6, 22.4, 0], [11, 9.5, 22, 9.5, 0]], vias: [[13.6, 22.4, 0]] };
+    if (p.kind === 'PULLUP') return { w: 14, h: 30, pins: [pin(0, 5, in0, 'in')], ...pullGeo(0) };
+    if (p.kind === 'PIN') return { w: 26, h: 70, pins: [pin(26, 26, R(p.out), 'out')], parts: [[FP.pin, 9, 26, 0, 'H'], [FP.pull, 9, 48, 90, 'R']], segs: [[9, 26, 26, 26, 0], [9, 26, 9, 41.6, 0], [9, 54.4, 9, 60.5, 0]], vias: [[9, 60.5, 1]] };
+    if (p.kind === 'HP') { const c = HPH / 2, a = p.right ? 70 : 14; return { w: 84, h: HPH, pins: [pin(0, c, in0, 'in'), pin(84, c, in0, 'in')], parts: [[FP.plug, a, c, 90, 'H']], segs: [[p.right ? 0 : 84, c, a, c, 0]] }; }
+    return base(p);
   }; }
-{ const base = partBody;
-  partBody = (p, T, st, s, fine) => {
-    if (p.kind === 'TIMER') { base({ ...p, kind: 'OSC' }, T, st, s, fine); return; }
-    if (p.kind !== 'SWITCH' && p.kind !== 'LAMP' && p.kind !== 'RUNSW') { base(p, T, st, s, fine); return; }
-    const on = st[p.kind === 'LAMP' ? T.k.i : T.k.o] === 1, print = (t, x, y, fz, min = 5) => { if (fz * s < min) return; ctx.font = `700 ${fz}px "IBM Plex Sans Condensed", "Arial Narrow", sans-serif`; ctx.textAlign = 'center'; ctx.fillText(t, x, y); ctx.textAlign = 'start'; };
-    ctx.fillStyle = COL.silk;
-    if (p.kind !== 'LAMP') {
-      if (p.kind === 'RUNSW') { print('CLOCK', 30, 9.5, 11); print('STEP', 0.5, 27.5, 7); print('RUN', 59, 27.5, 7); } else { print(p.mark, 30, 9.5, 11); print('0', 5, 27.5, 9); print('1', 55, 27.5, 9); }
-      ctx.save(); ctx.translate(0, 12);
-      ctx.fillStyle = '#d9c38a'; for (const lx of [18, 30, 42]) rr(lx - 2, 23.2, 4, 4, 0.6);          // solder pads
-      ctx.fillStyle = lgrad('swlegs', 0, 21, 0, 26.5, TIN); for (const lx of [18, 30, 42]) rr(lx - 1.1, 21, 2.2, 5.5, 0.3);
-      ctx.fillStyle = fine ? lgrad('swbody', 0, 3, 0, 23, MOLD) : '#222'; rr(9, 3, 42, 20, 2); if (fine) sheen(9, 3, 42);
-      ctx.fillStyle = '#070707'; rr(12, 8, 36, 10, 1.6);
-      if (on) { ctx.fillStyle = 'rgba(46,139,255,.55)'; rr(12.6, 8.6, 18, 8.8, 1.2); }                 // the slot the knob has left shows blue for a 1
-      ctx.fillStyle = fine ? lgrad('swknob', 0, 7, 0, 19, TIN) : '#c8c8c8'; rr(on ? 31 : 13, 6.4, 16, 13.2, 1.6);
-      ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 0.5; ctx.beginPath(); for (let k = 0; k < 4; k++) { const lx = (on ? 34.2 : 16.2) + k * 3.2; ctx.moveTo(lx, 8.6); ctx.lineTo(lx, 17.4); } ctx.stroke();
-      ctx.restore(); return;
-    }
-    print(String(p.mark), 15, 11, 13);
-  }; }
-
 /* the parts of a flash memory, and connectors.  A memory transistor that holds a 1 carries a red mark, the color of
    every cell that remembers; it shines blue while it is read */
 const FL1 = [];
@@ -88,24 +45,25 @@ const FL1 = [];
         if (s >= 0.4) { const d = flashUp(p) ? -1 : 1, yP = cy - d * 2.3 - (d < 0 ? 0 : 2.4), yO = cy + d * 2.3 - (d < 0 ? 2.4 : 0); PADS.push(cx - 3.7, yP, 2.2, 2.4, cx + 1.5, yP, 2.2, 2.4, cx - 1.1, yO, 2.2, 2.4); }
         if (s < 0.9) return;
       }
-      const u = flashUp(p), d = u ? 1 : -1; copper(st(p.ins[0])); near(x, cy + d * 3.5, cx - 2.6, cy + d * 3.5); copper(0); near(cx + 2.6, cy + d * 3.5, cx + 2.6, u ? y + it.h : y); copper(st(p.out)); near(cx, cy - d * 3.5, cx, u ? y : y + it.h);
+      const u = flashUp(p), d = u ? 1 : -1; copper(st(p.ins[0])); near(u ? x : x + 14, cy + d * 3.5, cx - d * 2.6, cy + d * 3.5); copper(0); near(cx + d * 2.6, cy + d * 3.5, cx + d * 2.6, u ? y + it.h : y); copper(st(p.out)); near(cx, cy - d * 3.5, cx, u ? y : y + it.h);
       if (s >= 1.6) { sot23(cx, cy, u, on, s); if (one && LOOK.leds) { ctx.fillStyle = '#ff3b2f'; rr(cx - 2.6, cy - 0.7, 5.2, 1.4, 0.5); } }
       return;
     }
     if (p.kind === 'WRITER') {
-      if (it.w * s < 5) return; const on = st(p.ins[0]) === 0, cx = x + 11, cy = y + 13; copper(st(p.ins[0])); near(x, y + 9.5, cx - 2.6, y + 9.5); copper(st(p.ins[1])); near(cx, cy + 3.5, cx, y + 19); near(cx, y + 19, x + 22, y + 19); copper(1); near(cx + 2.6, cy - 3.5, cx + 2.6, y + 5);
-      hole(cx + 2.6, y + 3.6); word('5V', cx + 5, y + 4.9, 3.6); if (s < 1.6) dot(cx, cy, false, on && LOOK.lights, -1); else sot23(cx, cy, false, on, s); return;
+      if (it.w * s < 5) return; const on = st(p.ins[0]) === 0, cx = x + 11, cy = y + 13; copper(st(p.ins[0])); near(x, y + 16.5, cx - 2.6, y + 16.5); copper(st(p.ins[1])); near(cx, y + 9.5, x + 22, y + 9.5); copper(1); near(cx + 2.6, y + 16.5, cx + 2.6, y + 22.4);
+      hole(cx + 2.6, y + 22.4); word('5V', cx + 5.4, y + 23.8, 3.6); if (s < 1.6) dot(cx, cy, true, on && LOOK.lights, -1); else sot23(cx, cy, true, on, s); return;
     }
-    if (p.kind === 'PULLUP') { if (it.w * s >= 5) { copper(st(p.ins[0])); near(x, y + 5, x + 7, y + 5); near(x + 7, y + 5, x + 7, y + 9); copper(1); near(x + 7, y + 20, x + 7, y + 25); ctx.save(); ctx.translate(x + 7, y + 14.5); ctx.scale(2.1, 2.1); drawChip(['R', 0, 0, true, -1, '103'], VALS, s * 2.1, s >= 1); ctx.restore(); hole(x + 7, y + 26); word('5V', x + 9.4, y + 28.4, 3.4); } return; }
+    const big = (cx, cy) => { ctx.save(); ctx.translate(cx, cy); ctx.scale(2.2, 2.2); drawChip(['R', 0, 0, true, -1, '103'], VALS, s * 2.2, s >= 1); ctx.restore(); };   // the 2010 size
+    if (p.kind === 'PULLUP') { if (it.w * s >= 5) { copper(st(p.ins[0])); near(x, y + 5, x + 7, y + 5); near(x + 7, y + 5, x + 7, y + 8); copper(1); near(x + 7, y + 21, x + 7, y + 26); big(x + 7, y + 14.5); hole(x + 7, y + 26); word('5V', x + 9.4, y + 28.4, 3.4); } return; }
     if (p.kind === 'PIN') {
-      const px = x + 9, py = y + 26; if (it.w * s < 3) return; copper(st(p.out)); near(px, py, x + 26, py); near(px, py, px, y + 42); copper(0); near(px, y + 54, px, y + 60); ctx.save(); ctx.translate(px, y + 48); ctx.scale(2.1, 2.1); drawChip(['R', 0, 0, true, -1, '103'], VALS, s * 2.1, s >= 1); ctx.restore(); hole(px, y + 61.5); word('0V', px + 4, y + 64, 6.5, 'start', 4);
-      ctx.fillStyle = '#141414'; ctx.fillRect(x - 5, y + 16, 28, 20); goldPin(px, py, st(p.out)); word(p.mark, px, y + 11, p.mark.length > 3 ? 7.4 : 8.5, 'center'); return;
+      const px = x + 9, py = y + 26; if (it.w * s < 3) return; copper(st(p.out)); near(px, py, x + 26, py); near(px, py, px, y + 42); copper(0); near(px, y + 54, px, y + 60); big(px, y + 48); hole(px, y + 60.5); word('0V', px + 4, y + 63.5, 6.5, 'start', 4);
+      ctx.fillStyle = '#141414'; ctx.fillRect(px - 3.5, py - 3.5, 7, 7); goldPin(px, py, st(p.out), 2.4); word(p.mark, px, y + 18, p.mark.length > 3 ? 7.4 : 8.5, 'center'); return;
     }
-    if (p.kind === 'HP') { if (it.h * s < 1.5) return; const c = y + HPH / 2; copper(st(p.ins[0])); near(x + 14, c, x + 84, c); ctx.fillStyle = '#141414'; ctx.fillRect(x, y - 0.4, 28, HPH + 0.8); goldPin(x + 14, c, 0); word(p.mark, x + 44, c - 2.5, 10); return; }
+    if (p.kind === 'HP') { if (it.h * s < 1.5) return; const c = y + HPH / 2, a = x + (p.right ? 70 : 14); copper(st(p.ins[0])); near(a, c, p.right ? x : x + 84, c); ctx.fillStyle = '#26774a'; ctx.fillRect(a - 11.8, y - 0.4, 23.6, HPH + 0.8); ctx.fillStyle = '#184d30'; ctx.fillRect(a - 7, y + 1.4, 14, HPH - 2.8); goldPin(a, c, 0, 3); word(p.mark, x + (p.right ? 30 : 52), c - 2, 8.5, 'center'); return; }
     base(it);
   };
   const lights = paintLights; paintLights = () => { if (FL1.length) { paint(FL1, S.s < DOTS ? '#c2382c' : '#d63f31'); FL1.length = 0; } lights(); }; }
-function goldPin(x, y, on) { ctx.fillStyle = lgrad('gold', -4, -4, 4, 4, ['#fff0b8', '#e0b64a', '#96701c']); ctx.save(); ctx.translate(x, y); if (on === 1) { ctx.fillStyle = '#fff2c4'; } rr(-4, -4, 8, 8, 1); ctx.restore(); }
+function goldPin(x, y, on, w = 8) { ctx.fillStyle = lgrad('gold', -4, -4, 4, 4, ['#fff0b8', '#e0b64a', '#96701c']); ctx.save(); ctx.translate(x, y); if (on === 1) { ctx.fillStyle = '#fff2c4'; } rr(-w / 2, -w / 2, w, w, w / 8); ctx.restore(); }
 /* the green boards.  BOARDS: the blocks that are a board of their own, the main one first; else the whole machine is one */
 let BOARDS = null;
 function drawGround(T) {

@@ -24,7 +24,9 @@ function tidy(segs, vias, key, power, signal, w, legs) {
     if (vias.some((v) => Math.abs(v[0] - x) < E && Math.abs(v[1] - y) < E) || segs.some((q) => q !== a && key(q) === key(a) && on(q, x, y))) continue;
     const xs = [...vias.map((v) => [v[0], v[1]]), ...segs.filter((q) => q !== a && key(q) === key(a)).flatMap((q) => [[q[0], q[1]], [q[2], q[3]]])].filter(([px, py]) => Math.abs(py - y) < E && on(a, px, py)).map(([px]) => px); if (xs.length) a[e] = xs.reduce((m, v) => (Math.abs(v - x) < Math.abs(m - x) ? v : m));
   }
-  const holes = []; for (const a of segs) if (a[4] === 1) for (const b of segs) if (b[4] === 0 && key(a) === key(b)) for (const [x, y] of [[a[0], a[1]], [a[2], a[3]], [b[0], b[1]], [b[2], b[3]]]) if (on(a, x, y) && on(b, x, y) && !holes.some((h) => Math.abs(h[0] - x) < 0.5 && Math.abs(h[1] - y) < 0.5)) holes.push([x, y, a]);
+  const holes = []; for (const a of segs) if (a[4] === 1) for (const b of segs) if (b[4] === 0 && key(a) === key(b)) for (const [x, y] of [[a[0], a[1]], [a[2], a[3]], [b[0], b[1]], [b[2], b[3]], ...(a[0] === a[2] && b[1] === b[3] ? [[a[0], b[1]]] : a[1] === a[3] && b[0] === b[2] ? [[b[0], a[1]]] : [])]) if (on(a, x, y) && on(b, x, y) && !holes.some((h) => Math.abs(h[0] - x) < 0.5 && Math.abs(h[1] - y) < 0.5)) holes.push([x, y, a]);
+  for (let i = holes.length - 1; i > 0; i--) { const [x, y, a] = holes[i], o = holes.slice(0, i).find((h) => key(h[2]) === key(a) && Math.hypot(h[0] - x, h[1] - y) < 1.7); if (!o) continue;   // a drill needs room: two lines side by side share one hole
+    const s = a.slice(); [s[0], s[1], s[2], s[3]] = [x, y, o[0], o[1]]; s[4] = 1; segs.push(s); holes.splice(i, 1); }
   return holes.map(([x, y, a]) => signal(x, y, a));
 }
 /* the legs stand on the top: a line that comes to one on the bottom surfaces just before it */
@@ -41,9 +43,9 @@ const fetPads = (list) => list.flatMap(([x, y, up]) => { const d = up ? -1 : 1; 
 { const done = finishLay; finishLay = (T) => {
   done(T); const pw = T.vias.filter((v) => v[3] === 1);
   for (const [x, y, k] of pw) for (const q of T.segs) if (q[5] === k) for (const e of [0, 2]) if (q[0] === q[2] ? q[0] === x && Math.abs(q[e + 1] - y) < 1.6 : q[1] === y && Math.abs(q[e] - x) < 1.6) { q[e] = x; q[e + 1] = y; }   // a supply line runs right into its hole
-  T.vias = [...pw, ...tidy(T.segs, pw, (q) => q[5], (q) => q[5] === T.k.VDD || q[5] === T.k.GND, (x, y, a) => [x, y, a[5], 0], T.w, fetPads(T.fets)).filter((h) => !pw.some((v) => Math.hypot(v[0] - h[0], v[1] - h[1]) < 1))];
+  T.vias = [...pw, ...tidy(T.segs, pw, (q) => q[5], (q) => q[5] === T.k.VDD || q[5] === T.k.GND, (x, y, a) => [x, y, a[5], 0], T.w, [...fetPads(T.fets), ...(T.spots || [])]).filter((h) => !pw.some((v) => Math.hypot(v[0] - h[0], v[1] - h[1]) < 1))];
   T.vias.push(...surface(T.segs, T.vias, fetPads(T.fets), (q) => q[5]).map(([x, y, a]) => [x, y, a[5], 0]));
-  bevel(T.segs, [...T.vias, ...fetPads(T.fets), ...T.chips.flatMap(([, x, y, up]) => (up ? [[x, y - 3], [x, y + 3]] : [[x - 3, y], [x + 3, y]]))], (q) => q[5], 1.6);
+  bevel(T.segs, [...T.vias, ...fetPads(T.fets), ...(T.spots || []), ...T.chips.flatMap(([, x, y, up]) => (up ? [[x, y - 3], [x, y + 3]] : [[x - 3, y], [x + 3, y]]))], (q) => q[5], 1.6);
   const edge = (q) => q[0] === 0 || q[2] === 0 || q[0] === T.w || q[2] === T.w; T.byLayer = [T.segs.filter((q) => q[4] === 1), T.segs.filter((q) => q[4] === 0)]; T.edgeByLayer = T.byLayer.map((l) => l.filter(edge)); return T; }; }
 drawVias = (T, s) => {
   for (const pw of [0, 1]) {
@@ -59,22 +61,23 @@ const LEDS = { and: ['AND', '#25e85c', '#dcffe6', '#0f3a1c', '37,232,92'], or: [
   not: ['NOT', '#f4f4ee', '#ffffff', '#3a3c3a', '240,240,230'], mem: ['memory', '#ff3b2f', '#ffe8de', '#4a1611', '255,59,47'], line: ['line', '#ff9420', '#ffe9c9', '#40240a', '255,148,32'] };
 const LEDOF = { AND: 'and', NAND: 'and', OR: 'or', NOR: 'or', XOR: 'xor', NOT: 'not', BUF: 'not' };
 const LEDON = {}, LEDOFF = []; for (const k in LEDS) LEDON[k] = [];
-{ const bare = gateGeo;      // output -> LED -> 1 kΩ -> 0 V, in the free corner of the gate below its output line
+{ const bare = gateGeo;      // output -> LED -> 1 kΩ -> 0 V, in the free corner of the gate below its output line; 100 nF from 5 V to 0 V in the corner left of its first N transistor
   gateGeo = (p) => {
-    const g = bare(p), y = g.out[1], x = g.cols[g.cols.length - 1].x + 12.2, o = [g.outIdx, 0], seg = (y1, y2, n) => g.segs.push([x, y1, x, y2, 0, n[0], n[1]]);
-    seg(y, y + 1, o); seg(y + 7.8, y + 9, [-2, 0]); seg(y + 13, y + 15.3, [1, 0]); g.vias.push([x, y + 15.3, 1, 0, 1]);
-    const pw = g.vias.filter((v) => v[4] === 1), legs = fetPads(g.cols.flatMap((c) => [[c.x, g.py, false], [c.x, g.ny, true]])); g.vias = [...pw, ...tidy(g.segs, pw, (q) => q[5] * 2 + q[6], (q) => !q[6] && (q[5] === 0 || q[5] === 1), (sx, sy, a) => [sx, sy, a[5], a[6]], g.w, legs)];
+    const g = bare(p), y = g.out[1], x = g.cols[g.cols.length - 1].x + 8.5, xc = g.b === 'XOR' ? 18.4 : /OR/.test(g.b) ? 13.4 : 9, o = [g.outIdx, 0], V = [0, 0], G = [1, 0], seg = (x1, y1, x2, y2, n) => g.segs.push([x1, y1, x2, y2, 0, n[0], n[1]]);
+    seg(x, y, x, y + 2.3, o); seg(x, y + 7.5, x, y + 11.6, [-2, 0]); seg(x, y + 16.2, x, g.yG, G); seg(xc, g.yG, x, g.yG, G);
+    seg(xc, g.ny - 5.6, xc, g.ny - 1.2, V); g.vias.push([xc, g.ny - 5.6, 0, 0, 1]); seg(xc, g.ny + 3.2, xc, g.yG, G);
+    const pw = g.vias.filter((v) => v[4] === 1), legs = fetPads(g.cols.flatMap((c) => [[c.px, g.py, false], [c.x, g.ny, true]])); g.vias = [...pw, ...tidy(g.segs, pw, (q) => q[5] * 2 + q[6], (q) => !q[6] && (q[5] === 0 || q[5] === 1), (sx, sy, a) => [sx, sy, a[5], a[6]], g.w, legs)];
     g.vias.push(...surface(g.segs, g.vias, legs, (q) => q[5] * 2 + q[6]).map(([sx, sy, a]) => [sx, sy, a[5], a[6]]));
-    bevel(g.segs, [...g.vias, ...legs, [x, y + 1], [x, y + 7.8], [x, y + 9], [x, y + 13]], (q) => q[5] * 2 + q[6], 1.6);
-    return Object.assign(g, { led: [x, y + 4.4], res: [x, y + 11] });
+    bevel(g.segs, [...g.vias, ...legs, [x, y + 2.3], [x, y + 7.5], [x, y + 11.6], [x, y + 16.2], [xc, g.ny - 1.2], [xc, g.ny + 3.2]], (q) => q[5] * 2 + q[6], 1.6);
+    return Object.assign(g, { led: [x, y + 4.9], res: [x, y + 13.9], cap: [xc, g.ny + 1], up5: pw.find((v) => v[2] === 0 && v[1] === g.yV) });
   }; }
 /* a part made of gates that has one output (oscillator, power-on reset, debounce) gets its LED behind that output */
 function ledTail(T, kind = 'not') {
   if (T.tail) return T; const o = T.k.o, y = T.pinY.o, x = T.w + 1, w = T.w + 9, end = (q) => (q[0] === T.w ? 0 : q[2] === T.w ? 2 : -1);
   for (const q of T.segs) if (q[5] === o && end(q) >= 0) q[end(q)] = w;
-  T.segs.push([x, y, x, y + 1.6, 0, o], [x, y + 7.4, x, y + 9, 0, T.k.INT], [x, y + 14.9, x, y + 17.4, 0, T.k.GND]); T.vias.push([x, y + 17.4, T.k.GND, 1]);
-  T.chips.push(['LED', x, y + 4.5, true, o, kind], ['R', x, y + 12, true, -1, '102']);
-  const h = Math.max(T.h, y + 20), edge = (q) => q[0] === 0 || q[2] === 0 || q[0] === w || q[2] === w;
+  T.segs.push([x, y, x, y + 2.4, 0, o], [x, y + 7.6, x, y + 11.7, 0, T.k.INT], [x, y + 16.3, x, y + 18.8, 0, T.k.GND]); T.vias.push([x, y + 18.8, T.k.GND, 1]);
+  T.chips.push(['LED', x, y + 5, true, o, kind], ['r', x, y + 14, true, -1, '102']);
+  const h = Math.max(T.h, y + 21), edge = (q) => q[0] === 0 || q[2] === 0 || q[0] === w || q[2] === w;
   T.byLayer = [T.segs.filter((q) => q[4] === 1), T.segs.filter((q) => q[4] === 0)]; T.edgeByLayer = T.byLayer.map((l) => l.filter(edge));
   return Object.assign(T, { w, h, tail: true });
 }
@@ -82,8 +85,7 @@ for (const [f, set] of [[oscLay, (g) => (oscLay = g)], [porLay, (g) => (porLay =
 
 /* ---------------------------------------------------------------- layout: the display above the keyboard */
 const DIGITK = 3, KEYK = 3;   // how much bigger the LED digits and the keys are drawn (and laid out) than on the first board
-{ const base = partGeo;
-  partGeo = (p) => { const g = base(p), k = p.kind === 'LED7' ? DIGITK : p.kind === 'KEY' ? KEYK : 1; return k === 1 ? g : { ...g, k, w: g.w * k, h: g.h * k, pins: g.pins.map((q) => ({ ...q, x: q.x * k, y: q.y * k })) }; }; }
+{ const base = partGeo, K = { LED7: DIGITK, KEY: KEYK, RUNSW: 2, STEPBTN: 1 }; partGeo = (p) => (BIG.has(p.kind) ? bigPart(p, K[p.kind]) : base(p)); }
 
 /* The LED row.  Each digit has its eight segment gates stacked straight above it.  The eight segment lines run across,
    one above each row of gates; a digit's select line comes in along the top and runs down the left of its gates; the
@@ -191,7 +193,7 @@ function led(x, y, i, kind, vert = true, L = 6.8, W = 4.2) {
   if (q) { ctx.fillStyle = '#2f7a45'; ctx.fillRect(-W / 2, L / 2 - e - L * 0.07, W, L * 0.07); }   // cathode mark
   ctx.restore();
 }
-{ const chip = drawChip; drawChip = (c, st, s, fine) => { if (c[0] !== 'LED') chip(c, st, s, fine); }; }   // the LEDs of parts are drawn by led() too
+{ const chip = drawChip, big = { r: 'R', c: 'C' }; drawChip = (c, st, s, fine) => { const k = big[c[0]]; if (!k) { if (c[0] !== 'LED') chip(c, st, s, fine); return; } ctx.save(); ctx.translate(c[1], c[2]); ctx.scale(0.735, 0.735); chip([k, 0, 0, ...c.slice(3)], st, s * 0.735, fine); ctx.restore(); }; }   // the LEDs of parts are drawn by led() too
 const fresh = (i) => calm && i >= 0 && NOW - NETT[i] < 170;
 /* a lamp for a part (w, h: its size on the board) centered at (cx, cy) */
 function lamp(cx, cy, w, h, i, dark = true) {
@@ -299,27 +301,22 @@ drawGate = (it) => {
   if (detail) for (const pw of [0, 1]) { if (!pw && s <= 0.9) continue; const r = pw ? holeR(s) : HOLER; ctx.beginPath(); for (const v of g.vias) if ((v[4] === 1) === !!pw) { ctx.moveTo(x + v[0] + r, y + v[1]); ctx.arc(x + v[0], y + v[1], r, 0, 6.29); } ctx.fillStyle = pw ? '#1d2a22' : COL.board; ctx.fill(); ctx.strokeStyle = COL.via; ctx.lineWidth = Math.max(pw ? 0.7 : 0.4, (pw ? 0.9 : 0.6) / s); ctx.stroke(); }
   g.ins.forEach(([px, py_], k) => lead(x + px, y + py_, x + g.x0 + 5, y + py_, g.insIdx[k]));
   lead(x + g.bodyEnd + (g.inv ? 6 : 0), y + g.h / 2, x + g.w, y + g.h / 2, g.outIdx);
-  ctx.globalAlpha = s < 0.5 ? 0.5 : 0.85; silk(0.9); gateShape(x, y, g); ctx.globalAlpha = 1;
+  ctx.globalAlpha = s < 0.5 ? 0.5 : 0.85; silk(0.9); if (detail && /NOT|BUF|XOR/.test(g.b)) { ctx.save(); ctx.beginPath(); ctx.rect(x, y, g.w, g.h); ctx.rect(x + g.res[0] - 2.4, y + g.res[1] - 5, 4.8, 13); ctx.clip('evenodd'); gateShape(x, y, g); ctx.restore(); } else gateShape(x, y, g); ctx.globalAlpha = 1;   // no print where the resistor is soldered
+
   if (s >= DOTS && (LOOK.lights || detail)) for (const c of g.cols) {
     const v = vOf(c.s[0]), eff = v === 2 ? 2 : c.s[1] ? 1 - v : v, P = LOOK.lights && on && eff === 0, N = LOOK.lights && on && eff === 1;
-    if (s < 1.6) { dot(x + c.x, y + g.py, false, P, g.outIdx); dot(x + c.x, y + g.ny, true, N, g.outIdx); }
-    else { sot23(x + c.x, y + g.py, false, P, s); sot23(x + c.x, y + g.ny, true, N, s); }
+    if (s < 1.6) { dot(x + c.px, y + g.py, false, P, g.outIdx); dot(x + c.x, y + g.ny, true, N, g.outIdx); }
+    else { sot23(x + c.px, y + g.py, false, P, s); sot23(x + c.x, y + g.ny, true, N, s); }
   }
-  if (detail) { ctx.save(); ctx.translate(x + g.res[0], y + g.res[1]); ctx.scale(0.72, 0.72); drawChip(['R', 0, 0, true, -1, '102'], VALS, s, s >= 1); ctx.restore(); led(x + g.led[0], y + g.led[1], g.outIdx, LEDOF[g.b]); }   // over the glow of its transistors
+  if (detail) { drawChip(['r', x + g.res[0], y + g.res[1], true, -1, '102'], VALS, s, s >= 1); drawChip(['c', x + g.cap[0], y + g.cap[1], true, -1], VALS, s, s >= 1); led(x + g.led[0], y + g.led[1], g.outIdx, LEDOF[g.b]); }   // over the glow of its transistors
   if (s > 2.6) {
     ctx.fillStyle = COL.silk; ctx.font = '600 2.6px "IBM Plex Mono", monospace';
-    g.cols.forEach((c, k) => { ctx.fillText('Q' + (2 * k + 1), x + c.x - 2.6, y + g.py - 6.2); ctx.fillText('Q' + (2 * k + 2), x + c.x - 2.6, y + g.ny + 8.6); });
-    ctx.fillText('5V', x + g.cols[0].x - 9, y + g.yV - 1); ctx.fillText('0V', x + g.cols[0].x - 9, y + g.yG + 3.2);
+    g.cols.forEach((c, k) => { ctx.fillText('Q' + (2 * k + 1), x + c.px - 2.6, y + g.yV - 1.2); ctx.fillText('Q' + (2 * k + 2), x + c.x - 2.6, y + g.yG + 3.1); });
+    ctx.fillText('5V', x + g.up5[0] + 2.3, y + g.yV + 0.9); ctx.fillText('0V', x + g.cap[0] - 1.6, y + g.yG + 3.2);
   }
   if (s * 5 >= 5) { ctx.fillStyle = COL.silk; ctx.font = '600 5px "IBM Plex Mono", monospace'; ctx.fillText(g.b + (g.n > 1 ? g.n : ''), x + g.x0 + 1, y + g.h + 4); }
 };
 
-/* a digit or a key drawn k times bigger, by the first board's own drawing */
-function enlarged(it, k, draw1) {
-  const { ax, ay, g } = it, s = S.s; ctx.save(); ctx.translate(ax, ay); ctx.scale(k, k); S.s = s * k;
-  it.ax = 0; it.ay = 0; it.g = { ...g, w: g.w / k, h: g.h / k, pins: g.pins.map((q) => ({ ...q, x: q.x / k, y: q.y / k })) };
-  draw1(it); it.ax = ax; it.ay = ay; it.g = g; S.s = s; ctx.restore();
-}
 /* register cells and the other parts built from a layout: a lamp for the stored bit from afar, then each transistor */
 let ATX = 0, ATY = 0, ONE = false;   // where the part being drawn is, and whether it puts out a 1
 drawFets = (T, st, s) => {
@@ -329,7 +326,6 @@ drawFets = (T, st, s) => {
 { const parts = drawLayPart;
   drawLayPart = (it) => {
     const T = it.g.T, q = T.k.q;
-    if (it.g.k) { enlarged(it, it.g.k, parts); if (it.obj.kind === 'LAMP') { const k = it.g.k, [x, y, l, w] = LAMPAT; led(it.ax + x * k, it.ay + y * k, it.g.ni[0], 'line', false, l * k, w * k); } return; }
     const s = S.s, o = it.g.keys.findIndex((k) => k === 'q' || k === 'o'); ATX = it.ax; ATY = it.ay; ONE = o >= 0 && stateOf(it.g.ni[o]) === 1;
     if (q != null && s < DOTS && LOOK.lights && !LOOK.leds) lamp(it.ax + T.w / 2, it.ay + T.h / 2, T.w * 0.5, T.h, it.g.ni[it.g.keys.indexOf('q')]);
     if (T.w * s >= 5) parts(it);
@@ -337,13 +333,12 @@ drawFets = (T, st, s) => {
     if (o >= 0) for (const c of T.chips) if (c[0] === 'LED') led(it.ax + c[1], it.ay + c[2], it.g.ni[o], c[5] || 'mem');
   }; }
 
-/* diodes: a lamp while the anode carries a 1, so a ROM's selected row shows as a line of lights; and the bigger digits */
+/* diodes: a lamp while the anode carries a 1, so a ROM's selected row shows as a line of lights */
 { const parts = drawPart;
   drawPart = (it) => {
     const p = it.obj, s = S.s;
     if (p.kind === 'DIODE' && it.w * s < 5) { if (LOOK.lights) lamp(it.ax + 14, it.ay + 6, 14, 8, nidx(it.g.pins[0].net), false); return; }
-    if (p.kind !== 'LED7') { parts(it); return; }
-    enlarged(it, it.g.k, parts);
+    parts(it);
   }; }
 
 /* the frame: board, then the lights over it, then the block names (they would be lost under the lights) */

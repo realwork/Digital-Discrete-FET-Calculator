@@ -162,13 +162,13 @@ def('DIGITH', { title: 'Hundreds driver', tier: 3, ports: [['H', 'in', 2], ['SEG
   text: 'The hundreds digit can only be 1, 2 or dark, so it needs no decoder: one line has the diodes of a 1, the other those of a 2.',
   build(m) {
     [1, 2].forEach((v, i) => { for (const s of SEGS[v]) m.g(`d${v}${s}`, 'DIODE', ['H' + i], s); });
-    for (const s of SEGN) { if (s !== 'f') { m.g('pd_' + s, 'PULLDOWN', [s], null); m.g('tr_' + s, 'DRIVER', [s], 'seg_' + s); } else m.g('tr_f', 'DRIVER', ['0'], 'seg_f'); }
+    for (const s of SEGN) { if (s !== 'f') { m.g('pd_' + s, 'PULLDOWN', [s], null); m.g('tr_' + s, 'BUF', [s], 'seg_' + s); } else m.g('tr_f', 'BUF', ['0'], 'seg_f'); }
   } });
 def('DIGIT8', { title: 'Digit driver', tier: 3, ports: [['B', 'in', 4], ['blank', 'in'], ['SEG', 'out', 7, SEGN.split('').map((s) => 'seg_' + s)]],
   text: 'Drives one digit. The decoder picks one of ten lines, the diodes turn that line into segments, and a transistor for each segment switches the light.',
   build(m) {
     m.g('nb', 'NOT', ['blank'], 'en'); m.sub('dec', 'DEC10', { B: 'B', en: 'en', N: 'n' }); m.sub('rom', 'SEGROM', { N: 'n', SG: SEGN.split('') });
-    for (const s of SEGN) m.g('tr_' + s, 'DRIVER', [s], 'seg_' + s);
+    for (const s of SEGN) m.g('tr_' + s, 'BUF', [s], 'seg_' + s);
   } });
 
 def('TINY8', { title: 'Tiny 8-bit computer', tier: 5, ports: [],

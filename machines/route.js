@@ -82,7 +82,7 @@ function pile(I, items, ports, tier, pad, order, w, G, more) {
 function columns(I, items, ports, tier, pad, cols, o = {}) {
   const W = wires(), by = (n) => { const it = items.find((x) => x.name === n); if (!it) throw new Error(I.type + ' has no ' + n); return it; }, net = (l) => R(I.n(l)), n = cols.length, TS = o.titles || 0, gap = (o.gap || 18) + TS, C = cols.map((c) => c.map(by)), notes = [], out = [];
   const nets = new Map(), get = (k) => { let q = nets.get(k); if (!q) nets.set(k, (q = { n: k, ch: new Map() })); return q; };
-  // heights: a block moves down a little if a pin of it would meet a different line of its neighbour across the channel
+  // heights: a block moves down a little if a pin of it would meet a different line of its neighbor across the channel
   let foot = 0; const right = C.map(() => []);
   C.forEach((col, c) => { let y = TS + (o.drop && o.drop[c] || 0); for (const b of col) {
     const mine = b.pins.filter((p) => p.x === 0), hit = (v) => c && mine.some((p) => right[c - 1].some(([t, m]) => m !== p.net && Math.abs(t - v - p.y) < 4.4)); let t = 0; while (hit(y) && t++ < 3000) y += 0.5; b.y = y;

@@ -8,7 +8,7 @@
    written again through a connector, as in the real chip.  Snake is just the program it comes with.
 
    Three buses run through it.  A register puts its byte on bus A, another register or a number out of the instruction on
-   bus B, the adder and its neighbours make an answer from the two, and the answer goes over the result bus to where it is
+   bus B, the adder and its neighbors make an answer from the two, and the answer goes over the result bus to where it is
    wanted.  Even "the next instruction" is worked out there: the program counter is just another register.
 
    Every instruction takes two ticks: fetch (read the program, count on by one) and do. */
@@ -69,7 +69,7 @@ def('FLAGS2', { title: 'Flags', tier: 2, ports: [['c8', 'in'], ['inv', 'in'], ['
   } });
 const ALUOUT = ['sum', 'xor', 'and', 'or', 'shr'];
 def('ALUBIT', { title: 'One bit of the adder', tier: 2, ports: [['a', 'in'], ['b', 'in'], ['up', 'in'], ['ci', 'in'], ['inv', 'in'], ['op', 'in', 5, ALUOUT], ['co', 'out'], ['y', 'out'], ['any', 'out']],
-  text: 'A full adder does most of it. Its first half adder also knows a XOR b and a AND b, and one more gate makes a OR b. The five control lines choose which of them goes out, or the neighbour’s bit for a shift.',
+  text: 'A full adder does most of it. Its first half adder also knows a XOR b and a AND b, and one more gate makes a OR b. The five control lines choose which of them goes out, or the neighbor’s bit for a shift.',
   build(m) {
     m.g('x', 'XOR2', ['b', 'inv'], 'b2'); m.sub('h1', 'HA', { a: 'a', b: 'b2', s: 'p', c: 'g' }); m.sub('h2', 'HA', { a: 'p', b: 'ci', s: 's', c: 't' }); m.g('oc', 'OR2', ['g', 't'], 'co'); m.g('oo', 'OR2', ['p', 'g'], 'o');
     [['s', 'sum'], ['p', 'xor'], ['g', 'and'], ['o', 'or'], ['up', 'shr']].forEach(([n, c], k) => { m.g('g' + k, 'AND2', [n, c], 'w' + k); m.g('d' + k, 'DIODE', ['w' + k], 'y'); });

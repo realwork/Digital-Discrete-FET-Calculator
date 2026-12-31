@@ -16,10 +16,20 @@ ones and zeros move.
 <!-- /series -->
 
 There are no chips on the green boards: only single transistors, diodes, resistors, switches and LEDs, with every pin wired.
-Every gate has an LED at its output: lit for a 1, dark for a 0. Its colour is the kind of gate: green for AND, yellow for
+Every gate has an LED at its output: lit for a 1, dark for a 0. Its color is the kind of gate: green for AND, yellow for
 OR, pink for XOR, white for NOT, red for a memory cell, orange for a named line such as a bus. Transistors passing on a 1
 shine blue.
-They are simulations and drawings; none has been built. They are made for teaching, and free to use.
+
+They work on a phone too: pinch to zoom, drag to look around, tap a block to go to it, tap twice to zoom in, and tap with
+two fingers to zoom out.
+
+![The adder, the HP-35 and Snake on a phone, each with its board above the controls](pictures/discrete_on_a_phone.png)
+
+The boards follow the rules of a real circuit board: copper on two sides with a 5 V and a 0 V layer between them, traces a
+quarter of a millimeter wide with room around them, holes where a trace changes sides, no trace across a part, and every
+trace goes somewhere. A program checks this on every board. They are simulations and drawings all the same: none has
+been built, and with parts this size they would be big, from 87 × 55 cm for the adder to 8.4 × 6.4 m for the HP-35. They
+are made for teaching, and free to use.
 
 ## 4-bit adder
 
@@ -123,7 +133,7 @@ the ones and zeros move through the registers and the adder.
 
 | Your computer | File | How |
 |---|---|---|
-| Any, or a phone | [The web page](https://realwork.github.io/Digital-Discrete-Processors/Discrete-HP35.html) | Click the link. |
+| Any computer or phone | [The web page](https://realwork.github.io/Digital-Discrete-Processors/Discrete-HP35.html) | Click the link. |
 | Windows, Mac or Linux | [`Discrete-HP35.html`](Discrete-HP35.html) | Open the link, click **Download raw file**, then double-click the file. It opens in your web browser, with nothing to install and no internet needed. |
 | Linux | [`Discrete-HP35-x86_64.AppImage`](Discrete-HP35-x86_64.AppImage) | Download it, make it executable (`chmod +x`), then double-click. It needs `python3-gi` and `gir1.2-webkit2-4.1`. |
 
@@ -152,12 +162,18 @@ HP-35 Patent Rebuild is the same machine on an earlier board layout, with the co
 | `hp35/rom_*.obj` | HP's program: the first 1972 version and the later one with its bugs fixed |
 | `hp35/board_src.html`, `logic/board.js` | the first version's page, and the code that places the parts, routes the wires and draws the board |
 | `hp35/discrete.js`, `hp35/build2.py` | what Discrete HP35 changes |
+| `hp35/phone.js`, `hp35/phone.css` | fingers and small screens, for all four machines |
+| `hp35/neaten.py`, `hp35/router.js`, `hp35/neat.js` | look for shorter, straighter ways for the traces of all four boards, and put them on two sides of copper |
+| `logic/fastsim.js` | the simulator's inner loop, made quick enough for a phone |
+| `hp35/boardcheck.py` | checks every board against the rules of a board maker |
 | `logic/design.js`, `logic/views.js` | the gate simulator and shared parts, from a larger calculator project |
 | `hp35/DESIGN.md` | design notes |
 
 ```bash
 python3 hp35/build.py            # the first version's pages and the tests
 python3 hp35/build2.py           # Discrete HP35
+python3 hp35/neaten.py           # new ways for the traces, needed after a change of the floorplan; then build again
+python3 hp35/boardcheck.py       # are the boards still ones that could be made?
 hp35/app/build_discrete.sh         # the web file and the AppImage (needs appimagetool and Pillow)
 ```
 

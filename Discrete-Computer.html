@@ -77,6 +77,42 @@ canvas.dragging { cursor: grabbing; }
 .regs { margin: 0; display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; } .regs div { display: grid; justify-items: center; gap: 2px; padding: 4px 0; background: rgba(0,0,0,.22); border-radius: 5px; } .regs dt { font: 500 11px/1 var(--cond); color: var(--ink-2); } .regs dd { margin: 0; font: 700 17px/1 var(--cond); font-variant-numeric: tabular-nums; }
 .now { min-height: 5.6em; } .now b { font: 700 14px/1.2 var(--cond); } .now p { margin: 3px 0 0; font-size: 13px; line-height: 1.4; color: #d9e2dc; }
 @media (max-width: 899px) { .tiny { max-height: 47%; overflow-y: auto; gap: 6px; padding: 8px 10px 10px; } .now { min-height: 4.4em; order: 5; } .tiny .list { order: 6; } .tiny .regs { order: 4; } }
+/* ---- fingers: the board takes every gesture itself, and nothing else lets the browser zoom the page */
+html, body { overscroll-behavior: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; } @supports (height: 100dvh) { html, body { height: 100dvh; } }
+.app { touch-action: pan-x pan-y; -webkit-tap-highlight-color: transparent; } .stage { overflow: hidden; } #cv { transform-origin: 0 0; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+#moreB, #moreP, .info .about { display: none !important; }
+.tip { position: absolute; z-index: 2; left: 50%; top: 62px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 24px); padding: 9px 16px; border-radius: 10px; background: rgba(12, 22, 17, .94); border: 1px solid #3f7a58; text-align: center; pointer-events: none; transition: opacity .35s; } .tip.gone { opacity: 0; }
+.tip b { display: block; font: 700 15px/1.35 var(--cond); } .tip span { font-size: 13.5px; color: var(--ink-2); }
+/* ---- a small screen (hp35/phone.js sets the class) */
+.small #moreB, .small #moreP { display: inline-grid !important; } .small .info .about { display: block !important; }
+.small header { flex-wrap: nowrap; padding-block: 5px; min-height: 34px; } .small header h1 { font-size: 17px; white-space: nowrap; } .small header .sub, .small header .levels, .small .status { display: none; } .small .home { margin-left: auto; padding: 5px 0; white-space: nowrap; }
+.small .tools { top: 8px; left: 8px; right: 8px; } .small .tools button { display: inline-grid; place-items: center; box-sizing: border-box; min-height: 40px; min-width: 40px; padding: 0 11px; font-size: 13.5px; }
+.small .tools:not(.open) #moreB ~ button { display: none; } .small .tools.open { z-index: 5; padding: 8px; margin: -8px; background: rgba(7, 26, 16, .95); border-radius: 0 0 12px 12px; }
+.small .tools.mini { top: auto; right: auto; bottom: 8px; } .small .stage.carded .mini, .small .stage.carded .panel { visibility: hidden; }
+.small .info { z-index: 4; top: auto; bottom: 8px; left: 8px; right: 8px; width: auto; max-height: 66%; padding: 6px 6px 10px 12px; gap: 3px 0; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; } .small .info > * { grid-column: 1 / -1; }
+.small .info h2 { grid-area: 1 / 1; font-size: 18px; } .small .info .fold { grid-area: 1 / 3; padding: 10px 12px; font-size: 14px; } .small .info .about { grid-area: 1 / 2; } .small .info:not(.full) > :not(h2, p, .fold) { display: none; }
+.small .info p { padding-right: 6px; } .small .info:not(.full) p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; } .small .info .kids button { padding: 8px 12px; font-size: 13px; } .small .info .crumbs button { padding: 5px 2px; }
+.small .panel { left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 66%; overflow: hidden auto; overscroll-behavior: contain; padding: 4px 10px 10px; gap: 8px; } .small .panel .ph { align-items: center; gap: 4px; } .small .panel h2 { font-size: 16px; margin-right: auto; } .small .panel .hide { padding: 11px 8px; font-size: 13px; white-space: nowrap; }
+.small .panel:not(.full, .edit) > :not(.ph, .main) { display: none; } .small .panel.edit #moreP { display: none !important; } .small .btn { min-height: 40px; } .small .seg .btn { min-height: 38px; }
+.small select, .small textarea, .small .ln input { font-size: 16px !important; }   /* smaller, and an iPhone zooms the page when one is touched */
+/* the calculator below the board, beside it when the phone lies on its side.  The names stand on the keys here: that saves half the height */
+.small .bench, .small .badge, .small .trim, .small .case::before { display: none; }
+.small .calc { --kh: clamp(24px, 3.8vh, 36px); left: 0; right: 0; bottom: 0; width: auto; filter: none; transform: none !important; } @supports (height: 1dvh) { .small .calc { --kh: clamp(24px, 3.8dvh, 36px); } }
+.small .case { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 5px 10px; padding: 4px max(8px, env(safe-area-inset-right, 0px)) calc(7px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px)); border-radius: 14px 14px 0 0; }
+.crow, .small .deck { grid-column: 1 / -1; } .crow { display: flex; gap: 8px; } .crow .ctl { flex: 1; margin: 0; } .crow .ctl button { min-height: 34px; } .crow .hide { all: unset; cursor: pointer; font-family: var(--mono); font-weight: 600; color: var(--ink-2); padding: 8px 6px; font-size: 13px; white-space: nowrap; }
+.small .bezel { margin: 0; padding: 3px; } .small .win { height: 46px; } .small .swrow { padding: 0 4px 0 0; height: 34px; position: relative; white-space: nowrap; } .small .led { flex: none; margin: 0 4px 0 1px; } .small .sw::before { content: ''; position: absolute; inset: -14px -34px; }
+.small .deck { padding: 6px 7px; border-top: 2px solid #b4b0a7; border-radius: 5px; } .small .kb { margin: 0; gap: 5px 0; } .small .r5, .small .r4 { margin: 0; gap: 7px; grid-template-columns: repeat(5, minmax(0, 1fr)); } .small .r4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.small .cell { position: relative; } .small .k, .small .k.crm, .small .k.op, .small .k.wide { width: 100%; height: var(--kh); touch-action: manipulation; } .small .k::before { content: ''; position: absolute; inset: -3px -4px; }
+.small .lab, .small .lab.u { position: absolute; z-index: 1; inset: 0 0 4px; height: auto; align-items: center; justify-content: center; font-size: 14px; letter-spacing: 0; color: #fff; pointer-events: none; } .small .lab.s { font-size: 16px; }
+.small .calc .note { position: absolute; left: 8px; right: 8px; bottom: calc(100% + 6px); padding: 9px 12px; border-radius: 9px; background: rgba(12, 22, 17, .96); border: 1px solid #3f7a58; }
+.small.side .stage.calcd .tools { flex-wrap: nowrap; gap: 5px; } .small.side .stage.calcd .tools button { padding: 0 8px; font-size: 12.5px; white-space: nowrap; }
+@media (max-width: 720px) { .small.side .lab, .small.side .lab.u { font-size: 12px; letter-spacing: -.02em; } .small.side .k.wide { font-size: 12.5px; } }
+.small .stage.calcd .info { bottom: calc(var(--calch, 50%) + 6px); max-height: 40%; } .small .stage.calcd .info:not(.full) p { display: none; } .small .stage.calcd .info:not(.full) { padding-bottom: 6px; } .small .stage.calcd .info.full { bottom: 8px; max-height: 66%; }
+.small.side .calc { --kh: clamp(24px, 9.4vh, 40px); right: auto; top: 0; width: min(50%, 420px); } @supports (height: 1dvh) { .small.side .calc { --kh: clamp(24px, 9.4dvh, 40px); } } .small.side .case { box-sizing: border-box; height: 100%; border-radius: 0 14px 14px 0; align-content: space-evenly; padding-right: 8px; }
+.small.side .kb { grid-template-rows: repeat(4, auto); grid-auto-flow: column; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); gap: 7px 12px; } .small.side .r5, .small.side .r4 { gap: 5px; }
+.small.side .stage.calcd .info { left: calc(min(50%, 420px) + 8px); right: 8px; width: auto; bottom: 8px; }
+.small.side .panel, .small.side .info { right: auto; width: 304px; max-height: calc(100% - 16px); } .small.side .stage.left .tools:not(.mini) { left: 320px; } .small.side .stage.calcd .tools:not(.mini) { left: calc(min(50%, 420px) + 8px); } .small.side .tip { left: 62%; }
+.small .tiny:not(.full) .cap, .small .tiny:not(.full) .now p { display: none; } .small .tiny:not(.full) .now { min-height: 0; order: -1; } .small .tiny:not(.full) .ph { order: -2; } .small .cap { font-size: 11px; margin: 0 auto 0 6px; } .small .tiny .btn { padding: 4px 6px; } .small .list { grid-template-rows: repeat(8, 30px); }
 </style>
 </head>
 <body>
@@ -100,13 +136,13 @@ canvas.dragging { cursor: grabbing; }
       <div class="ph"><h2>Program</h2><small class="cap">blue = the same in binary</small><button class="hide" id="hideF" type="button">hide ▾</button></div>
       <select id="prog" aria-label="Choose a program"></select>
       <div class="list" id="list" role="group" aria-label="The sixteen bytes of memory. Choose one to change it."></div>
-      <div class="row"><button class="btn go" type="button" id="runB">Run</button><button class="btn" type="button" id="stepB" title="One tick of the clock">Step</button><button class="btn" type="button" id="instB" title="On to the start of the next instruction">Instruction</button><button class="btn" type="button" id="resetB" title="Back to address 0">Reset</button></div>
+      <div class="row main"><button class="btn go" type="button" id="runB">Run</button><button class="btn" type="button" id="stepB" title="One tick of the clock">Step</button><button class="btn" type="button" id="instB" title="On to the start of the next instruction">Instruction</button><button class="btn" type="button" id="resetB" title="Back to address 0">Reset</button></div>
       <div class="row seg" role="group" aria-label="Clock speed"><button class="btn" type="button" data-hz="1.5">Slow</button><button class="btn" type="button" data-hz="12">Medium</button><button class="btn" type="button" data-hz="250">Fast</button><button class="btn" type="button" data-hz="20000">Full</button></div>
       <dl class="regs" id="regs"></dl>
-      <div class="now" aria-live="off"><b id="nowT"></b><p id="say"></p></div>
+      <div class="now main" aria-live="off"><b id="nowT"></b><p id="say"></p></div>
     </div>
 
-    <div class="tools mini" id="mini" hidden><button type="button" id="showF">panel ▴</button></div>
+    <div class="tools mini" id="mini" hidden><button type="button" id="showF">controls ▴</button></div>
   </div>
   <div class="status" id="status">Drag to move · scroll or pinch to zoom · tap any outline to zoom to it</div>
 </div>
@@ -208,6 +244,59 @@ class Sim {
     if (ch.length) this.settle(ch);
   }
   settleAll() { this.settle(this.names.map((_, i) => i)); }
+}
+
+/* The simulator's inner loop again, for the pages and the tests: the same steps with the same results as Sim.settle in
+   design.js, but on flat tables of numbers, which a browser runs several times faster.  A phone needs that.
+   Most of the work used to be the register cells.  A cell does something only when its clock moves (or its clear), so a change
+   at its data input wakes nobody here, and all the cells on one clock line are done in one go. */
+{
+  const flatten = (sim) => {
+    const ev = sim.ev, E = ev.length, at = new Int32Array(E + 1), out = new Int32Array(E), kind = new Uint8Array(E), tab = new Int32Array(E), last = new Uint8Array(E), ins = [], bits = [], seen = new Map();
+    ev.forEach((e, k) => {
+      at[k] = ins.length; ins.push(...e.ins); out[k] = e.out; kind[k] = e.ff ? (e.ff > 0 ? 2 : 3) : e.or ? 1 : e.tab ? 0 : 4;   // 4: a part with ways of its own, such as a line of the flash memory
+      if (e.tab) { const key = e.tab.join(''); if (!seen.has(key)) { seen.set(key, bits.length); bits.push(...e.tab); } tab[k] = seen.get(key); }
+      if (e.ff) { last[k] = e.lc; Object.defineProperty(e, 'lc', { get: () => last[k], set: (v) => { last[k] = v; }, configurable: true }); }   // saving and restoring the machine goes through e.lc
+    });
+    at[E] = ins.length; const n = sim.names.length, fanAt = new Int32Array(n + 1), fan = [], cellAt = new Int32Array(n + 1), cells = [];
+    for (let i = 0; i < n; i++) {
+      fanAt[i] = fan.length; cellAt[i] = cells.length; const mine = new Set();
+      for (const e of sim.fan[i]) { const a = at[e]; if (kind[e] < 2 || kind[e] === 4 || ins[a + 2] === i && at[e + 1] - a > 2) fan.push(e); else if (ins[a + 1] === i && !mine.has(e)) { mine.add(e); cells.push(e); } }
+    }
+    fanAt[n] = fan.length; cellAt[n] = cells.length;
+    return { size: E, at, out, kind, tab, last, ins: Int32Array.from(ins), bits: Uint8Array.from(bits), fanAt, fan: Int32Array.from(fan), cellAt, cells: Int32Array.from(cells), D: Int32Array.from(cells, (e) => ins[at[e]]), R: Int32Array.from(cells, (e) => (at[e + 1] - at[e] > 2 ? ins[at[e] + 2] : 0)), U: Uint8Array.from(cells, (e) => (kind[e] === 2 ? 1 : 0)), O: Int32Array.from(cells, (e) => out[e]), now: new Int32Array(E), next: new Int32Array(E), chO: new Int32Array(E * 2), chV: new Uint8Array(E * 2) };
+  };
+  Sim.prototype.settle = function (changed) {
+    if (!this.flat || this.flat.size !== this.ev.length) this.flat = flatten(this);   // parts can be added later
+    const { at, out, kind, tab, last, ins, bits, fanAt, fan, cellAt, cells, D, R, U, O, now, next, chO, chV } = this.flat, v = this.val, mark = this.mark;
+    let A = now, B = next, n = 0, steps = 0, clocks = [], soon = [];
+    for (const i of changed) if (cellAt[i] < cellAt[i + 1]) clocks.push(i);
+    for (const i of changed) for (let f = fanAt[i], z = fanAt[i + 1]; f < z; f++) { const e = fan[f]; if (mark[e] === 0) { mark[e] = 1; A[n++] = e; } }
+    while (n || clocks.length) {
+      if (++steps > 10000) throw new Error('logic does not settle (oscillation?)');
+      let c = 0; this.evals += n;
+      for (const i of clocks) {   // no net but a clear is looked at besides the data; a cell without one has the 5 V line there, always 1
+        const ck = v[i]; this.evals += cellAt[i + 1] - cellAt[i];
+        for (let g = cellAt[i], z = cellAt[i + 1]; g < z; g++) {
+          const e = cells[g], was = last[e]; last[e] = ck; const o = O[g], r = v[R[g]] === 0 ? 0 : ck === U[g] && was === 1 - ck ? v[D[g]] : v[o];
+          if (v[o] !== r) { chO[c] = o; chV[c++] = r; }
+        }
+      }
+      soon.length = 0;
+      for (let p = 0; p < n; p++) {
+        const e = A[p], a = at[e], z = at[e + 1], k = kind[e], o = out[e]; let r; mark[e] = 0;
+        if (k === 0) { let t = 0, x = 0; for (let b = a; b < z; b++) { const s = v[ins[b]]; x |= s; t |= (s & 1) << (b - a); } r = x & 2 ? this.evalOne(this.ev[e]) : bits[tab[e] + t]; }
+        else if (k === 1) { r = 0; for (let b = a; b < z; b++) { const s = v[ins[b]]; if (s === 1) { r = 1; break; } if (s === 2) r = 2; } }
+        else if (k === 4) r = this.evalOne(this.ev[e]);
+        else { const ck = v[ins[a + 1]], was = last[e]; last[e] = ck; r = z - a > 2 && v[ins[a + 2]] === 0 ? 0 : (k === 2 ? ck === 1 && was === 0 : ck === 0 && was === 1) ? v[ins[a]] : v[o]; }
+        if (v[o] !== r) { chO[c] = o; chV[c++] = r; }
+      }
+      n = 0;
+      for (let q = 0; q < c; q++) { const o = chO[q]; v[o] = chV[q]; if (cellAt[o] < cellAt[o + 1] && !soon.includes(o)) soon.push(o); for (let f = fanAt[o], z = fanAt[o + 1]; f < z; f++) { const e = fan[f]; if (mark[e] === 0) { mark[e] = 1; B[n++] = e; } } }
+      const s = A; A = B; B = s; const t = clocks; clocks = soon; soon = t;
+    }
+    return steps;
+  };
 }
 
 /* ================================================================ parts */
@@ -761,7 +850,7 @@ const kindBase = (k) => k.replace(/\d+$/, '');
 const FETS = (k) => { const b = kindBase(k), n = +(k.match(/\d+$/) || [1])[0]; return { NOT: 2, BUF: 4, DRIVER: 1, AND: 2 * n + 2, OR: 2 * n + 2, NAND: 2 * n, NOR: 2 * n, XOR: 12 }[b] || 0; };
 const isGate = (p) => !!GATE[p.kind];
 
-/* ================================================================ the machine and live colouring */
+/* ================================================================ the machine and live coloring */
 const MC = new TinyMachine();
 const R = MC.rep;
 const live = { map: new Map(), bus: [], text: [], fn: [] };
@@ -1041,7 +1130,7 @@ function autoLayout(V, hints = {}) {
   const ncol = maxL + 2, cols = Array.from({ length: ncol }, () => []);
   for (const it of all) cols[lvl.get(it)].push(it);
   if (hints.order) for (const c of cols) c.sort((a, b) => (hints.order.indexOf(a.name) + 1 || 999) - (hints.order.indexOf(b.name) + 1 || 999));
-  // vertical placement: stack, then pull each item towards the pins that feed it
+  // vertical placement: stack, then pull each item toward the pins that feed it
   const gap = hints.gap || 18, top = 26;
   const place = (c, desire) => {
     let y = top;
@@ -1713,7 +1802,7 @@ const GP = 12;
 function gateGeo(p) {
   const n = p.ins.length, b = kindBase(p.kind), stages = gateStages(p.kind, n);
   const ins = p.ins.map(nidx), out = nidx(p.out);
-  const yIn = (k) => 5 + k * 4.5, yV = yIn(n - 1) + 6.5, py = yV + 7.5, yOut = py + 12, yM1 = yOut - 4, yM2 = yOut + 4, ny = yOut + 12, yG = ny + 7.5, h = Math.max(yG + 7, 2 * yOut);   // outline centred on the output node, so the tip meets the output trace
+  const yIn = (k) => 5 + k * 4.5, yV = yIn(n - 1) + 6.5, py = yV + 7.5, yOut = py + 12, yM1 = yOut - 4, yM2 = yOut + 4, ny = yOut + 12, yG = ny + 7.5, h = Math.max(yG + 7, 2 * yOut);   // outline centered on the output node, so the tip meets the output trace
   const nodeY = { y: yOut, m: yM1, an: yM1, bn: yM2 };
   const nodeSrc = (nm) => (nm === 'y' ? [out, 0] : nm === 'm' ? (b === 'BUF' ? [ins[0], 1] : [out, 1]) : nm === 'an' ? [ins[0], 1] : nm === 'bn' ? [ins[1], 1] : [-2, 0]);
   const leafSrc = (l) => { const k = 'abcdef'.indexOf(l); return l.length === 1 && k >= 0 ? [ins[k], 0] : nodeSrc(l); };
@@ -1738,7 +1827,7 @@ function gateGeo(p) {
     let top = T;
     parts.forEach(([kd, sl], i) => {
       let bot = B;
-      if (i < parts.length - 1) { const rc = row === 'P' ? py : ny, gx = sl[sl.length - 1].x + 7.2; bot = { gx, yt: rc - 6.2, yb: rc + 6.2 }; seg(gx, rc - 6.2, gx, rc + 6.2, INT); }
+      if (i < parts.length - 1) { const rc = row === 'P' ? py : ny, gx = sl[sl.length - 1].x + 7.2; bot = { gx, yt: rc - 5.8, yb: rc + 5.8 }; seg(gx, rc - 5.8, gx, rc + 5.8, INT); }
       wire(kd, sl, top, bot, row); top = bot;
     });
   };
@@ -1834,7 +1923,7 @@ function rowGeo(T, cfg) {
     let a = A;
     parts.forEach(([kd, sl], i) => {
       let b = B;
-      if (i < parts.length - 1) { const rc = row === 'P' ? py : ny, gx = sl[sl.length - 1].x + 7.2; b = { gx, yt: rc - 6.2, yb: rc + 6.2 }; seg(gx, rc - 6.2, gx, rc + 6.2, 'INT'); }
+      if (i < parts.length - 1) { const rc = row === 'P' ? py : ny, gx = sl[sl.length - 1].x + 7.2; b = { gx, yt: rc - 5.8, yb: rc + 5.8 }; seg(gx, rc - 5.8, gx, rc + 5.8, 'INT'); }
       wire(kd, sl, a, b, row); a = b;
     });
   };
@@ -2022,7 +2111,7 @@ function portUsed(I, net, dir) {
    than the module should be is folded into bands, read like text: left to right, then the next band below.
    Wiring: a net's main track runs down the channel just right of its driver's column and feeds the next column
    straight across. Every other sink is reached along a bus row in the horizontal channel above its band (or between
-   two bands) and a drop down the channel just left of the sink's column; between bands that are not neighbours the
+   two bands) and a drop down the channel just left of the sink's column; between bands that are not neighbors the
    net climbs the spine at the right edge. Input ports come in on the spine at the left edge. No wire crosses a part.
    A net with drivers in several columns (diodes sharing a line, or a port that is also an output) gets a track beside
    each of those columns, joined along a bus row. Two rules keep different nets apart on the same copper: in a channel,
@@ -2162,7 +2251,7 @@ function lay(I) {
     const run = (key, ch) => { if (!n.runs.has(key)) n.runs.set(key, { n, ch: key === 'R' ? RSP : ch, pts: [], ins: [], outs: [] }); return n.runs.get(key); };
     const busUse = (h, key) => { if (!n.bus.has(h)) n.bus.set(h, new Set()); if (!n.bus.get(h).has(key)) { n.bus.get(h).add(key); run(key).pts.push({ h }); } };
     const bd = dc ? bandOf[dc] : -1, src = run('s', dc ? chRight(dc) : LSP), feeds = [['s', src]];
-    // the bus row that ties a track in band b to the source's track (through the right spine if the bands are not neighbours)
+    // the bus row that ties a track in band b to the source's track (through the right spine if the bands are not neighbors)
     const rowTo = (b) => {
       if (bd < 0 || b === bd || b === bd + 1) { busUse(b, 's'); return b; }
       if (b === bd - 1) { busUse(bd, 's'); return bd; }
@@ -2441,10 +2530,10 @@ function gateShape(x, y, g) {
   if (g.inv) { ctx.beginPath(); ctx.arc(be + 3, mid, 3, 0, 6.29); ctx.stroke(); }
 }
 /* ---------------------------------------------------------------- component looks
-   Parts are drawn as the surface-mount parts they would be: moulded black bodies lit along the top edge, tinned
+   Parts are drawn as the surface-mount parts they would be: molded black bodies lit along the top edge, tinned
    leads, lenses that glow. Each is drawn in its own coordinates (translate first), so its gradients are made once and
    reused. Below the size where that detail can be seen, a flat version keeps drawing cheap. */
-const TIN = ['#f2f2f2', '#b9b9b9', '#8f8f8f'], MOULD = ['#454545', '#262626', '#141414'];
+const TIN = ['#f2f2f2', '#b9b9b9', '#8f8f8f'], MOLD = ['#454545', '#262626', '#141414'];
 const GCACHE = new Map();
 function lgrad(key, x0, y0, x1, y1, stops) {
   let g = GCACHE.get(key);
@@ -2459,7 +2548,7 @@ function glowDot(cx, cy, r, rgb, a) {
   if (!g) { g = ctx.createRadialGradient(0, 0, 0, 0, 0, r); g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(0.45, `rgba(${rgb},${a * 0.35})`); g.addColorStop(1, `rgba(${rgb},0)`); GCACHE.set(key, g); }
   ctx.save(); ctx.translate(cx, cy); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.29); ctx.fill(); ctx.restore();
 }
-/* the top-edge sheen of a moulded body */
+/* the top-edge sheen of a molded body */
 function sheen(x, y, w) { ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.fillRect(x + 0.6, y + 0.25, w - 1.2, 0.35); }
 function sot23(cx, cy, flip, on, s) {
   // SOT-23: gate and source leads on one side, drain on the other; flip puts the pair below
@@ -2473,7 +2562,7 @@ function sot23(cx, cy, flip, on, s) {
   if (on) glowDot(0, 0, 7.5, '54,240,212', 0.42);
   ctx.fillStyle = lgrad('sotlead', 0, -4.7, 0, 4.7, ['#8f8f8f', '#f2f2f2', '#9a9a9a', '#f2f2f2', '#8f8f8f']);
   rr(-2.6 - pw / 2, yPair, pw, ph, 0.35); rr(2.6 - pw / 2, yPair, pw, ph, 0.35); rr(-pw / 2, yOne, pw, ph, 0.35);
-  ctx.fillStyle = lgrad('sotbody', 0, -2.3, 0, 2.3, MOULD); rr(-4, -2.3, 8, 4.6, 0.7);
+  ctx.fillStyle = lgrad('sotbody', 0, -2.3, 0, 2.3, MOLD); rr(-4, -2.3, 8, 4.6, 0.7);
   sheen(-4, -2.3, 8);
   if (on) {
     ctx.fillStyle = 'rgba(54,240,212,.42)'; rr(-4, -2.3, 8, 4.6, 0.7);
@@ -2563,7 +2652,7 @@ function drawPart(it) {
     if (!fine) { ctx.fillStyle = a ? BLUE.on : COL.body; ctx.fillRect(7.5, 2.4, 13, 7.2); ctx.fillStyle = '#c4c4c4'; ctx.fillRect(16.3, 2.4, 2, 7.2); ctx.restore(); return; }
     if (a) glowDot(14, 6, 14, BLUE.rgb, 0.7);
     ctx.fillStyle = lgrad('dends', 0, 3.6, 0, 8.4, TIN); rr(5.2, 3.6, 3.4, 4.8, 0.5); rr(19.4, 3.6, 3.4, 4.8, 0.5);
-    ctx.fillStyle = lgrad('dbody', 0, 2.2, 0, 9.8, MOULD); rr(7.5, 2.2, 13, 7.6, 1.3); sheen(7.5, 2.2, 13);
+    ctx.fillStyle = lgrad('dbody', 0, 2.2, 0, 9.8, MOLD); rr(7.5, 2.2, 13, 7.6, 1.3); sheen(7.5, 2.2, 13);
     ctx.fillStyle = lgrad('dband', 0, 2.4, 0, 9.6, ['#f0f0f0', '#bdbdbd', '#8d8d8d']); ctx.fillRect(16.3, 2.6, 2, 6.8);
     if (a) { ctx.fillStyle = 'rgba(47,141,255,.8)'; rr(7.5, 2.2, 13, 7.6, 1.3); }
     if (s > 3) {   // the marking: which way current flows
@@ -2767,7 +2856,7 @@ function partBody(p, T, st, s, fine) {
     const run = MC.run();
     ctx.fillStyle = '#d9c38a'; for (const lx of [18, 30, 42]) rr(lx - 2, 23.2, 4, 4, 0.6);   // solder pads
     ctx.fillStyle = lgrad('swlegs', 0, 21, 0, 26.5, TIN); for (const lx of [18, 30, 42]) rr(lx - 1.1, 21, 2.2, 5.5, 0.3);
-    ctx.fillStyle = fine ? lgrad('swbody', 0, 3, 0, 23, MOULD) : '#222'; rr(6, 3, 48, 20, 2); if (fine) sheen(6, 3, 48);
+    ctx.fillStyle = fine ? lgrad('swbody', 0, 3, 0, 23, MOLD) : '#222'; rr(6, 3, 48, 20, 2); if (fine) sheen(6, 3, 48);
     ctx.fillStyle = '#070707'; rr(11, 9, 38, 8, 1.6);
     ctx.fillStyle = fine ? lgrad('swknob', 0, 7, 0, 19, TIN) : '#bbb'; rr(run ? 31 : 13, 7, 16, 12, 1.6);
     ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 0.4; ctx.beginPath(); for (let k = 0; k < 4; k++) { const lx = (run ? 34 : 16) + k * 3.2; ctx.moveTo(lx, 9); ctx.lineTo(lx, 17); } ctx.stroke();
@@ -2796,7 +2885,7 @@ function drawPowerIn(T) {
     ctx.fillStyle = lgrad('screw', 0, 6, 0, 18, TIN); ctx.beginPath(); ctx.arc(cx, 13, 5.2, 0, 6.29); ctx.fill();
     ctx.strokeStyle = '#555'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(cx - 3.4, 13); ctx.lineTo(cx + 3.4, 13); ctx.moveTo(cx, 9.6); ctx.lineTo(cx, 16.4); ctx.stroke();
   }
-  // C: an aluminium electrolytic on its square base, the dark band at the minus side
+  // C: an aluminum electrolytic on its square base, the dark band at the minus side
   ctx.fillStyle = '#c4c4c4'; ctx.fillRect(46, 23, 8, 6); ctx.fillRect(80, 23, 8, 6);
   ctx.fillStyle = '#1b1b1b'; ctx.beginPath(); ctx.moveTo(53, 12); ctx.lineTo(81, 12); ctx.lineTo(81, 40); ctx.lineTo(53, 40); ctx.lineTo(53, 16); ctx.closePath(); ctx.fill();
   ctx.fillStyle = lgrad('ecap', 54, 0, 80, 0, ['#e9e9e9', '#bdbdbd', '#8e8e8e']); ctx.beginPath(); ctx.arc(67, 26, 12.4, 0, 6.29); ctx.fill();
@@ -2839,14 +2928,14 @@ function drawOutline(I, hl) {
     }
   }
 }
-function drawInst(I, labelled) {
+function drawInst(I, labeled) {
   const L = I.L;
   if (!vis(I.ax, I.ay, L.w, L.h)) return;
   if (I.parent && L.w * S.s < 3) { const f = fade(I.glow); ctx.fillStyle = f > 0 ? `rgba(54,240,212,${0.3 + 0.7 * f})` : 'rgba(241,239,226,.2)'; ctx.fillRect(I.ax, I.ay, L.w, L.h); return; }
-  const sw = L.w * S.s, big = I.parent && !labelled && L.fz * S.s < 6.5 && sw >= 70 && sw <= 1100;
+  const sw = L.w * S.s, big = I.parent && !labeled && L.fz * S.s < 6.5 && sw >= 70 && sw <= 1100;
   drawSegs(I);
   for (const it of L.items) {
-    if (it.kind === 'inst') drawInst(it.obj, labelled || big);
+    if (it.kind === 'inst') drawInst(it.obj, labeled || big);
     else if (it.kind === 'part' && it.obj.kind !== 'DIODE' && it.w * S.s < 0.8 && it.h * S.s < 0.8) continue;   // smaller than a pixel: its wiring shows it
     else if (vis(it.ax - 4, it.ay - 4, it.w + 8, it.h + 12)) (it.kind === 'gate' ? drawGate : drawPart)(it);
   }
@@ -3200,38 +3289,54 @@ function layMatrix(I, items, ports, dio, tier, pad, fz, lh) {
   const H = Math.max(ribbon + colsN.length * 5, ey) + pad + 10;
   I.L = { w: W, h: H, items, ports, segs, vias, tier, pad, fz, name, gates: 0 };
 }
-/* what the buttons switch: lamps, copper coloured by its 1s, gate symbols filled while their output is 1, block names */
+/* what the buttons switch: lamps, copper colored by its 1s, gate symbols filled while their output is 1, block names */
 const LOOK = { lights: true, leds: true, traces: false, gates: false, labels: true };
 const BLUE = { on: '#2e8bff', hot: '#a8d4ff', off: '#0a1a30', rgb: '30,120,255' };
 
 /* No loose ends.  A line stays on top of the board where nothing is in its way, there is a hole wherever it changes sides, a
    supply line ends at its last part, and every end at 5 V or 0 V shows its hole down to that layer from as far away as the
    line itself can be seen.  `key` tells the lines apart. */
-const holeR = (s) => Math.min(3, Math.max(1.6, 1.7 / s));
-function tidy(segs, vias, key, power, signal) {
+const HOLER = 0.9, holeR = (s) => Math.min(3, Math.max(1.2, 2.2 / s));   // a hole that joins the two sides: 0.65 mm across, as any board house makes them; one that ends in the 5 V or 0 V plane is drawn larger from afar
+function tidy(segs, vias, key, power, signal, w, legs) {
   const E = 0.05, on = (q, x, y) => x > Math.min(q[0], q[2]) - E && x < Math.max(q[0], q[2]) + E && y > Math.min(q[1], q[3]) - E && y < Math.max(q[1], q[3]) + E;
   const meets = (a, b) => Math.min(Math.max(a[0], a[2]), Math.max(b[0], b[2])) - Math.max(Math.min(a[0], a[2]), Math.min(b[0], b[2])) > -0.8 && Math.min(Math.max(a[1], a[3]), Math.max(b[1], b[3])) - Math.max(Math.min(a[1], a[3]), Math.min(b[1], b[3])) > -0.8;
   for (const a of segs) if (a[4] === 1 && !segs.some((b) => b[4] === 0 && key(b) !== key(a) && meets(a, b))) a[4] = 0;
   for (const a of segs) if (power(a) && a[1] === a[3]) for (const e of [0, 2]) {   // a supply line that runs on past its last part
-    const x = a[e], y = a[1]; if (vias.some((v) => Math.abs(v[0] - x) < E && Math.abs(v[1] - y) < E) || segs.some((q) => q !== a && key(q) === key(a) && on(q, x, y))) continue;
+    const x = a[e], y = a[1]; if (x === 0 || x === w || legs.some(([p, q]) => Math.abs(p - x) < 1.2 && Math.abs(q - y) < 1.3)) continue;   // it goes on outside the part, or stands under a leg
+    if (vias.some((v) => Math.abs(v[0] - x) < E && Math.abs(v[1] - y) < E) || segs.some((q) => q !== a && key(q) === key(a) && on(q, x, y))) continue;
     const xs = [...vias.map((v) => [v[0], v[1]]), ...segs.filter((q) => q !== a && key(q) === key(a)).flatMap((q) => [[q[0], q[1]], [q[2], q[3]]])].filter(([px, py]) => Math.abs(py - y) < E && on(a, px, py)).map(([px]) => px); if (xs.length) a[e] = xs.reduce((m, v) => (Math.abs(v - x) < Math.abs(m - x) ? v : m));
   }
   const holes = []; for (const a of segs) if (a[4] === 1) for (const b of segs) if (b[4] === 0 && key(a) === key(b)) for (const [x, y] of [[a[0], a[1]], [a[2], a[3]], [b[0], b[1]], [b[2], b[3]]]) if (on(a, x, y) && on(b, x, y) && !holes.some((h) => Math.abs(h[0] - x) < 0.5 && Math.abs(h[1] - y) < 0.5)) holes.push([x, y, a]);
   return holes.map(([x, y, a]) => signal(x, y, a));
 }
+/* the legs stand on the top: a line that comes to one on the bottom surfaces just before it */
+function surface(segs, vias, legs, key) {
+  const holes = [], on = (q, [x, y]) => Math.min(Math.max(q[0], q[2]), x + 1.1) >= Math.max(Math.min(q[0], q[2]), x - 1.1) - 0.01 && Math.min(Math.max(q[1], q[3]), y + 1.2) >= Math.max(Math.min(q[1], q[3]), y - 1.2) - 0.01;
+  for (const p of legs) {
+    const at = segs.filter((q) => on(q, p)); if (!at.length || at.some((q) => !q[4])) continue; const a = at[0], e = Math.abs(a[1] - p[1]) < Math.abs(a[3] - p[1]) ? 0 : 2, x = a[e], y = a[e + 1], d = Math.sign(a[3 - e] - y), far = Math.abs(a[3 - e] - y), s = a.slice();
+    if (far < 2.2) { holes.push([x, y, a]); continue; } a[e + 1] = y + 1.1 * d; s[0] = s[2] = x; s[1] = y; s[3] = y + 1.1 * d; s[4] = 0; segs.push(s); holes.push([x, y + 1.1 * d, a]);
+  }
+  return holes;
+}
+/* where the legs of the transistors [x, y, flipped] stand: a corner there stays square */
+const fetPads = (list) => list.flatMap(([x, y, up]) => { const d = up ? -1 : 1; return [[x - 2.6, y - d * 3.5], [x + 2.6, y - d * 3.5], [x, y + d * 3.5]]; });
 { const done = finishLay; finishLay = (T) => {
-  done(T); const pw = T.vias.filter((v) => v[3] === 1); T.vias = [...pw, ...tidy(T.segs, pw, (q) => q[5], (q) => q[5] === T.k.VDD || q[5] === T.k.GND, (x, y, a) => [x, y, a[5], 0]).filter((h) => !pw.some((v) => Math.hypot(v[0] - h[0], v[1] - h[1]) < 1))];
+  done(T); const pw = T.vias.filter((v) => v[3] === 1);
+  for (const [x, y, k] of pw) for (const q of T.segs) if (q[5] === k) for (const e of [0, 2]) if (q[0] === q[2] ? q[0] === x && Math.abs(q[e + 1] - y) < 1.6 : q[1] === y && Math.abs(q[e] - x) < 1.6) { q[e] = x; q[e + 1] = y; }   // a supply line runs right into its hole
+  T.vias = [...pw, ...tidy(T.segs, pw, (q) => q[5], (q) => q[5] === T.k.VDD || q[5] === T.k.GND, (x, y, a) => [x, y, a[5], 0], T.w, fetPads(T.fets)).filter((h) => !pw.some((v) => Math.hypot(v[0] - h[0], v[1] - h[1]) < 1))];
+  T.vias.push(...surface(T.segs, T.vias, fetPads(T.fets), (q) => q[5]).map(([x, y, a]) => [x, y, a[5], 0]));
+  bevel(T.segs, [...T.vias, ...fetPads(T.fets), ...T.chips.flatMap(([, x, y, up]) => (up ? [[x, y - 3], [x, y + 3]] : [[x - 3, y], [x + 3, y]]))], (q) => q[5], 1.6);
   const edge = (q) => q[0] === 0 || q[2] === 0 || q[0] === T.w || q[2] === T.w; T.byLayer = [T.segs.filter((q) => q[4] === 1), T.segs.filter((q) => q[4] === 0)]; T.edgeByLayer = T.byLayer.map((l) => l.filter(edge)); return T; }; }
 drawVias = (T, s) => {
   for (const pw of [0, 1]) {
-    if (!pw && s <= 0.9) continue; ctx.beginPath(); let any = false; const r = pw ? holeR(s) : 1.3;
+    if (!pw && s <= 0.9) continue; ctx.beginPath(); let any = false; const r = pw ? holeR(s) : HOLER;
     for (const v of T.vias) { if (v[3] !== pw) continue; ctx.moveTo(v[0] + r, v[1]); ctx.arc(v[0], v[1], r, 0, 6.29); any = true; } if (!any) continue;
     ctx.fillStyle = pw ? '#1d2a22' : COL.board; ctx.fill(); ctx.strokeStyle = COL.via; ctx.lineWidth = Math.max(pw ? 0.7 : 0.4, (pw ? 0.9 : 0.6) / s); ctx.stroke();
   }
 };
 
 /* The LEDs: one small SMD LED with its resistor on the output of every gate and every register cell, lit while that output
-   is a 1.  Its colour says what kind of gate it is; blue is kept for the transistors.  [name, lit, middle, off, rgb] */
+   is a 1.  Its color says what kind of gate it is; blue is kept for the transistors.  [name, lit, middle, off, rgb] */
 const LEDS = { and: ['AND', '#25e85c', '#dcffe6', '#0f3a1c', '37,232,92'], or: ['OR', '#ffd21a', '#fff6cf', '#3d3208', '255,210,26'], xor: ['XOR', '#ff57d0', '#ffe3f7', '#3f1433', '255,87,208'],
   not: ['NOT', '#f4f4ee', '#ffffff', '#3a3c3a', '240,240,230'], mem: ['memory', '#ff3b2f', '#ffe8de', '#4a1611', '255,59,47'], line: ['line', '#ff9420', '#ffe9c9', '#40240a', '255,148,32'] };
 const LEDOF = { AND: 'and', NAND: 'and', OR: 'or', NOR: 'or', XOR: 'xor', NOT: 'not', BUF: 'not' };
@@ -3239,15 +3344,17 @@ const LEDON = {}, LEDOFF = []; for (const k in LEDS) LEDON[k] = [];
 { const bare = gateGeo;      // output -> LED -> 1 kΩ -> 0 V, in the free corner of the gate below its output line
   gateGeo = (p) => {
     const g = bare(p), y = g.out[1], x = g.cols[g.cols.length - 1].x + 12.2, o = [g.outIdx, 0], seg = (y1, y2, n) => g.segs.push([x, y1, x, y2, 0, n[0], n[1]]);
-    seg(y, y + 1, o); seg(y + 7.8, y + 9, [-2, 0]); seg(y + 13, y + 14, [1, 0]); g.vias.push([x, y + 15.3, 1, 0, 1]);
-    const pw = g.vias.filter((v) => v[4] === 1); g.vias = [...pw, ...tidy(g.segs, pw, (q) => q[5] * 2 + q[6], (q) => !q[6] && (q[5] === 0 || q[5] === 1), (sx, sy, a) => [sx, sy, a[5], a[6]])];
+    seg(y, y + 1, o); seg(y + 7.8, y + 9, [-2, 0]); seg(y + 13, y + 15.3, [1, 0]); g.vias.push([x, y + 15.3, 1, 0, 1]);
+    const pw = g.vias.filter((v) => v[4] === 1), legs = fetPads(g.cols.flatMap((c) => [[c.x, g.py, false], [c.x, g.ny, true]])); g.vias = [...pw, ...tidy(g.segs, pw, (q) => q[5] * 2 + q[6], (q) => !q[6] && (q[5] === 0 || q[5] === 1), (sx, sy, a) => [sx, sy, a[5], a[6]], g.w, legs)];
+    g.vias.push(...surface(g.segs, g.vias, legs, (q) => q[5] * 2 + q[6]).map(([sx, sy, a]) => [sx, sy, a[5], a[6]]));
+    bevel(g.segs, [...g.vias, ...legs, [x, y + 1], [x, y + 7.8], [x, y + 9], [x, y + 13]], (q) => q[5] * 2 + q[6], 1.6);
     return Object.assign(g, { led: [x, y + 4.4], res: [x, y + 11] });
   }; }
 /* a part made of gates that has one output (oscillator, power-on reset, debounce) gets its LED behind that output */
 function ledTail(T, kind = 'not') {
   if (T.tail) return T; const o = T.k.o, y = T.pinY.o, x = T.w + 1, w = T.w + 9, end = (q) => (q[0] === T.w ? 0 : q[2] === T.w ? 2 : -1);
   for (const q of T.segs) if (q[5] === o && end(q) >= 0) q[end(q)] = w;
-  T.segs.push([x, y, x, y + 1.6, 0, o], [x, y + 7.4, x, y + 9, 0, T.k.INT], [x, y + 14.9, x, y + 16.4, 0, T.k.GND]); T.vias.push([x, y + 17.4, T.k.GND, 1]);
+  T.segs.push([x, y, x, y + 1.6, 0, o], [x, y + 7.4, x, y + 9, 0, T.k.INT], [x, y + 14.9, x, y + 17.4, 0, T.k.GND]); T.vias.push([x, y + 17.4, T.k.GND, 1]);
   T.chips.push(['LED', x, y + 4.5, true, o, kind], ['R', x, y + 12, true, -1, '102']);
   const h = Math.max(T.h, y + 20), edge = (q) => q[0] === 0 || q[2] === 0 || q[0] === w || q[2] === w;
   T.byLayer = [T.segs.filter((q) => q[4] === 1), T.segs.filter((q) => q[4] === 0)]; T.edgeByLayer = T.byLayer.map((l) => l.filter(edge));
@@ -3287,7 +3394,7 @@ function led(x, y, i, kind, vert = true, L = 6.8, W = 4.2) {
 }
 { const chip = drawChip; drawChip = (c, st, s, fine) => { if (c[0] !== 'LED') chip(c, st, s, fine); }; }   // the LEDs of parts are drawn by led() too
 const fresh = (i) => calm && i >= 0 && NOW - NETT[i] < 170;
-/* a lamp for a part (w, h: its size on the board) centred at (cx, cy) */
+/* a lamp for a part (w, h: its size on the board) centered at (cx, cy) */
 function lamp(cx, cy, w, h, i, dark = true) {
   const s = S.s, on = stateOf(i) === 1; if (!on && !dark) return;
   const lw = Math.min(9, Math.max(2, w * s * 0.7)) / s, lh = Math.min(7, Math.max(2, h * s * 0.7)) / s;
@@ -3335,10 +3442,10 @@ function paintLights() {
     ctx.strokeStyle = '#a9d3ff'; ctx.lineWidth = Math.max(0.3, 0.8 / s); ctx.beginPath(); ctx.roundRect(cx - 4, cy - 2.3, 8, 4.6, 0.7); ctx.stroke();
   }; }
 
-/* copper of a block: plain (its paths are kept), or coloured by its 1s as on the first board when Traces is on */
-{ const coloured = drawSegs;
+/* copper of a block: plain (its paths are kept), or colored by its 1s as on the first board when Traces is on */
+{ const colored = drawSegs;
   drawSegs = (I) => {
-    if (LOOK.traces) { coloured(I); return; }
+    if (LOOK.traces) { colored(I); return; }
     const L = I.L, s = S.s;
     if (!L.plain) {
       const P = (L.plain = [new Path2D(), new Path2D(), new Path2D(), new Path2D()]), a = 2.4;
@@ -3346,7 +3453,7 @@ function paintLights() {
         const p = P[g[4] ? 1 : 0]; p.moveTo(I.ax + g[0], I.ay + g[1]); p.lineTo(I.ax + g[2], I.ay + g[3]);
         if (g[6] === 2 && g[0] !== g[2]) { const d = Math.sign(g[2] - g[0]), x = I.ax + g[2], y = I.ay + g[3]; P[2].moveTo(x, y); P[2].lineTo(x - d * a * 1.6, y - a * 0.8); P[2].lineTo(x - d * a * 1.6, y + a * 0.8); P[2].closePath(); }
       }
-      for (const v of L.vias) if (!v[3]) { P[3].moveTo(I.ax + v[0] + 1.5, I.ay + v[1]); P[3].arc(I.ax + v[0], I.ay + v[1], 1.5, 0, 6.29); }
+      for (const v of L.vias) if (!v[3]) { P[3].moveTo(I.ax + v[0] + HOLER, I.ay + v[1]); P[3].arc(I.ax + v[0], I.ay + v[1], HOLER, 0, 6.29); }
     }
     ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1.1, 0.75 / s);
     ctx.strokeStyle = s < 0.15 ? PLAIN.far : PLAIN.bot; ctx.stroke(L.plain[1]); ctx.strokeStyle = s < 0.15 ? PLAIN.far : PLAIN.top; ctx.stroke(L.plain[0]);
@@ -3355,7 +3462,8 @@ function paintLights() {
       for (const g of L.segs) if (g[5] === pinnedNet) { ctx.moveTo(I.ax + g[0], I.ay + g[1]); ctx.lineTo(I.ax + g[2], I.ay + g[3]); any = true; }
       if (any) { ctx.strokeStyle = COL.pin; ctx.lineWidth = Math.max(0.7, 0.75 / s) * 3; ctx.stroke(); }
     }
-    if (s > 0.5) { ctx.fillStyle = PLAIN.top; ctx.fill(L.plain[2]); ctx.fill(L.plain[3]); }
+    if (s > 0.5) { ctx.fillStyle = PLAIN.top; ctx.fill(L.plain[2]); }
+    if (s > 0.9) { ctx.fillStyle = COL.board; ctx.fill(L.plain[3]); ctx.strokeStyle = COL.via; ctx.lineWidth = Math.max(0.4, 0.6 / s); ctx.stroke(L.plain[3]); }   // the holes, like those in the gates
     if (s > 0.2) {
       const r = holeR(s);
       for (const v of L.vias) if (v[3]) {
@@ -3364,9 +3472,9 @@ function paintLights() {
       }
     }
   };
-  const colouredLead = lead;
+  const coloredLead = lead;
   lead = (x1, y1, x2, y2, i) => {
-    if (LOOK.traces) { colouredLead(x1, y1, x2, y2, i); return; }
+    if (LOOK.traces) { coloredLead(x1, y1, x2, y2, i); return; }
     ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.strokeStyle = i === pinnedNet ? COL.pin : PLAIN.top; ctx.lineWidth = Math.max(1.1, 0.75 / S.s); ctx.stroke();
   }; }
 
@@ -3389,7 +3497,7 @@ drawGate = (it) => {
     ctx.beginPath(); ctx.moveTo(x + sg[0], y + sg[1]); ctx.lineTo(x + sg[2], y + sg[3]); ctx.stroke();
   }
   ctx.globalAlpha = 1;
-  if (detail) for (const pw of [0, 1]) { if (!pw && s <= 0.9) continue; const r = pw ? holeR(s) : 1.3; ctx.beginPath(); for (const v of g.vias) if ((v[4] === 1) === !!pw) { ctx.moveTo(x + v[0] + r, y + v[1]); ctx.arc(x + v[0], y + v[1], r, 0, 6.29); } ctx.fillStyle = pw ? '#1d2a22' : COL.board; ctx.fill(); ctx.strokeStyle = COL.via; ctx.lineWidth = Math.max(pw ? 0.7 : 0.4, (pw ? 0.9 : 0.6) / s); ctx.stroke(); }
+  if (detail) for (const pw of [0, 1]) { if (!pw && s <= 0.9) continue; const r = pw ? holeR(s) : HOLER; ctx.beginPath(); for (const v of g.vias) if ((v[4] === 1) === !!pw) { ctx.moveTo(x + v[0] + r, y + v[1]); ctx.arc(x + v[0], y + v[1], r, 0, 6.29); } ctx.fillStyle = pw ? '#1d2a22' : COL.board; ctx.fill(); ctx.strokeStyle = COL.via; ctx.lineWidth = Math.max(pw ? 0.7 : 0.4, (pw ? 0.9 : 0.6) / s); ctx.stroke(); }
   g.ins.forEach(([px, py_], k) => lead(x + px, y + py_, x + g.x0 + 5, y + py_, g.insIdx[k]));
   lead(x + g.bodyEnd + (g.inv ? 6 : 0), y + g.h / 2, x + g.w, y + g.h / 2, g.outIdx);
   ctx.globalAlpha = s < 0.5 ? 0.5 : 0.85; silk(0.9); gateShape(x, y, g); ctx.globalAlpha = 1;
@@ -3530,7 +3638,7 @@ Object.assign(LAYFETS, { FLASH: () => 1, WRITER: () => 1 });
       ctx.save(); ctx.translate(0, 12);
       ctx.fillStyle = '#d9c38a'; for (const lx of [18, 30, 42]) rr(lx - 2, 23.2, 4, 4, 0.6);          // solder pads
       ctx.fillStyle = lgrad('swlegs', 0, 21, 0, 26.5, TIN); for (const lx of [18, 30, 42]) rr(lx - 1.1, 21, 2.2, 5.5, 0.3);
-      ctx.fillStyle = fine ? lgrad('swbody', 0, 3, 0, 23, MOULD) : '#222'; rr(9, 3, 42, 20, 2); if (fine) sheen(9, 3, 42);
+      ctx.fillStyle = fine ? lgrad('swbody', 0, 3, 0, 23, MOLD) : '#222'; rr(9, 3, 42, 20, 2); if (fine) sheen(9, 3, 42);
       ctx.fillStyle = '#070707'; rr(12, 8, 36, 10, 1.6);
       if (on) { ctx.fillStyle = 'rgba(46,139,255,.55)'; rr(12.6, 8.6, 18, 8.8, 1.2); }                 // the slot the knob has left shows blue for a 1
       ctx.fillStyle = fine ? lgrad('swknob', 0, 7, 0, 19, TIN) : '#c8c8c8'; rr(on ? 31 : 13, 6.4, 16, 13.2, 1.6);
@@ -3540,7 +3648,7 @@ Object.assign(LAYFETS, { FLASH: () => 1, WRITER: () => 1 });
     print(String(p.mark), 15, 11, 13);
   }; }
 
-/* the parts of a flash memory, and connectors.  A memory transistor that holds a 1 carries a red mark, the colour of
+/* the parts of a flash memory, and connectors.  A memory transistor that holds a 1 carries a red mark, the color of
    every cell that remembers; it shines blue while it is read */
 const FL1 = [];
 { const base = drawPart, near = (x1, y1, x2, y2) => { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }, copper = (st) => { ctx.lineCap = 'round'; ctx.lineWidth = Math.max(0.9, 0.7 / S.s); ctx.strokeStyle = LOOK.traces && st === 1 ? COL.litTop : LOOK.traces ? COL.cuTop : PLAIN.top; }, st = (n) => stateOf(nidx(n)),
@@ -3654,7 +3762,7 @@ function resize() {
 function buttons(places) {
   const bar = $('.tools'), add = (id, text, title) => H('button', { type: 'button', id, title }, bar, text);
   for (const [id, text, title, go] of places) add(id, text, title).addEventListener('click', go);
-  for (const [k, text, title] of [['leds', 'LEDs', 'The LED on the output of every gate and register cell; its colour is the kind of gate'], ['lights', 'Transistors', 'The switched-on transistors of every gate that puts out a 1 shine blue'], ['traces', 'Traces', 'Copper turns orange while it carries a 1'], ['gates', 'Gates', 'Gate symbols fill in while their output is 1'], ['labels', 'Labels', 'Block names over the board']]) {
+  for (const [k, text, title] of [['leds', 'LEDs', 'The LED on the output of every gate and register cell; its color is the kind of gate'], ['lights', 'Transistors', 'The switched-on transistors of every gate that puts out a 1 shine blue'], ['traces', 'Traces', 'Copper turns orange while it carries a 1'], ['gates', 'Gates', 'Gate symbols fill in while their output is 1'], ['labels', 'Labels', 'Block names over the board']]) {
     const b = add('t_' + k, text, title); b.classList.add('tog'); b.setAttribute('aria-pressed', String(LOOK[k]));
     b.addEventListener('click', () => { LOOK[k] = !LOOK[k]; b.setAttribute('aria-pressed', String(LOOK[k])); legend(); requestDraw(); });
   }
@@ -3678,7 +3786,7 @@ fitRect = (x, y, w, h, margin = 1.12) => { const T = MC.top.L, r = x + w > T.w *
 
 /* ---------------------------------------------------------------- beside the board: what the lights say in everyday numbers.
    The green board is the machine and holds nothing but its parts.  Help for the reader stands to the right of it, level with
-   the lights it is about, in plain grey and white.  ASIDE: { w, rows: () => [{ y0, y1, t: [[text, x, y, size, color], ...] }] }
+   the lights it is about, in plain gray and white.  ASIDE: { w, rows: () => [{ y0, y1, t: [[text, x, y, size, color], ...] }] }
    in board units; y0 to y1 is the height a reading speaks for, and gets a bracket. */
 let ASIDE = null; MC.top.t.level = 'the whole machine';
 const ASIDE_GAP = 46, ASIDE_FONT = 'system-ui, "Segoe UI", Roboto, "Noto Sans", sans-serif', asideW = () => ASIDE ? ASIDE_GAP + ASIDE.w : 0;
@@ -3694,7 +3802,7 @@ function drawAside() {
 function reading(y0, y1, big, small, fz, fs, ink = 'big') { const y = (y0 + y1) / 2 + fz * 0.36 - fs * 0.62; return { y0, y1, t: [[big, 0, y, fz, ink], [small, 0, y + fs * 1.35, fs, 'small']] }; }
 /* lay the board out, count its parts, and show the whole of it clear of the buttons */
 function startBoard(places) {
-  lay(MC.top); place(MC.top, 0, 0); indexGates();
+  lay(MC.top); neat(MC.top); place(MC.top, 0, 0); indexGates();
   buttons(places); new ResizeObserver(resize).observe($('#stage')); resize(); Object.assign(S, wholeRect());
   $('#fitB').addEventListener('click', () => { if (innerWidth < 900) $('#info').hidden = true; });   // on a small screen the card would cover the panel
   $('#hideF').addEventListener('click', () => showPanel(false)); $('#showF').addEventListener('click', () => showPanel(true));
@@ -3786,7 +3894,7 @@ function pile(I, items, ports, tier, pad, order, w, G, more) {
 function columns(I, items, ports, tier, pad, cols, o = {}) {
   const W = wires(), by = (n) => { const it = items.find((x) => x.name === n); if (!it) throw new Error(I.type + ' has no ' + n); return it; }, net = (l) => R(I.n(l)), n = cols.length, TS = o.titles || 0, gap = (o.gap || 18) + TS, C = cols.map((c) => c.map(by)), notes = [], out = [];
   const nets = new Map(), get = (k) => { let q = nets.get(k); if (!q) nets.set(k, (q = { n: k, ch: new Map() })); return q; };
-  // heights: a block moves down a little if a pin of it would meet a different line of its neighbour across the channel
+  // heights: a block moves down a little if a pin of it would meet a different line of its neighbor across the channel
   let foot = 0; const right = C.map(() => []);
   C.forEach((col, c) => { let y = TS + (o.drop && o.drop[c] || 0); for (const b of col) {
     const mine = b.pins.filter((p) => p.x === 0), hit = (v) => c && mine.some((p) => right[c - 1].some(([t, m]) => m !== p.net && Math.abs(t - v - p.y) < 4.4)); let t = 0; while (hit(y) && t++ < 3000) y += 0.5; b.y = y;
@@ -3813,6 +3921,59 @@ function columns(I, items, ports, tier, pad, cols, o = {}) {
   finish(I, W, w, H, items, out, tier, pad, 20, { titleAt: [0, 0, 0], notes, titles: TS }); if (o.flow) o.flow(I.L, W, by);
 }
 
+const ROUTES = {"15ynx71":"2:Hkq9,0,c1c!;3:Hno8,0,c1c!;4:Hhk8,0,c1c!;5:Hoew,0,c1c!","1bu9f42":"0:Hth4,77j2,786o!H1m2a,77j2,786o!H2kfs,6pfo,77j2H2umv,77j2,786o!H3pxo,77j2,786o!H46lo,77j2,786o!H4p4c,77j2,b65s!H66lw,b5i6,b65s!H8m28,1crk,77j2H9by1,1crk,1e5k!V1crk,8m28,9by1V77j2,th4,8m28Vb5i6,4p4c,66lw;2:Hvze,77re,786o!H1okk,77re,786o!H2jo0,6pfo,77reH2r9w,77re,786o!H3sfy,77re,786o!H493y,77re,786o!H57n0,77re,b65s!H6946,b5qi,b65s!H7f26,77re,786o!H8mve,1dqa,77reH9bel,1dqa,1e5k!V1dqa,8mve,9belV77re,vze,8mveVb5qi,57n0,6946;r:H1k68,6rd4,6pfo!H3r5a,6pfo,6rd4V6rd4,1k68,3r5a;s:H1kk4,6r4s,6pfo!H3y0i,6pfo,6r4sV6r4s,1kk4,3y0i;t:H1ky0,6qjy,6pfo!H3qlu,6pfo,6qjyV6qjy,1ky0,3qlu;u:H1lbw,6qbm,6pfo!H3v06,6pfo,6qbmV6qbm,1lbw,3v06;v:H1lps,6q3a,6pfo!H3ugq,6pfo,6q3aV6q3a,1lps,3ugq;11:H2iw8,6puy,6pfo!Hae0q,6pfo,6puyV6puy,2iw8,ae0q","1crrb37":"1:H6m2,fb4,1f5oH9ii,ct4,fb4H9ii,1f5o,1fp4!Vfb4,6m2,9iiV1f5o,6m2,9ii;3:Hcvm,qcc,rmgHdkm,g04,qccHdv6,rmg,1e8cHfua,ct4,g04Hfua,1e8c,1fp4!Vg04,dkm,fuaVqcc,cvm,dkmVrmg,cvm,dv6V1e8c,dv6,fua;4:H7ia,r1c,rbc!H7ia,11u8,1248!Hf82,11u8,1248!Hjgu,5w8,ggsHk5u,jg,668!Hkx2,0,jgHkx2,ggs,11u8Hlju,ggs,gqs!Hlju,r1c,rbc!Hmxu,11u8,1248!Hskm,r1c,rbc!Htym,11u8,1248!Hy7e,5w8,668!Vjg,k5u,kx2V5w8,jgu,y7eVggs,jgu,ljuVr1c,7ia,skmV11u8,7ia,tym;5:Hkic,4qk,668!Ho0q,0,4qkHrj4,4qk,668!V4qk,kic,rj4;6:Hkge,dt8,11dkHls6,11dk,1e8cHmik,dck,dt8Hmik,1e8c,1fp4!Vdt8,kge,mikV11dk,kge,ls6V1e8c,ls6,mik;7:H7ia,g8g,gqs!Hdu2,g8g,qt0Hej2,qt0,rbc!Hjmv,0,578Hq0y,578,g8gHr6m,578,668!Hskm,g8g,gqs!V578,jmv,r6mVg8g,7ia,skmVqt0,du2,ej2;8:Hrvm,dt8,11lwHt2e,11lw,1f5oHtjc,dck,dt8Htjc,1f5o,1fp4!Vdt8,rvm,tjcV11lw,rvm,t2eV1f5o,t2e,tjc;9:H7us,fjg,gqs!Hevk,fjg,gqs!Hj06,578,fjgHj3f,0,578Hyjw,4yw,668!V4yw,j3f,yjwV578,j06,j3fVfjg,7us,j06;a:Hywe,ggs,11u8H10k4,dck,ggsH10k4,11u8,1fp4!Vggs,ywe,10k4V11u8,ywe,10k4;b:H6ue,om4,1db0H9v0,nx4,om4Ha1y,1db0,1fp4!Vom4,6ue,9v0V1db0,6ue,a1y;c:Hej2,ggs,gqs!Hise,5fk,ggsHp28,0,5fkHzle,frs,gqs!V5fk,ise,p28Vfrs,ise,zleVggs,ej2,ise;d:Hdkm,qko,12fcHeaq,12fc,1f5oHgvs,nx4,qkoHgvs,1f5o,1fp4!Vqko,dkm,gvsV12fc,dkm,eaqV1f5o,eaq,gvs;e:Hlwc,fjg,gqs!Hqhm,5nw,fjgHsx4,0,5nwHsx4,fjg,gqs!Hzxw,fjg,gqs!V5nw,qhm,sx4Vfjg,lwc,zxw;f:Hkoq,qt0,11lwHm1m,11lw,1f5oHnwk,nx4,qt0Hnwk,1f5o,1fp4!Vqt0,koq,nwkV11lw,koq,m1mV1f5o,m1m,nwk;g:Huxc,nx4,r1cHuxc,1f5o,1fp4!Hzly,r1c,1f5oVr1c,uxc,zlyV1f5o,uxc,zly;h:H11y4,nx4,1fp4!;i:H6ue,5w8,odsH7us,ods,rbc!Hbd6,0,5w8Hevk,ods,rbc!V5w8,6ue,bd6Vods,6ue,evk;j:H9v0,yho,11lwHale,1f5o,1fp4!He2e,11lw,1f5oV11lw,9v0,e2eV1f5o,ale,e2e;k:Hek6,11lw,1c5cHgvs,yho,11lwHhf8,1c5c,1fp4!V11lw,ek6,gvsV1c5c,ek6,hf8;l:Hj8i,5nw,g04Hkoq,g04,qkoHlwc,0,5nwHlwc,qko,rbc!V5nw,j8i,lwcVg04,j8i,koqVqko,koq,lwc;m:Hm9y,11lw,1bx0Hnwk,yho,11lwHog0,1bx0,1fp4!V11lw,m9y,nwkV1bx0,m9y,og0;n:Hq9a,5fk,ggsHrna,ggs,qt0Hsx4,qt0,rbc!Htgk,0,5fkV5fk,q9a,tgkVggs,q9a,rnaVqt0,rna,sx4;o:Htaq,11lw,1bgcHuxc,yho,11lwHvgs,1bgc,1fp4!V11lw,taq,uxcV1bgc,taq,vgs;p:H65e,5fk,11lwH7us,11lw,1248!H81q,0,5fkV5fk,65e,81qV11lw,65e,7us;q:H6dq,5nw,zvoH87a,zvo,1248!H8l6,0,5nwV5nw,6dq,8l6Vzvo,6dq,87a;s:Hcvm,5nw,h1wHdca,h1w,11dkHfkk,0,5nwHfkk,11dk,1248!V5nw,cvm,fkkVh1w,cvm,dcaV11dk,dca,fkk;t:Hd52,5w8,zf0Hfx2,zf0,1248!Hg40,0,5w8V5w8,d52,g40Vzf0,d52,fx2;v:Hnac,0,5nwHnac,11dk,1248!Hpsm,5nw,g04Hr6m,g04,11dkV5nw,nac,psmVg04,psm,r6mV11dk,nac,r6m;x:Hub4,0,5nwHub4,11u8,1248!Hxie,5nw,ggsHy7e,ggs,11u8V5nw,ub4,xieVggs,xie,y7eV11u8,ub4,y7e","1oh9d0s":"0:H3fm,2qc,ac8H43i,2qc,30c!H4g0,ac8,c44!Hb5o,ac8,c44!Heq5,0,2qcHguy,ac8,n6gHkcx,n6g,nx4!Hvzo,ac8,c44!V2qc,3fm,eq5Vac8,3fm,vzoVn6g,guy,kcx;4:H43i,nn4,nx4!Hbi6,nn4,nx4!He6p,0,2i0Hg4u,2i0,30c!Hgfy,bu4,nn4Hlhm,2i0,bu4Ho8i,bu4,c44!V2i0,e6p,lhmVbu4,gfy,o8iVnn4,43i,gfy;5:Hi52,96k,9n8Hk0f,nes,nx4!Hnei,9n8,nesHvn6,9n8,c44!V9n8,i52,vn6Vnes,k0f,nei;7:Hjnx,nn4,nx4!Hn66,b18,nn4Ho5q,96k,b18Vb18,n66,o5qVnn4,jnx,n66;b:Hi7u,yr4,z14!Hqxq,kiw,yr4Vyr4,i7u,qxq;c:Hd5w,jag,nesHikc,nes,z14!Vnes,d5w,ikc;g:Hat6,xpw,z14!Hjvk,jag,my4Hpa0,xpw,z14!Hq09,my4,y6kVmy4,jvk,q09Vxpw,at6,pa0Vy6k,pa0,q09","1tsza50":"6:H3mu,bpo,byk!H7dp,0,2qcH8l6,2qc,bpoHb4k,bpo,byk!V2qc,7dp,8l6Vbpo,3mu,b4k","1xl2b7w":"0:H5hi,2qc,38o!H6j0,14rs,15ig!Hdoi,bls,14rsHfbo,bls,c44!Hfbo,nck,qp4!Hgm7,0,blsHo4c,14rs,15ig!Hwx0,bls,c44!V2qc,5hi,gm7Vbls,doi,wx0Vnck,doi,fboV14rs,6j0,o4c;2:H66i,1504,15ig!Hbi6,2yo,38o!Hjk6,0,2yoHmh6,asw,1504Hmui,2yo,aswHnru,asw,c44!Hnru,nck,qp4!Hwki,asw,c44!V2yo,bi6,muiVasw,mh6,wkiVnck,mh6,nruV1504,66i,mh6;3:H4la,asw,ogkH66i,asw,c44!H66i,ogk,qp4!Hdg6,ogk,1248Hdie,9ew,aswHez6,asw,c44!Hez6,ogk,qp4!Hez6,1248,15ig!Hnru,1248,15ig!Vasw,4la,ez6Vogk,4la,ez6V1248,dg6,nru;4:H4tm,qf4,11xkH5u0,o88,qp4!H5u0,11xk,15ig!Hda2,akk,o88Hdg6,0,2i0Hemo,o88,qp4!Hgdv,2i0,akkHhiu,2i0,38o!Hnfc,o88,qp4!V2i0,dg6,hiuVakk,da2,gdvVo88,5u0,nfcVqf4,4tm,5u0V11xk,4tm,5u0;6:Hea6,1478,15ig!Hkau,0,2qcHm0i,akk,14jgHmey,2qc,akkHn2u,14jg,15ig!Hnji,2qc,38o!V2qc,kau,njiVakk,m0i,meyV1478,ea6,m0iV14jg,m0i,n2u;8:H4tm,bu4,nckH6vi,bu4,c44!H6vi,nck,qp4!H6vi,158g,15ig!Hd7u,qf4,158gHfo6,bu4,c44!Hfo6,qf4,qp4!Hfo6,158g,15ig!Hguj,1p4,bu4Hhfi,0,1p4Hogu,bu4,c44!Hogu,qf4,qp4!Hogu,158g,15ig!Hx9i,bu4,c44!V1p4,guj,hfiVbu4,4tm,x9iVnck,4tm,6viVqf4,6vi,oguV158g,6vi,ogu;b:Hm8u,q6s,1j3cHqh2,n2k,q6sHqh2,1j3c,1jms!Vq6s,m8u,qh2V1j3c,m8u,qh2;c:Hz9q,n2k,1jms!;d:H4tm,14jg,1he8H8vq,11nk,14jgH9f6,1he8,1jms!V14jg,4tm,8vqV1he8,4tm,9f6;e:Hdg6,13yw,1he8Hhoe,11nk,13ywHi7u,1he8,1jms!V13yw,dg6,hoeV1he8,dg6,i7u;f:Hqh2,11nk,158gHr0i,1j3c,1jms!Hut6,158g,1j3cV158g,qh2,ut6V1j3c,r0i,ut6","2kn9rp":"1:H4k6,6uo,efgH56y,bhc,bq8!H59q,53c,6uoH9jw,efg,fic!Hcoe,53c,5c8V5c8,59q,coeV6uo,4k6,59qVbhc,4k6,56yVefg,4k6,9jw;2:H4bu,6mc,j1kH56y,f9g,fic!H5p0,j1k,jag!H7qm,53c,6mcV6mc,4bu,7qmVf9g,4bu,56yVj1k,4bu,5p0;3:H59q,730,7bw!H7qm,730,7bw!H8f2,2oo,730Ha7i,0,2xk!Hcoe,2oo,2xk!Hf5a,2oo,2xk!V2oo,8f2,f5aV730,59q,8f2;4:H9jw,730,bq8!Ha7i,53c,730Hcwq,bhc,bq8!V730,9jw,a7iVbhc,9jw,cwq;5:Hd3o,j1k,jag!Hf5a,53c,j1kHggi,j1k,jag!Vj1k,d3o,ggi;7:H5p0,qdg,qmc!H7qm,9ho,qdgH91u,qdg,qmc!Vqdg,5p0,91u;8:H86q,e74,vekH9jw,dqg,e74H9jw,vek,vy0!Ve74,86q,9jwVvek,86q,9jw;9:H8f2,mto,t38H9jw,hik,mtoHa3c,t38,vy0!Vmto,8f2,9jwVt38,8f2,a3c;a:H4k6,lrc,vekH5p0,lao,lrcH5p0,vek,vy0!Vlrc,4k6,5p0Vvek,4k6,5p0;b:Hd3o,lao,vy0!;c:H5p0,p2s,q54H68g,vek,vy0!H7da,q54,vekVq54,5p0,7daVvek,68g,7da;d:Hams,9c4,b90Hams,vek,vy0!Hb86,b90,vekVb90,ams,b86Vvek,ams,b86","3sk5gj":"3:Hjpg,1em8,1fi6H19qy,4bu,1fi6H1ndv,4bu,58w!V4bu,19qy,1ndvV1fi6,jpg,19qy;4:Hxha,1em8,1f1iH1a7m,4tm,1f1iH1otl,4tm,58w!V4tm,1a7m,1otlV1f1i,xha,1a7m;5:Hqrm,1em8,1f9uH19za,4k6,1f9uH1oa5,4k6,58w!V4k6,19za,1oa5V1f9u,qrm,19za;8:H1o5a,1em8,1g08H2e6s,4bu,1g08H2rto,4bu,58w!V4bu,2e6s,2rtoV1g08,1o5a,2e6s;9:H21x4,1em8,1f1iH2eng,4tm,1f1iH2t9f,4tm,58w!V4tm,2eng,2t9fV1f1i,21x4,2eng;a:H1v7g,1em8,1f9uH2ef4,4k6,1f9uH2spz,4k6,58w!V4k6,2ef4,2spzV1f9u,1v7g,2ef4;d:H2sl4,1em8,1fi6H3iea,43i,1fi6H3w9j,43i,58w!V43i,3iea,3w9jV1fi6,2sl4,3iea;e:H36cy,1em8,1f1iH3iuy,4k6,1f1iH3xp9,4k6,58w!V4k6,3iuy,3xp9V1f1i,36cy,3iuy;f:H2zna,1em8,1f9uH3imm,4bu,1f9uH3x5t,4bu,58w!V4bu,3imm,3x5tV1f9u,2zna,3imm;m:H3j3a,4tm,1j7iH3xei,0,4tmH3xei,1j7i,1jms!V4tm,3j3a,3xeiV1j7i,3j3a,3xei;r:Hjpg,2t04,2tw2H2dcl,1is8,2tw2H2qzh,1is8,1jms!V1is8,2dcl,2qzhV2tw2,jpg,2dcl;s:Hxha,2t04,2tfeH2dt9,1j7i,2tfeH2sf8,1j7i,1jms!V1j7i,2dt9,2sf8V2tfe,xha,2dt9;t:Hqrm,2t04,2tnqH2dkx,1j0k,2tnqH2rvs,1j0k,1jms!V1j0k,2dkx,2rvsV2tnq,qrm,2dkx","frofpj":"0:H4f6,3t8,fygH5fa,3t8,438!H5fa,fyg,g7c!Hbr2,fyg,yl0Htns,yc4,zygHxie,zyg,10t0!V3t8,4f6,5faVfyg,4f6,br2Vyl0,br2,tnsVzyg,tns,xie;2:H64a,3t8,438!Hdi4,yc4,zygHjgu,zyg,10t0!Hky6,3t8,zygHlky,fyg,g7c!V3t8,64a,ky6Vfyg,ky6,lkyVzyg,di4,ky6;3:H6gs,3kw,438!Hcg2,3kw,ytcHlky,yc4,zygHqhm,zyg,10t0!V3kw,6gs,cg2Vytc,cg2,lkyVzyg,lky,qhm;4:H8h0,dqg,e74Hc6m,e74,zygHcg2,zyg,10t0!Htns,e74,g7c!Ve74,8h0,tnsVzyg,c6m,cg2;5:H5rs,fq4,g7c!Hdum,fq4,g7c!Hhw1,0,3kwHlxg,3kw,g7c!Hu0a,fq4,g7c!V3kw,hw1,lxgVfq4,5rs,u0a;6:H64a,efg,g7c!He74,efg,g7c!Hifh,0,efgHm9y,efg,g7c!Hucs,efg,g7c!Vefg,64a,ucs;7:H5rs,10j0,10t0!Hcsk,10j0,10t0!Hjtc,0,fygHjtc,10j0,10t0!Hjwe,fyg,10j0Hqu4,10j0,10t0!Hxuw,10j0,10t0!Vfyg,jtc,jweV10j0,5rs,xuw","hp2pcp":"0:H5nm,jg,3e8!Hnio,dck,g1s!Hrka,0,jgHuau,jg,q1sHvxg,dck,g1s!Hvxg,q1s,tv0!Hw08,jg,3e8!H14c8,dck,g1s!Vjg,5nm,w08Vdck,nio,14c8Vq1s,uau,vxg;2:H6cm,t4c,tv0!Hbze,1uo,3e8!Here,frs,g1s!Hgvs,1uo,frsHlky,fjg,t4cHmsa,0,1uoHn66,t4c,tv0!Hvky,t4c,tv0!Hvnq,1uo,3e8!H13zq,fjg,g1s!V1uo,bze,vnqVfjg,lky,13zqVfrs,ere,lkyVt4c,6cm,vky;3:H6cm,em4,g1s!Hcxu,em4,snoHdzm,9kg,em4Here,sno,tv0!Hn66,ei8,g1s!Hvky,ei8,g1s!Vei8,n66,vkyVem4,6cm,n66Vsno,cxu,ere;4:H4zq,frs,tcoH604,frs,g1s!H604,tco,tv0!Hib6,348,3e8!Hkzl,0,348Hmto,tco,tv0!Hu2i,348,tcoHv8g,eqk,g1s!Hv8g,tco,tv0!Hvb8,348,3e8!V348,ib6,vb8Veqk,u2i,v8gVfrs,4zq,604Vtco,4zq,v8g;5:Hdei,f2s,re4Heew,f2s,g1s!Heew,re4,tv0!Hkbe,9kg,f2sHmto,f2s,g1s!H13n8,f2s,g1s!Vf2s,dei,13n8Vre4,dei,eew;6:H5nm,sw0,tv0!Hd66,eug,sw0He2e,sw0,tv0!Hh44,2vw,eugHitx,0,2vwHomy,2vw,3e8!Huyq,2vw,3e8!V2vw,h44,uyqVeug,d66,h44Vsw0,5nm,e2e;7:H5nm,fb4,g1s!He2e,fb4,g1s!Hlcm,fb4,tl0Hmh6,d48,g1s!Hmh6,sw0,tv0!Hqn6,9kg,frsHuvy,fb4,g1s!Huvy,sw0,tv0!H13aq,fb4,g1s!Vd48,mh6,qn6Vfb4,5nm,mh6Vfb4,uvy,13aqVfrs,qn6,uvyVsw0,mh6,uvyVtl0,lcm,mh6;8:Hlta,q1s,16d0Hpiw,prs,q1sHpiw,16d0,16wg!Vq1s,lta,piwV16d0,lta,piw;9:Hdei,tl0,16d0Hh44,prs,tl0Hh44,16d0,16wg!Vtl0,dei,h44V16d0,dei,h44;a:H16cg,prs,16wg!;b:H4zq,tl0,16d0H8pc,prs,tl0H8pc,16d0,16wg!Vtl0,4zq,8pcV16d0,4zq,8pc;c:Huau,tl0,16d0Hxxo,prs,tl0Hxxo,16d0,16wg!Vtl0,uau,xxoV16d0,uau,xxo;h:Hy0g,d48,frsHz0k,16d0,16wg!H11xa,frs,16d0Vfrs,y0g,11xaV16d0,z0k,11xa","mk99hf":"6:H8c0,1kjk,1ksg!H15ig,1kjk,28pkV1kjk,8c0,15ig;d:H8c0,ugo,upk!H187o,ugo,28pkVugo,8c0,187o","rqpsir":"2:H2mg,0,7wlkH4we,1054,10f4!H4we,1zmw,1zww!H4we,2z4o,2zeo!H4we,3ymg,3ywg!H4we,4y48,4ye8!H4we,5xm0,5xw0!H4we,6x3s,6xds!H4we,7wga,7wvk!H120w,7wga,7wvk!V1054,2mg,4weV1zmw,2mg,4weV2z4o,2mg,4weV3ymg,2mg,4weV4y48,2mg,4weV5xm0,2mg,4weV6x3s,2mg,4weV7wga,4we,120wV7wlk,2mg,4we;b:H6wm,7814,78b4Hbm2,6wyi,78b4Hjvu,6wyi,6xds!V6wyi,bm2,jvuV78b4,6wm,bm2;h:H6wm,68jc,68tcHbm2,5xgq,68tcHjvu,5xgq,5xw0!V5xgq,bm2,jvuV68tc,6wm,bm2;n:H6wm,591k,59bkHbm2,4xyy,59bkHjvu,4xyy,4ye8!V4xyy,bm2,jvuV59bk,6wm,bm2;t:H6wm,49js,49tsHbm2,3yh6,49tsHjvu,3yh6,3ywg!V3yh6,bm2,jvuV49ts,6wm,bm2;z:H6wm,3a20,3ac0Hbm2,2yze,3ac0Hjvu,2yze,2zeo!V2yze,bm2,jvuV3ac0,6wm,bm2;15:H6wm,2ak8,2au8Hbm2,1zhm,2au8Hjvu,1zhm,1zww!V1zhm,bm2,jvuV2au8,6wm,bm2;1b:H6wm,1b2g,1bcgHbm2,zzu,1bcgHjvu,zzu,10f4!Vzzu,bm2,jvuV1bcg,6wm,bm2","svtnfd":"p:H1ng,fm8,o9cH2bc,fm8,fw8!H2bc,o9c,ojc!H5d2,ei8,fm8Vfm8,1ng,5d2Vo9c,1ng,2bc","uij8le":"g:Hgfe,32dm,32sw!Hiv6,2z6c,32dmH1i6s,32dm,32sw!V32dm,gfe,1i6s;h:H1le2,3jp8,3k4iH1seu,326o,3k4iH39o2,326o,32sw!V326o,1seu,39o2V3k4i,1le2,1seu","w7ywe7":"0:H1ng,znc,3y4oH2nu,znc,109k!H2nu,1z54,1zrc!H2nu,2ymw,2z94!H2nu,3y4o,3yqw!Hhlc,kr8,zncVznc,1ng,hlcV1z54,1ng,2nuV2ymw,1ng,2nuV3y4o,1ng,2nu;d:Hfbo,4g9g,4goqHswk,45vu,4goqHvhw,45vu,46b4!V45vu,swk,vhwV4goq,fbo,swk;i:Hfbo,3gro,3h6yHswk,36e2,3h6yHvhw,36e2,36tc!V36e2,swk,vhwV3h6y,fbo,swk;l:Hfbo,2h9w,2hp6Hswk,26wa,2hp6Hvhw,26wa,27bk!V26wa,swk,vhwV2hp6,fbo,swk;n:Hfbo,1hs4,1i7eHswk,17ei,1i7eHvhw,17ei,17ts!V17ei,swk,vhwV1i7e,fbo,swk","xco4nx":"0:Hjag,ho4,hx0Hri0,bt0,l3qHse8,bt0,c9o!Hupu,l3q,lrc!Vbt0,ri0,se8Vhx0,jag,ri0Vl3q,ri0,upu;4:Hc44,21do,2fvcHse8,2fvc,2g48!V2fvc,c44,se8;5:Hrqc,bzo,lc2Hu6e,lc2,lrc!Hudc,a3w,bzoVbzo,rqc,udcVlc2,rqc,u6e;6:Hueg,ifw,kakH11fi,kak,lrc!Vkak,ueg,11fi;7:Hrqc,17ts,1gi0Hse8,1gi0,1gs0!Hwj4,15wc,17tsV17ts,rqc,wj4V1gi0,rqc,se8;9:Hsqq,1gi0,1gs0!Hueg,1e8c,1gi0V1gi0,sqq,ueg;b:Hse8,1x0g,1xag!Hv0o,1ucw,1x0gV1x0g,se8,v0o;e:Hse8,2oek,2ook!Hudc,2m4w,2oekV2oek,se8,udc","xm6vgd":"3:Hd0m,hto,jjwHkb4,jjw,jtw!Vjjw,d0m,kb4;5:Hog0,i20,jjwHog0,txs,uh8!Hpyg,jjw,txsVjjw,og0,pygVtxs,og0,pyg;7:Hmnu,re4,uh8!"};
+/* neat.js: the last step before a board is drawn, for all boards of the series.
+   1. Lines take the shorter ways that hp35/router.js found for them (ROUTES).  A block that has changed since then keeps
+      the wiring its floorplan gave it, which is just as right, only longer.
+   2. Copper as a board house would make it: a line stays on top of the board where nothing is in its way, there is a hole only
+      where it changes sides, and a corner without a hole is cut at 45 degrees. */
+function neatKey(L) {   // the shape of a block: its parts and its wiring as the floorplan made it
+  let h = 2166136261; const nets = new Map(), add = (v) => { h = Math.imul(h ^ (Math.round(v * 100) | 0), 16777619); }; add(L.w); add(L.h);
+  for (const it of L.items) { add(it.x); add(it.y); add(it.w); add(it.h); }
+  for (const g of L.segs) { let k = nets.get(g[5]); if (k == null) nets.set(g[5], (k = nets.size)); add(g[0]); add(g[1]); add(g[2]); add(g[3]); add(k); }
+  return [(h >>> 0).toString(36), [...nets.keys()]];
+}
+const PACK = { num: (v) => Math.round(v * 100).toString(36), val: (s) => parseInt(s, 36) / 100 };
+/* one line's runs, written small: h or v, then where it lies, its two ends, and + if it goes into something at its second end */
+function packLine(k, segs) { return k.toString(36) + ':' + segs.map(([a, b, c, d, into]) => (b === d ? 'H' + [b, a, c] .map(PACK.num).join() : 'V' + [a, b, d].map(PACK.num).join()) + (into ? '!' : '')).join(''); }
+function takeRoutes(L) {
+  const [key, nets] = neatKey(L), R = ROUTES[key]; if (!R) return; const now = new Map();
+  for (const t of R.split(';')) { const [k, s] = t.split(':'), i = nets[parseInt(k, 36)]; now.set(i, [...s.matchAll(/([HV])([^HV!]+)(!?)/g)].map(([, t1, n, into]) => { const [p, a, b] = n.split(',').map(PACK.val); return t1 === 'H' ? [a, p, b, p, 0, i, into ? 2 : 0] : [p, a, p, b, 1, i, into ? 2 : 0]; })); }
+  L.segs = L.segs.filter((g) => !now.has(g[5])).concat(...now.values()); L.vias = L.vias.filter((v) => v[3] || !now.has(v[2]));
+}
+/* 45 degree corners: where just two runs on the same side of the board meet end to end */
+function bevel(segs, holes, key, most = 3.2) {
+  const lens = (a, b) => Math.min(a, b) * 0.45;
+  const at = new Map(), name = (x, y, g) => Math.round(x * 20) + ',' + Math.round(y * 20) + ',' + g[4] + ',' + key(g), H = new Map(), cell = (x, y) => Math.floor(x / 6) + ',' + Math.floor(y / 6), n = segs.length;
+  const round = (x, y) => { const out = []; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) out.push(...(H.get(cell(x + 6 * i, y + 6 * j)) || [])); return out; };
+  for (const v of holes) { const k = cell(v[0], v[1]); if (!H.has(k)) H.set(k, []); H.get(k).push(v); }
+  for (let i = 0; i < n; i++) { const g = segs[i]; for (const e of [0, 2]) { const k = name(g[e], g[e + 1], g); if (!at.has(k)) at.set(k, []); at.get(k).push([g, e]); } }
+  const L = segs.map((g) => Math.abs(g[2] - g[0]) + Math.abs(g[3] - g[1])), len = new Map(segs.map((g, i) => [g, L[i]]));
+  for (const [k, two] of at) {
+    if (two.length !== 2) continue; const [[a, i], [b, j]] = two, x = a[i], y = a[i + 1]; if ((a[1] === a[3]) === (b[1] === b[3]) || lens(len.get(a), len.get(b)) < 0.5) continue;
+    const by = round(x, y).map((v) => [v[0] - x, v[1] - y]); if (by.some(([p, q]) => Math.abs(p) < 1.6 && Math.abs(q) < 1.6)) continue;
+    // the cut may not take away a place where the line branches, nor come too close to a hole
+    const [h, v] = a[1] === a[3] ? [a, b] : [b, a], sx = Math.sign(h[0] + h[2] - 2 * x), sy = Math.sign(v[1] + v[3] - 2 * y), c = [most, 2.2, 1.4, 0.8].map((c) => Math.min(c, lens(len.get(a), len.get(b)))).find((c) => by.every(([p, q]) => { p *= sx; q *= sy; const t = Math.max(0, Math.min(1, (p - q + c) / (2 * c))); return Math.hypot(p - t * c, q - (1 - t) * c) > 1.65 && !(Math.abs(q) < 0.1 && p > 0 && p < c + 0.2) && !(Math.abs(p) < 0.1 && q > 0 && q < c + 0.2); })); if (!c) continue; const mv = (g, e) => { if (g[1] === g[3]) g[e] += Math.sign(g[2 - e] - g[e]) * c; else g[e + 1] += Math.sign(g[3 - e] - g[e + 1]) * c; }; mv(a, i); mv(b, j);
+    const d = a.slice(); d[0] = a[i]; d[1] = a[i + 1]; d[2] = b[j]; d[3] = b[j + 1]; if (d.length > 6 && typeof d[6] === 'number' && d[6] === 2) d[6] = 0; segs.push(d);
+  }
+}
+function copper(L) {
+  const E = 0.06, S1 = L.segs, V = S1.filter((g) => g[1] !== g[3]), H = S1.filter((g) => g[1] === g[3]), B = 60, rows = new Map(), lo = (g) => Math.min(g[0], g[2]), hi = (g) => Math.max(g[0], g[2]);
+  for (const g of H) { const r = Math.floor(g[1] / B); if (!rows.has(r)) rows.set(r, []); rows.get(r).push(g); }
+  const crossing = function* (g, m) { const a = Math.min(g[1], g[3]) - m, b = Math.max(g[1], g[3]) + m; for (let r = Math.floor(a / B); r <= Math.floor(b / B); r++) for (const h of rows.get(r) || []) if (h[1] >= a && h[1] <= b && g[0] >= lo(h) - m && g[0] <= hi(h) + m) yield h; };
+  const holes = [], pw = L.vias.filter((v) => v[3]), seen = new Set(pw.map((v) => Math.round(v[0] * 2) + ',' + Math.round(v[1] * 2)));
+  for (const g of H) g[4] = 0;
+  for (const g of V) { g[4] = 1; let clear = true; for (const h of crossing(g, 1.9)) if (h[5] !== g[5]) { clear = false; break; } if (clear) for (const w of V) if (w !== g && w[4] === 0 && w[5] !== g[5] && Math.abs(w[0] - g[0]) < 1.9 && Math.min(Math.max(w[1], w[3]), Math.max(g[1], g[3])) > Math.max(Math.min(w[1], w[3]), Math.min(g[1], g[3])) - 1.9) { clear = false; break; } if (clear) g[4] = 0; }
+  const tees = [], mid = (v, a, b) => v > Math.min(a, b) + E && v < Math.max(a, b) - E; for (const g of V) for (const h of crossing(g, E)) if (h[5] === g[5] && (mid(h[1], g[1], g[3]) || mid(g[0], h[0], h[2]))) tees.push([g[0], h[1]]);   // where a line branches, its corner stays
+  for (const g of V) if (g[4]) for (const h of crossing(g, E)) if (h[5] === g[5]) { const k = Math.round(g[0] * 2) + ',' + Math.round(h[1] * 2); if (!seen.has(k)) { seen.add(k); holes.push([g[0], h[1], g[5]]); } }
+  for (const g of V) if (g[4]) for (const w of V) if (!w[4] && w[5] === g[5] && Math.abs(w[0] - g[0]) < E) for (const y of [w[1], w[3]]) if (Math.abs(y - g[1]) < E || Math.abs(y - g[3]) < E) { const k = Math.round(g[0] * 2) + ',' + Math.round(y * 2); if (!seen.has(k)) { seen.add(k); holes.push([g[0], y, g[5]]); } }
+  L.vias = pw.concat(holes); return tees;
+}
+const pinsOf = (L) => L.items.flatMap((it) => (it.pins || []).map((p) => [it.x + p.x, it.y + p.y]));
+function neat(I) {
+  const done = new Set(); (function go(I) { const L = I.L; if (done.has(L)) return; done.add(L); if (L.segs.length && !L.cables) { takeRoutes(L); const tees = copper(L); bevel(L.segs, L.vias.concat(tees, pinsOf(L)), (g) => g[5]); } for (const it of L.items) if (it.kind === 'inst') go(it.obj); })(I);
+}
+
 /* ---------------------------------------------------------------- info card */
 const chainOf = (I) => { const c = []; for (let x = I; x; x = x.parent) c.unshift(x); return c; };
 const titleOf = (I) => (I.parent ? niceName(I) : MACHINE.title);
@@ -3825,7 +3986,7 @@ function showInfo(I, prim) {
     const b = kindBase(prim.kind), [ttl, txt] = KIND_TEXT[b] || [prim.kind, ''];
     H('div', { cls: 'tier' }, el, isGate(prim) ? `Level 1 · gate · ${FETS(prim.kind)} transistors` : 'Level 1 · part');
     H('h2', null, el, ttl);
-    H('p', null, el, txt + (isGate(prim) && FETS(prim.kind) ? ` Inside the outline: its transistors in pairs, P (pulls up to 5 V) over N (pulls down to 0 V); blue = switched on, in a gate that puts out a 1. A gate that puts out a 0 stays dark, though some of its transistors are switched on there too, to hold the output at 0 V. The LED at the output is lit for a 1, and its colour is the kind of gate.` : ''));
+    H('p', null, el, txt + (isGate(prim) && FETS(prim.kind) ? ` Inside the outline: its transistors in pairs, P (pulls up to 5 V) over N (pulls down to 0 V); blue = switched on, in a gate that puts out a 1. A gate that puts out a 0 stays dark, though some of its transistors are switched on there too, to hold the output at 0 V. The LED at the output is lit for a 1, and its color is the kind of gate.` : ''));
     if (EQ.KINDS[b]) H('div', { cls: 'eq' }, el, EQ.KINDS[b]);
   } else {
     const t = I.t;
@@ -4324,6 +4485,137 @@ const speeds = [...document.querySelectorAll('[data-hz]')], setHz = (v) => { hz 
 speeds.forEach((b) => b.addEventListener('click', () => setHz(+b.dataset.hz)));
 { const c = counts(MC.top); $('#sub').textContent = `${c.fets.toLocaleString('en')} transistors · ${c.diodes} diodes · 16 bytes of memory`; }
 setHz(1.5); showPanel(true); load(0, false); showInfo(MC.top); if (innerWidth < 900) $('#info').hidden = true; Object.assign(S, wholeRect()); requestDraw();
+
+/* ================================================================ phones and fingers
+   Shared by the HP-35's second version and by machines/.  A mouse works as it always did; this is for touch:
+   one finger moves the board and lets it glide, two fingers zoom and move it together, a double tap zooms in, a tap with two
+   fingers zooms out, and a tap on a block goes one level in.  On a small screen the board gets most of the room: the buttons
+   fold into one row, the panel shows only what is needed to use the machine, and the card about a block is two lines high. */
+{
+  const root = document.documentElement, stage = $('#stage'), info = $('#info'), panel = $('#panel'), calc = $('#front'), bar = $('.tools'), SMALL = matchMedia('(max-width: 620px), (max-height: 520px)');
+  let small = false, fingers = matchMedia('(pointer: coarse)').matches;
+
+  /* -------------------------------------------------------------- drawing without stutter.  A phone may need a fifth of a second to draw a
+     whole board.  So while the view moves, the last picture is only slid and stretched, which costs nothing, and the board is
+     drawn again when it stops, or on the way if too little of the screen is covered or the picture has become too coarse. */
+  const SLOW = 8, drawAll = draw, go0 = goTo, size0 = resize; let pic = null, cost = 0, rested = 0, moving = false, till = 0;
+  const onTheWay = () => moving || performance.now() < till; LOOK.moving = () => fingers && onTheWay();   // a machine that runs flat out leaves the time to the fingers meanwhile
+  function slide() {
+    const k = S.s / pic.s, x = (pic.vx - S.vx) * S.s, y = (pic.vy - S.vy) * S.s; cv.style.transform = `matrix(${k},0,0,${k},${x},${y})`;
+    const cover = Math.max(0, Math.min(S.cw, x + S.cw * k) - Math.max(0, x)) * Math.max(0, Math.min(S.ch, y + S.ch * k) - Math.max(0, y)) / (S.cw * S.ch); return cover > 0.6 && k < 3;
+  }
+  draw = () => {
+    if (fingers && pic && cost > SLOW && onTheWay() && (slide() || performance.now() - rested < 150 + 2.5 * cost)) return;
+    const t = performance.now(); drawAll(); rested = performance.now(); cost = Math.max(rested - t, cost * 0.7 + (rested - t) * 0.3); pic = { s: S.s, vx: S.vx, vy: S.vy }; if (cv.style.transform) cv.style.transform = '';
+  };
+  requestDraw = () => {   // a running machine asks for a picture all the time: half of the time stays free for the fingers
+    if (drawQueued) return; drawQueued = true; const go = () => requestAnimationFrame(() => { drawQueued = false; draw(); }), w = fingers && pic && cost > SLOW ? rested + Math.min(cost, 250) - performance.now() : 0; if (w > 3) setTimeout(go, w); else go();
+  };
+  goTo = (t, ms = 450) => { if (fingers && cost > SLOW) { till = performance.now() + ms + 80; setTimeout(requestDraw, ms + 90); } go0(t, ms); };
+  onViewChanged = () => { if (till) { till = 0; requestDraw(); } };
+  const dots = () => (small || fingers ? Math.min(2, devicePixelRatio || 1) : devicePixelRatio || 1);
+  resize = () => {
+    const r = stage.getBoundingClientRect(), d = dots(), w = Math.round(r.width * d), h = Math.round(r.height * d);
+    if (cv.width === w && cv.height === h && S.cw === r.width && S.ch === r.height && S.dpr === d) { root.style.setProperty('--panelh', (!panel || panel.hidden ? 0 : panel.offsetHeight) + 'px'); requestDraw(); return; }
+    size0(); if (S.dpr !== d) { S.dpr = d; cv.width = w; cv.height = h; } pic = null; if (cv.style.transform) cv.style.transform = '';
+  };
+
+  /* -------------------------------------------------------------- the free part of a small screen, and views that fit into it */
+  function room() {
+    const top = barFoot(), r = { x: 6, y: top, w: S.cw - 12, h: S.ch - top - 6 }, side = root.classList.contains('side'), C = [info, panel, calc].filter((c) => c && !c.hidden);
+    if (!C.length) r.h -= 44; for (const c of C) if (side && !(c === info && calc && !calc.hidden)) { r.x = Math.max(r.x, c.offsetLeft + c.offsetWidth + 8); r.w = S.cw - r.x - 6; } else r.h = Math.min(r.h, c.offsetTop - top - 6); return r;
+  }
+  if (typeof fitFree === 'function') { const f = freeRect; freeRect = () => (small ? room() : f()); }
+  else {
+    const fit = (x, y, w, h, m) => { const r = room(), s = Math.min(r.w / (w * m), r.h / (h * m)); return { s, vx: x + w / 2 - (r.x + r.w / 2) / s, vy: y + h / 2 - (r.y + r.h / 2) / s }; }, f = fitRect, a = wholeRect;
+    fitRect = (x, y, w, h, m = 1.12) => (small ? fit(x, y, w, h, m) : f(x, y, w, h, m)); wholeRect = () => (small ? fit(-40, -40, MC.top.L.w + 80 + tableW(), MC.top.L.h + 80, 1.01) : a());
+  }
+  let whole = null; const near = (a, b) => a && b && Math.abs(a.s / b.s - 1) < 0.02 && Math.hypot(a.vx - b.vx, a.vy - b.vy) * b.s < 6, isWhole = () => near(S, whole);
+  /* do something that changes the room there is; a board that was seen as a whole stays so, and what was
+     in the middle of the free part comes to the middle of the new one */
+  function change(f) {
+    whole = wholeRect(); const w = isWhole(), a = room(); f(); flag(); resize(); whole = wholeRect(); const b = room(), dx = a.x + a.w / 2 - b.x - b.w / 2, dy = a.y + a.h / 2 - b.y - b.h / 2;
+    if (w) goTo(whole, 250); else if (Math.abs(dx) + Math.abs(dy) > 2) goTo({ s: S.s, vx: S.vx + dx / S.s, vy: S.vy + dy / S.s }, 250);
+  }
+
+  /* -------------------------------------------------------------- fingers on the board */
+  const F = new Map(); let two = false, far = false, again = false, t0 = 0, at0 = null, trail = [], fling = 0, last = null;
+  const here = (e) => { const r = stage.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  const mid = () => { const [a, b] = F.values(); return b ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.max(24, Math.hypot(a.x - b.x, a.y - b.y)) } : { x: a.x, y: a.y, d: 0 }; };
+  const least = () => Math.min(minScale(), wholeRect().s * 0.8), scale = (s) => Math.min(40, Math.max(least(), s)), wide = () => MC.top.L.w + (typeof ASIDE !== 'undefined' ? (ASIDE ? 76 + ASIDE.w : 0) : TGAP + TW);
+  function keep() { const r = small ? room() : { x: 0, y: 0, w: S.cw, h: S.ch }, cx = S.vx + (r.x + r.w / 2) / S.s, cy = S.vy + (r.y + r.h / 2) / S.s; S.vx += Math.min(wide(), Math.max(0, cx)) - cx; S.vy += Math.min(MC.top.L.h, Math.max(0, cy)) - cy; }   // the board cannot get lost off the screen
+  const look = () => { if (pic && cost > SLOW) draw(); else requestDraw(); }, settle = () => { moving = false; requestDraw(); };
+  function down(e) {
+    if (e.pointerType !== 'touch' || e.target !== cv) return; e.stopPropagation(); fingers = true; hint(false); try { cv.setPointerCapture(e.pointerId); } catch (x) { /* already gone */ }
+    cancelAnimationFrame(anim); cancelAnimationFrame(fling); till = 0; if (F.size > 1) return;
+    F.set(e.pointerId, here(e)); if (F.size === 1) { two = far = false; t0 = e.timeStamp; at0 = mid(); if (moving) far = 'stop'; again = !!last && e.timeStamp - last.t < 330 && Math.hypot(at0.x - last.x, at0.y - last.y) < 40; if (again) { clearTimeout(last.id); last = null; } } else { two = true; if (far !== true) at0 = mid(); } trail = [];
+  }
+  function move(e) {
+    if (e.pointerType !== 'touch') return; const p = F.get(e.pointerId); if (!p) return; e.stopPropagation(); const a = mid(); Object.assign(p, here(e)); const b = mid();
+    if (far !== true) { if (Math.hypot(b.x - at0.x, b.y - at0.y) < 9 && Math.abs(b.d - at0.d) < 9) return; far = true; if (!a.d === !at0.d) Object.assign(a, at0); }   // a finger that only trembles is still a tap
+    moving = true; const wx = S.vx + a.x / S.s, wy = S.vy + a.y / S.s; if (a.d && b.d) S.s = scale(S.s * b.d / a.d); S.vx = wx - b.x / S.s; S.vy = wy - b.y / S.s; keep();
+    trail.push({ t: e.timeStamp, x: b.x, y: b.y }); while (trail.length > 2 && e.timeStamp - trail[0].t > 90) trail.shift(); look();
+  }
+  function up(e) {
+    if (e.pointerType !== 'touch' || !F.delete(e.pointerId)) return; e.stopPropagation(); if (F.size) { trail = []; return; }
+    if (e.type === 'pointercancel') { settle(); return; }
+    if (far !== true) { if (far === 'stop') { settle(); return; } if (e.timeStamp - t0 > 600) return; if (two) step(at0, 1 / 2.4); else tapped(at0, e.timeStamp); return; }
+    const p = trail[0], q = trail[trail.length - 1]; if (!q || q === p || e.timeStamp - q.t > 60 || matchMedia('(prefers-reduced-motion: reduce)').matches) { settle(); return; }
+    let vx = (q.x - p.x) / (q.t - p.t || 1), vy = (q.y - p.y) / (q.t - p.t || 1), was = performance.now(); const v = Math.hypot(vx, vy); if (v < 0.2) { settle(); return; } if (v > 4) { vx *= 4 / v; vy *= 4 / v; }
+    const glide = (now) => { const dt = Math.min(50, now - was); was = now; S.vx -= vx * dt / S.s; S.vy -= vy * dt / S.s; keep(); const f = Math.exp(-dt / 300); vx *= f; vy *= f; if (Math.hypot(vx, vy) < 0.03) { settle(); return; } look(); fling = requestAnimationFrame(glide); }; fling = requestAnimationFrame(glide);
+  }
+  stage.addEventListener('pointerdown', down, true); stage.addEventListener('pointermove', move, true); stage.addEventListener('pointerup', up, true); stage.addEventListener('pointercancel', up, true);
+  for (const t of ['gesturestart', 'gesturechange']) document.addEventListener(t, (e) => e.preventDefault());   // an iPhone would zoom the whole page
+  const step = (p, f) => { const s = scale(S.s * f); goTo({ s, vx: S.vx + p.x / S.s - p.x / s, vy: S.vy + p.y / S.s - p.y / s }, 260); };
+  /* a tap: a key or a switch works at once if it is big enough to be meant; anything else waits a moment for a second tap */
+  function tapped(p, t) {
+    const h = hitAt(S.vx + p.x / S.s, S.vy + p.y / S.s), q = h.prim; if (bar.classList.contains('open')) { menu(false); return; }
+    if (q && ['KEY', 'SWITCH', 'STEPBTN', 'RUNSW'].includes(q.obj.kind) && Math.min(q.w, q.h) * S.s >= 13) { last = null; tap(p.x, p.y); return; }
+    if (again) { step(p, 2.4); return; }
+    if (last) clearTimeout(last.id); last = { t, x: p.x, y: p.y, id: setTimeout(() => { last = null; into(h, p); }, 310) };
+  }
+  /* one level in: the biggest block under the finger that is not yet filling the screen */
+  function into({ I, prim }, p) {
+    const solid = prim && (prim.kind === 'gate' || prim.kind === 'part'), box = (x) => (x === prim ? fitRect(prim.ax - 10, prim.ay - 10, prim.w + 20, prim.h + 24, 1.6) : fitRect(x.ax, x.ay, x.L.w, x.L.h)), all = chainOf(I).slice(1).concat(solid ? [prim] : []), to = all.find((x) => box(x).s > S.s * 1.3) || (solid ? prim : null);
+    if (!to) { if (info.hidden && I !== MC.top) { focusI = I; showInfo(I); } else info.hidden = true; return; }
+    if (box(to).s > S.s * 10) { focusI = I; showInfo(I); step(p, 3); return; }   // from a memory to one gate in it is too far for one step
+    pinnedNet = to === prim && prim.kind === 'gate' ? prim.g.outIdx : -1; focusI = to === prim ? I : to; showInfo(focusI, to === prim ? prim.obj : undefined); goTo(box(to));
+  }
+
+  /* -------------------------------------------------------------- the small screen: one row of buttons, a small panel, a small card */
+  const more = H('button', { type: 'button', id: 'moreB', 'aria-expanded': 'false', title: 'More places to go, and what to show' }, null, 'More ▾'); $('#inB').after(more);
+  function menu(on) { bar.classList.toggle('open', on); more.setAttribute('aria-expanded', String(on)); more.textContent = on ? 'Close ▴' : 'More ▾'; }
+  more.addEventListener('click', () => menu(!bar.classList.contains('open')));
+  bar.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!small || !b || b === more) return; hint(false); if (!b.classList.contains('tog')) menu(false); if (!b.classList.contains('tog') && !['inB', 'outB'].includes(b.id)) info.hidden = true; }, true);   // before the button does its work, so that the view fits what is left free
+  $('#fitB').addEventListener('click', () => { if (small) { info.hidden = true; goTo(wholeRect()); } });
+  { const z = zoomTo; zoomTo = (I) => { if (!small) { z(I); return; } focusI = I; if (I === MC.top) { info.hidden = true; goTo(wholeRect()); return; } showInfo(I); goTo(fitRect(I.ax, I.ay, I.L.w, I.L.h)); }; }
+  { const s = showInfo; showInfo = (I, prim) => { s(I, prim); info.classList.remove('full'); const f = info.querySelector('.fold'), b = H('button', { cls: 'fold about', type: 'button', 'aria-expanded': 'false' }, null, 'more ▴'); f.after(b); if (small) { f.textContent = '✕'; f.setAttribute('aria-label', 'Close'); }
+    b.addEventListener('click', () => { const on = info.classList.toggle('full'); b.textContent = on ? 'less ▾' : 'more ▴'; b.setAttribute('aria-expanded', String(on)); }); }; }
+  if (panel) {
+    const h = $('#hideF'), b = H('button', { cls: 'hide', type: 'button', id: 'moreP', 'aria-expanded': 'false' }, null, 'more ▴'), p = showPanel; h.before(b);
+    b.addEventListener('click', () => change(() => { const on = panel.classList.toggle('full'); b.textContent = on ? 'less ▾' : 'more ▴'; b.setAttribute('aria-expanded', String(on)); panel.scrollTop = 0; }));
+    showPanel = (on) => { if (small) change(() => p(on)); else p(on); };
+  }
+  /* the pocket calculator: on a small screen it takes the lower part (or the left one) and leaves the board the rest.  Its
+     speed buttons and the button that puts it away move into its top row */
+  const row = calc && H('div', { cls: 'crow' }), casing = calc && calc.querySelector('.case'); let dressed = false;
+  function dress() {
+    if (!calc || dressed === small) return; dressed = small; const ctl = $('.ctl'), hide = $('#hideF'), n = $('#note'), sw = $('.swrow'), bench = $('#bench');
+    if (small) { row.append(ctl, hide); casing.prepend(row); $('.bezel').after(sw); calc.append(n); } else { $('.bh').append(hide); bench.append($('#st')); $('.bh').after(ctl); bench.append(n); $('.deck').prepend(sw); row.remove(); }
+  }
+  let show0 = null; if (calc) { const s = show0 = showCalc; showCalc = (on) => { if (small && calc.hidden === on) change(() => s(on)); else s(on); }; }
+  const flag = () => { stage.classList.toggle('calcd', !!calc && !calc.hidden); if (calc) root.style.setProperty('--calch', calc.offsetHeight + 'px'); stage.classList.toggle('carded', !info.hidden); stage.classList.toggle('left', !info.hidden || !!(panel && !panel.hidden)); }; new MutationObserver(flag).observe(info, { attributes: true, attributeFilter: ['hidden'] }); for (const p of [panel, calc]) if (p) new MutationObserver(flag).observe(p, { attributes: true, attributeFilter: ['hidden'] }); flag();
+  /* a line that says what fingers do, until the first of them comes */
+  let tip = null; function hint(on) { if (on && !tip) { tip = H('div', { cls: 'tip' }, stage); H('b', {}, tip, 'Pinch to zoom, drag to move'); H('span', {}, tip, 'Tap a block to go to it, tap twice to zoom in'); setTimeout(() => hint(false), 8000); } else if (!on && tip) { const t = tip; tip = null; t.classList.add('gone'); setTimeout(() => t.remove(), 400); } }
+
+  function shape() {   // which layout, whenever the window changes
+    const was = small; small = SMALL.matches; root.classList.toggle('small', small); root.classList.toggle('side', small && innerWidth > innerHeight); const w = isWhole(), cx = S.vx + S.cw / S.s / 2, cy = S.vy + S.ch / S.s / 2;
+    dress(); if (small && !was) { info.hidden = true; if (calc) show0(innerHeight > innerWidth); } if (!small) menu(false); flag(); const cw = S.cw, ch = S.ch; resize(); const all = wholeRect(); cancelAnimationFrame(anim);
+    if (w || (small && !was)) Object.assign(S, all); else if (cw !== S.cw || ch !== S.ch) { S.vx = cx - S.cw / S.s / 2; S.vy = cy - S.ch / S.s / 2; } whole = all; requestDraw();
+  }
+  whole = wholeRect(); shape(); let wh = innerWidth + 'x' + innerHeight; new ResizeObserver(() => { const n = innerWidth + 'x' + innerHeight; if (n !== wh) { wh = n; shape(); } else resize(); }).observe(stage); SMALL.addEventListener('change', shape);
+  if (small || fingers) hint(true);
+}
 
 </script>
 </body>

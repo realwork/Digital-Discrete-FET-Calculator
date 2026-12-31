@@ -176,7 +176,7 @@ push:   inc  headp
         mov  XL, headp
         st   X, head
         mov  pos, head
-; ---- turn the dot at pos over; afterwards Z = 1 if it is now dark.  Goes back to where Z points
+; ---- turn the dot at pos over; afterward Z = 1 if it is now dark.  Goes back to where Z points
 flip:   mov  XL, pos
         lsr  XL
         lsr  XL

@@ -12,7 +12,7 @@
    WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE
    OR PERFORMANCE OF THIS SOFTWARE. */
 /* The real HP-35 (1972) at gate level, rebuilt from US patent 4,001,569 by way of Rob Weinstein's
-   reconstruction of its chips (gitlab.com/robweinstein/patently-obvious, OpenBSD licence, (c) 2022 Robert J.
+   reconstruction of its chips (gitlab.com/robweinstein/patently-obvious, OpenBSD license, (c) 2022 Robert J.
    Weinstein): the Control & Timing chip, three ROM chips, the Arithmetic & Register chip, the cathode and anode
    display drivers, and the keyboard matrix.  Everything is bit-serial: one bit per clock, 56 clocks per word,
    one instruction per word.  Storage bits are register cells ('FF': an edge-triggered cell, like the chips'

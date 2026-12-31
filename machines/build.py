@@ -25,7 +25,7 @@ def swap(s, n, a, b):
 def engine():
     L = read(ROOT, 'logic', 'design.js'); B = read(ROOT, 'hp35', 'build.py')
     names = "const SEGS = { 0: 'abcdef', 1: 'bc', 2: 'abdeg', 3: 'abcdg', 4: 'bcfg', 5: 'acdfg', 6: 'acdefg', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg' };\nconst SEGN = 'abcdefg';\n"
-    return (L[:L.index("/* ---------------------------------------------------------------- names shared by several modules */")] + names
+    return build2.fast(L[:L.index("/* ---------------------------------------------------------------- names shared by several modules */")] + names
             + cut(L, "/* ---------------------------------------------------------------- tier 2: building blocks */", "/* ---------------------------------------------------------------- tier 3: units */")
             + cut(L, "def('ADD4',", "def('NEG4',") + cut(L, "def('ADD3',", "def('BCD4',") + cut(L, "def('DIGIT',", "def('MAG',")
             + cut(L, "/* ================================================================ the machine: flatten, simulate, drive */", "// handy views of the calculator's state"))
@@ -35,7 +35,7 @@ def board():
     s = read(ROOT, 'logic', 'board.js'); used = 0
     for n, a, b in build2.SWAPS:
         if s.count(a) == n and 'layDigits' not in b: s = s.replace(a, b); used += 1
-    assert used == 24, f'{used} of the 24 drawing swaps found their text'   # the other 13 are for the HP-35's page and display
+    assert used == 26, f'{used} of the 26 drawing swaps found their text'   # the other 13 are for the HP-35's page and display
     a = s.index("  const bg = ctx.createLinearGradient("); b = s.index("  drawInst(T);", a); s = s[:a] + "  drawGround(T);\n" + s[b:]   # a machine may stand on more than one board
     s = swap(s, 1, "  drawPowerIn(T);\n", "  drawPowerIn(BOARDS ? BOARDS[0] : T);\n")
     s = swap(s, 1, "if (dio.length > 40) return layMatrix(", "if (dio.length > 40 || (HINTS[I.type] || {}).matrix) return layMatrix(")
@@ -51,7 +51,7 @@ def page_code():
     """moving about the board and the info card: the HP-35 page's own code"""
     s = cut(read(ROOT, 'hp35', 'board_src.html'), "/* ---------------------------------------------------------------- info card */", "/* ---------------------------------------------------------------- the front panel */")
     s = swap(s, 1, "(I.parent ? niceName(I) : 'Calculator')", "(I.parent ? niceName(I) : MACHINE.title)")
-    s = swap(s, 1, "teal = switched on.", "blue = switched on, in a gate that puts out a 1. A gate that puts out a 0 stays dark, though some of its transistors are switched on there too, to hold the output at 0 V. The LED at the output is lit for a 1, and its colour is the kind of gate.")
+    s = swap(s, 1, "teal = switched on.", "blue = switched on, in a gate that puts out a 1. A gate that puts out a 0 stays dark, though some of its transistors are switched on there too, to hold the output at 0 V. The LED at the output is lit for a 1, and its color is the kind of gate.")
     s = swap(s, 1, "· ${TIERS[t.tier].name}`", "· ${t.level || TIERS[t.tier].name}`")
     s = swap(s, 1, "  // parts you can press:", "  if (prim && prim.kind === 'part' && tapPart(prim)) return;\n  // parts you can press:")
     s = swap(s, 1, "(prim.obj.kind === 'KEY' ? ' (tap to press)' : '')", "(prim.obj.kind === 'KEY' ? ' (tap to press)' : prim.obj.kind === 'SWITCH' ? ' (tap to flip)' : '')")
@@ -65,17 +65,19 @@ def machine(D):   # the circuit, and before it the program it runs if that is a 
     asm = [f for f in sorted(os.listdir(D)) if f.endswith('.asm')]
     return ''.join(f'const {os.path.splitext(f)[0].upper()}_ASM = {json.dumps(read(D, f))};\n' for f in asm) + read(D, 'machine.js')
 
-def build(name):
+def build(name, routes=True):
     m = MACHINES[name]; D = os.path.join(HERE, name)
     views = swap(read(ROOT, 'logic', 'views.js'), 1, 'const MC = new Calculator();', f'const MC = new {m["cls"]}();')
     b = swap(board(), 1, "'LOGIC-GATE CALCULATOR'", 'MACHINE.title.toUpperCase()')
-    js = '\n'.join([engine(), read(HERE, 'parts.js'), machine(D), swap(views, 1, 'const eqFor =', 'let eqFor ='), b, read(HERE, 'shared.js'), read(HERE, 'route.js'), page_code(), read(D, 'layout.js') if os.path.exists(os.path.join(D, 'layout.js')) else '', read(D, 'page.js')])
+    js = '\n'.join([engine(), read(HERE, 'parts.js'), machine(D), swap(views, 1, 'const eqFor =', 'let eqFor ='), b, read(HERE, 'shared.js'), read(HERE, 'route.js'), build2.neat(D, routes), page_code(), read(D, 'layout.js') if os.path.exists(os.path.join(D, 'layout.js')) else '', read(D, 'page.js'), read(ROOT, 'hp35', 'phone.js')])
     s = read(HERE, 'page.html')
     if os.path.exists(os.path.join(D, 'style.css')): s = s.replace('</style>', read(D, 'style.css') + '</style>', 1)
+    s = s.replace('</style>', read(ROOT, 'hp35', 'phone.css') + (read(D, 'phone.css') if os.path.exists(os.path.join(D, 'phone.css')) else '') + '</style>', 1)
     for tag, text in (('/*STYLE*/', style()), ('<!--PANEL-->', read(D, 'panel.html')), ('/*CODE*/', js), ('{{TITLE}}', m['title']), ('{{ABOUT}}', m['about'])): assert tag in s, tag; s = s.replace(tag, text)
     s = s.replace("'Arial Narrow'", "'Liberation Sans Narrow', 'Arial Narrow'").replace('"Arial Narrow"', '"Liberation Sans Narrow", "Arial Narrow"')
     assert 'fonts.googleapis' not in s
-    open(os.path.join(ROOT, m['file']), 'w', encoding='utf-8').write(s); print('wrote', m['file'], f'{len(s) / 1024:.0f} kB')
+    return s
 
 if __name__ == '__main__':
-    for n in sys.argv[1:] or MACHINES: build(n)
+    for n in sys.argv[1:] or MACHINES:
+        s = build(n); open(os.path.join(ROOT, MACHINES[n]['file']), 'w', encoding='utf-8').write(s); print('wrote', MACHINES[n]['file'], f'{len(s) / 1024:.0f} kB')

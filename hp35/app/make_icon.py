@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Draws the app icon: an HP-35 front (black case, red LED window showing 3.14, silver trim, brown key deck with
-black, blue and cream keys) in the colours of the page's own calculator panel.
+black, blue and cream keys) in the colors of the page's own calculator panel.
     python3 make_icon.py out.png [size]"""
 import sys
 from PIL import Image, ImageDraw, ImageFilter
@@ -35,7 +35,7 @@ def paste_round(img, src, box, r):
 img = Image.new('RGBA', (W, W), (0, 0, 0, 0))
 d = ImageDraw.Draw(img)
 
-# case, with lighter rims down the sides like the moulded edge
+# case, with lighter rims down the sides like the molded edge
 case = P(52, 6, 204, 250)
 shadow = Image.new('RGBA', (W, W), (0, 0, 0, 0))
 ImageDraw.Draw(shadow).rounded_rectangle(P(54, 12, 206, 254), 22 * K, fill=(0, 0, 0, 150))

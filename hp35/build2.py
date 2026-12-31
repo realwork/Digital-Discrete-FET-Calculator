@@ -4,7 +4,7 @@
 It starts from the finished first version (hp35/board.html, from hp35/build.py) and does not change it: hp35/discrete.js is
 pasted in after logic/board.js, and the few lines below are swapped.  Each swap says how many times its text must be
 found, so a change in the first version that breaks one stops the build instead of passing unseen."""
-import os
+import json, os
 HERE = os.path.dirname(os.path.abspath(__file__))
 MARK = '/* ================================================================ page */'
 SWAPS = [
@@ -12,7 +12,7 @@ SWAPS = [
     (1, '<h1>HP-35 Patent Rebuild</h1>', '<h1>Discrete HP35</h1>'),
     # layout: a block can ask for the digit row
     (1, "  if ((HINTS[I.type] || {}).selector) return laySelector(", "  if ((HINTS[I.type] || {}).digits) return layDigits(I, items, ports, tier, pad, fz, lh);\n  if ((HINTS[I.type] || {}).selector) return laySelector("),
-    (1, 'lay(MC.top); place(MC.top, 0, 0);', 'layLights(); place(MC.top, 0, 0); groupUI();'),
+    (1, 'lay(MC.top); place(MC.top, 0, 0);', 'layLights(); neat(MC.top); place(MC.top, 0, 0); groupUI();'),
     (1, "seg(0, q.y, spL(i), q.y, n, 0); rowSpan[i][0] = q.y;", "seg(0, q.y, spL(i), q.y, n, 0); vias.push([spL(i), q.y, nidx(n)]); rowSpan[i][0] = q.y;"),   # a hole where the row line turns
     # room for the outline around the display and the keyboard, and its name
     (1, "const chNudge = new Array(nch).fill(0), LAST = 40;", "const chNudge = new Array(nch).fill(0), LAST = 40; if (hint.room) { chNudge[chBase[0]] += hint.room.left; chNudge[chRight(1)] += hint.room.right; }"),
@@ -49,23 +49,42 @@ SWAPS = [
     (1, "ctx.fillStyle = a ? '#8a4a16' : COL.body;", "ctx.fillStyle = a ? BLUE.on : COL.body;"),
     (1, "if (a) glowDot(14, 6, 12, '255,160,50', 0.4);", "if (a) glowDot(14, 6, 14, BLUE.rgb, 0.7);"),
     (1, "if (a) { ctx.fillStyle = 'rgba(255,150,40,.28)';", "if (a) { ctx.fillStyle = 'rgba(47,141,255,.8)';"),
+    # inside a gate, the strap between two transistors keeps clear of the supply line, so that its holes can be made
+    (2, "gx, yt: rc - 6.2, yb: rc + 6.2 }", "gx, yt: rc - 5.8, yb: rc + 5.8 }"),
+    (2, "seg(gx, rc - 6.2, gx, rc + 6.2,", "seg(gx, rc - 5.8, gx, rc + 5.8,"),
     # the page
-    (1, "teal = switched on.", "blue = switched on, in a gate that puts out a 1. A gate that puts out a 0 stays dark, though some of its transistors are switched on there too, to hold the output at 0 V. The LED at the output is lit for a 1, and its colour is the kind of gate."),
+    (1, "teal = switched on.", "blue = switched on, in a gate that puts out a 1. A gate that puts out a 0 stays dark, though some of its transistors are switched on there too, to hold the output at 0 V. The LED at the output is lit for a 1, and its color is the kind of gate."),
     (1, '      <span style="color:var(--lit)">● orange = 1</span><span style="color:var(--cu)">● copper = 0</span><span style="color:#36f0d4">■ transistor on</span><span style="color:#36f0d4">▬ flash = just changed</span>\n', ''),
     (1, "showSpd();\nif (!new URLSearchParams", "showSpd(); lightsButtons();\nif (!new URLSearchParams"),
     (1, "</style>", ".tools .tog[aria-pressed=true] { background: #17467d; border-color: #6fb2ff; color: #fff; }\n.tools .tog[aria-pressed=false] { color: #93a69b; }\n</style>"),
+    # while fingers move the board they get most of the time; where drawing is slow the machine gets as long as the drawing took
+    (1, "(TYPED.wait.length || !taken ? 80 : 28)", "(LOOK.moving && LOOK.moving() ? 3 : TYPED.wait.length || !taken ? 80 : Math.max(28, Math.min(80, dt - (LOOK.ran || 28))))"),
     # flat out, a frame ends one clock later in the word than the last one did, so the bits are seen moving along the
     # registers instead of standing still
-    (1, "while (performance.now() < end && n < 8960); }", "while (performance.now() < end && n < 8960); clocks(1); n++; }"),
+    (1, "while (performance.now() < end && n < 8960); }", "while (performance.now() < end && n < 8960); clocks(1); n++; LOOK.ran = performance.now() - now; }"),
 ]
 
-def build():
-    s = open(os.path.join(HERE, 'board.html'), encoding='utf-8').read()
+def neat(folder, routes=True):
+    """the last step of a layout (neat.js) with the shorter ways found for this board (routes.json, from neaten.py)"""
+    p = os.path.join(folder, 'routes.json'); r = json.load(open(p)) if routes and os.path.exists(p) else {}
+    return 'const ROUTES = ' + json.dumps(r, separators=(',', ':')) + ';\n' + open(os.path.join(HERE, 'neat.js'), encoding='utf-8').read()
+
+PARTS = '/* ================================================================ parts */'
+def fast(s):
+    """the simulator with its quick inner loop"""
+    assert s.count(PARTS) == 1
+    return s.replace(PARTS, open(os.path.join(os.path.dirname(HERE), 'logic', 'fastsim.js'), encoding='utf-8').read() + '\n' + PARTS)
+
+def build(routes=True):
+    s = fast(open(os.path.join(HERE, 'board.html'), encoding='utf-8').read())
     assert s.count(MARK) == 1
-    s = s.replace(MARK, open(os.path.join(HERE, 'discrete.js'), encoding='utf-8').read() + '\n' + MARK)
+    s = s.replace(MARK, open(os.path.join(HERE, 'discrete.js'), encoding='utf-8').read() + '\n' + neat(HERE, routes) + '\n' + MARK)
     for n, old, new in SWAPS:
         assert s.count(old) == n, f'{s.count(old)} times, not {n}: {old[:90]}'
         s = s.replace(old, new)
+    # fingers and small screens, last so that they can stand in for what is there
+    for name, end in (('phone.css', '</style>'), ('phone.js', '</script>')):
+        i = s.rindex(end); s = s[:i] + open(os.path.join(HERE, name), encoding='utf-8').read() + s[i:]
     return s
 
 if __name__ == '__main__':

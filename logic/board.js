@@ -20,7 +20,7 @@ const GP = 12;
 function gateGeo(p) {
   const n = p.ins.length, b = kindBase(p.kind), stages = gateStages(p.kind, n);
   const ins = p.ins.map(nidx), out = nidx(p.out);
-  const yIn = (k) => 5 + k * 4.5, yV = yIn(n - 1) + 6.5, py = yV + 7.5, yOut = py + 12, yM1 = yOut - 4, yM2 = yOut + 4, ny = yOut + 12, yG = ny + 7.5, h = Math.max(yG + 7, 2 * yOut);   // outline centred on the output node, so the tip meets the output trace
+  const yIn = (k) => 5 + k * 4.5, yV = yIn(n - 1) + 6.5, py = yV + 7.5, yOut = py + 12, yM1 = yOut - 4, yM2 = yOut + 4, ny = yOut + 12, yG = ny + 7.5, h = Math.max(yG + 7, 2 * yOut);   // outline centered on the output node, so the tip meets the output trace
   const nodeY = { y: yOut, m: yM1, an: yM1, bn: yM2 };
   const nodeSrc = (nm) => (nm === 'y' ? [out, 0] : nm === 'm' ? (b === 'BUF' ? [ins[0], 1] : [out, 1]) : nm === 'an' ? [ins[0], 1] : nm === 'bn' ? [ins[1], 1] : [-2, 0]);
   const leafSrc = (l) => { const k = 'abcdef'.indexOf(l); return l.length === 1 && k >= 0 ? [ins[k], 0] : nodeSrc(l); };
@@ -329,7 +329,7 @@ function portUsed(I, net, dir) {
    than the module should be is folded into bands, read like text: left to right, then the next band below.
    Wiring: a net's main track runs down the channel just right of its driver's column and feeds the next column
    straight across. Every other sink is reached along a bus row in the horizontal channel above its band (or between
-   two bands) and a drop down the channel just left of the sink's column; between bands that are not neighbours the
+   two bands) and a drop down the channel just left of the sink's column; between bands that are not neighbors the
    net climbs the spine at the right edge. Input ports come in on the spine at the left edge. No wire crosses a part.
    A net with drivers in several columns (diodes sharing a line, or a port that is also an output) gets a track beside
    each of those columns, joined along a bus row. Two rules keep different nets apart on the same copper: in a channel,
@@ -468,7 +468,7 @@ function lay(I) {
     const run = (key, ch) => { if (!n.runs.has(key)) n.runs.set(key, { n, ch: key === 'R' ? RSP : ch, pts: [], ins: [], outs: [] }); return n.runs.get(key); };
     const busUse = (h, key) => { if (!n.bus.has(h)) n.bus.set(h, new Set()); if (!n.bus.get(h).has(key)) { n.bus.get(h).add(key); run(key).pts.push({ h }); } };
     const bd = dc ? bandOf[dc] : -1, src = run('s', dc ? chRight(dc) : LSP), feeds = [['s', src]];
-    // the bus row that ties a track in band b to the source's track (through the right spine if the bands are not neighbours)
+    // the bus row that ties a track in band b to the source's track (through the right spine if the bands are not neighbors)
     const rowTo = (b) => {
       if (bd < 0 || b === bd || b === bd + 1) { busUse(b, 's'); return b; }
       if (b === bd - 1) { busUse(bd, 's'); return bd; }
@@ -747,10 +747,10 @@ function gateShape(x, y, g) {
   if (g.inv) { ctx.beginPath(); ctx.arc(be + 3, mid, 3, 0, 6.29); ctx.stroke(); }
 }
 /* ---------------------------------------------------------------- component looks
-   Parts are drawn as the surface-mount parts they would be: moulded black bodies lit along the top edge, tinned
+   Parts are drawn as the surface-mount parts they would be: molded black bodies lit along the top edge, tinned
    leads, lenses that glow. Each is drawn in its own coordinates (translate first), so its gradients are made once and
    reused. Below the size where that detail can be seen, a flat version keeps drawing cheap. */
-const TIN = ['#f2f2f2', '#b9b9b9', '#8f8f8f'], MOULD = ['#454545', '#262626', '#141414'];
+const TIN = ['#f2f2f2', '#b9b9b9', '#8f8f8f'], MOLD = ['#454545', '#262626', '#141414'];
 const GCACHE = new Map();
 function lgrad(key, x0, y0, x1, y1, stops) {
   let g = GCACHE.get(key);
@@ -765,7 +765,7 @@ function glowDot(cx, cy, r, rgb, a) {
   if (!g) { g = ctx.createRadialGradient(0, 0, 0, 0, 0, r); g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(0.45, `rgba(${rgb},${a * 0.35})`); g.addColorStop(1, `rgba(${rgb},0)`); GCACHE.set(key, g); }
   ctx.save(); ctx.translate(cx, cy); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.29); ctx.fill(); ctx.restore();
 }
-/* the top-edge sheen of a moulded body */
+/* the top-edge sheen of a molded body */
 function sheen(x, y, w) { ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.fillRect(x + 0.6, y + 0.25, w - 1.2, 0.35); }
 function sot23(cx, cy, flip, on, s) {
   // SOT-23: gate and source leads on one side, drain on the other; flip puts the pair below
@@ -779,7 +779,7 @@ function sot23(cx, cy, flip, on, s) {
   if (on) glowDot(0, 0, 7.5, '54,240,212', 0.42);
   ctx.fillStyle = lgrad('sotlead', 0, -4.7, 0, 4.7, ['#8f8f8f', '#f2f2f2', '#9a9a9a', '#f2f2f2', '#8f8f8f']);
   rr(-2.6 - pw / 2, yPair, pw, ph, 0.35); rr(2.6 - pw / 2, yPair, pw, ph, 0.35); rr(-pw / 2, yOne, pw, ph, 0.35);
-  ctx.fillStyle = lgrad('sotbody', 0, -2.3, 0, 2.3, MOULD); rr(-4, -2.3, 8, 4.6, 0.7);
+  ctx.fillStyle = lgrad('sotbody', 0, -2.3, 0, 2.3, MOLD); rr(-4, -2.3, 8, 4.6, 0.7);
   sheen(-4, -2.3, 8);
   if (on) {
     ctx.fillStyle = 'rgba(54,240,212,.42)'; rr(-4, -2.3, 8, 4.6, 0.7);
@@ -869,7 +869,7 @@ function drawPart(it) {
     if (!fine) { ctx.fillStyle = a ? '#8a4a16' : COL.body; ctx.fillRect(7.5, 2.4, 13, 7.2); ctx.fillStyle = '#c4c4c4'; ctx.fillRect(16.3, 2.4, 2, 7.2); ctx.restore(); return; }
     if (a) glowDot(14, 6, 12, '255,160,50', 0.4);
     ctx.fillStyle = lgrad('dends', 0, 3.6, 0, 8.4, TIN); rr(5.2, 3.6, 3.4, 4.8, 0.5); rr(19.4, 3.6, 3.4, 4.8, 0.5);
-    ctx.fillStyle = lgrad('dbody', 0, 2.2, 0, 9.8, MOULD); rr(7.5, 2.2, 13, 7.6, 1.3); sheen(7.5, 2.2, 13);
+    ctx.fillStyle = lgrad('dbody', 0, 2.2, 0, 9.8, MOLD); rr(7.5, 2.2, 13, 7.6, 1.3); sheen(7.5, 2.2, 13);
     ctx.fillStyle = lgrad('dband', 0, 2.4, 0, 9.6, ['#f0f0f0', '#bdbdbd', '#8d8d8d']); ctx.fillRect(16.3, 2.6, 2, 6.8);
     if (a) { ctx.fillStyle = 'rgba(255,150,40,.28)'; rr(7.5, 2.2, 13, 7.6, 1.3); }
     if (s > 3) {   // the marking: which way current flows
@@ -1073,7 +1073,7 @@ function partBody(p, T, st, s, fine) {
     const run = MC.run();
     ctx.fillStyle = '#d9c38a'; for (const lx of [18, 30, 42]) rr(lx - 2, 23.2, 4, 4, 0.6);   // solder pads
     ctx.fillStyle = lgrad('swlegs', 0, 21, 0, 26.5, TIN); for (const lx of [18, 30, 42]) rr(lx - 1.1, 21, 2.2, 5.5, 0.3);
-    ctx.fillStyle = fine ? lgrad('swbody', 0, 3, 0, 23, MOULD) : '#222'; rr(6, 3, 48, 20, 2); if (fine) sheen(6, 3, 48);
+    ctx.fillStyle = fine ? lgrad('swbody', 0, 3, 0, 23, MOLD) : '#222'; rr(6, 3, 48, 20, 2); if (fine) sheen(6, 3, 48);
     ctx.fillStyle = '#070707'; rr(11, 9, 38, 8, 1.6);
     ctx.fillStyle = fine ? lgrad('swknob', 0, 7, 0, 19, TIN) : '#bbb'; rr(run ? 31 : 13, 7, 16, 12, 1.6);
     ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 0.4; ctx.beginPath(); for (let k = 0; k < 4; k++) { const lx = (run ? 34 : 16) + k * 3.2; ctx.moveTo(lx, 9); ctx.lineTo(lx, 17); } ctx.stroke();
@@ -1102,7 +1102,7 @@ function drawPowerIn(T) {
     ctx.fillStyle = lgrad('screw', 0, 6, 0, 18, TIN); ctx.beginPath(); ctx.arc(cx, 13, 5.2, 0, 6.29); ctx.fill();
     ctx.strokeStyle = '#555'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(cx - 3.4, 13); ctx.lineTo(cx + 3.4, 13); ctx.moveTo(cx, 9.6); ctx.lineTo(cx, 16.4); ctx.stroke();
   }
-  // C: an aluminium electrolytic on its square base, the dark band at the minus side
+  // C: an aluminum electrolytic on its square base, the dark band at the minus side
   ctx.fillStyle = '#c4c4c4'; ctx.fillRect(46, 23, 8, 6); ctx.fillRect(80, 23, 8, 6);
   ctx.fillStyle = '#1b1b1b'; ctx.beginPath(); ctx.moveTo(53, 12); ctx.lineTo(81, 12); ctx.lineTo(81, 40); ctx.lineTo(53, 40); ctx.lineTo(53, 16); ctx.closePath(); ctx.fill();
   ctx.fillStyle = lgrad('ecap', 54, 0, 80, 0, ['#e9e9e9', '#bdbdbd', '#8e8e8e']); ctx.beginPath(); ctx.arc(67, 26, 12.4, 0, 6.29); ctx.fill();
@@ -1145,14 +1145,14 @@ function drawOutline(I, hl) {
     }
   }
 }
-function drawInst(I, labelled) {
+function drawInst(I, labeled) {
   const L = I.L;
   if (!vis(I.ax, I.ay, L.w, L.h)) return;
   if (I.parent && L.w * S.s < 12) { const f = fade(I.glow); ctx.fillStyle = f > 0 ? `rgba(54,240,212,${0.3 + 0.7 * f})` : 'rgba(241,239,226,.2)'; ctx.fillRect(I.ax, I.ay, L.w, L.h); return; }
-  const sw = L.w * S.s, big = I.parent && !labelled && L.fz * S.s < 6.5 && sw >= 70 && sw <= 1100;
+  const sw = L.w * S.s, big = I.parent && !labeled && L.fz * S.s < 6.5 && sw >= 70 && sw <= 1100;
   drawSegs(I);
   for (const it of L.items) {
-    if (it.kind === 'inst') drawInst(it.obj, labelled || big);
+    if (it.kind === 'inst') drawInst(it.obj, labeled || big);
     else if (it.w * S.s < 0.8 && it.h * S.s < 0.8) continue;   // smaller than a pixel: its wiring shows it
     else if (vis(it.ax - 4, it.ay - 4, it.w + 8, it.h + 12)) (it.kind === 'gate' ? drawGate : drawPart)(it);
   }

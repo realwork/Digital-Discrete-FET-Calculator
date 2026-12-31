@@ -1,0 +1,1 @@
+.small .tiny:not(.full) .cap, .small .tiny:not(.full) .now p { display: none; } .small .tiny:not(.full) .now { min-height: 0; order: -1; } .small .tiny:not(.full) .ph { order: -2; } .small .cap { font-size: 11px; margin: 0 auto 0 6px; } .small .tiny .btn { padding: 4px 6px; } .small .list { grid-template-rows: repeat(8, 30px); }

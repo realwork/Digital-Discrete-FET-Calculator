@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Instruction-level model of the real 1972 HP-35, from US patent 4,001,569 and Rob Weinstein's
-reconstruction of its chips (gitlab.com/robweinstein/patently-obvious, OpenBSD licence).
+reconstruction of its chips (gitlab.com/robweinstein/patently-obvious, OpenBSD license).
 
 Every instruction takes one word time = 56 bit times (clocks).  This model does one instruction per step and
 keeps the same bookkeeping as the hardware (which ROM chip is active, the one return address, the 12 status

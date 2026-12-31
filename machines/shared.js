@@ -63,7 +63,7 @@ Object.assign(LAYFETS, { FLASH: () => 1, WRITER: () => 1 });
       ctx.save(); ctx.translate(0, 12);
       ctx.fillStyle = '#d9c38a'; for (const lx of [18, 30, 42]) rr(lx - 2, 23.2, 4, 4, 0.6);          // solder pads
       ctx.fillStyle = lgrad('swlegs', 0, 21, 0, 26.5, TIN); for (const lx of [18, 30, 42]) rr(lx - 1.1, 21, 2.2, 5.5, 0.3);
-      ctx.fillStyle = fine ? lgrad('swbody', 0, 3, 0, 23, MOULD) : '#222'; rr(9, 3, 42, 20, 2); if (fine) sheen(9, 3, 42);
+      ctx.fillStyle = fine ? lgrad('swbody', 0, 3, 0, 23, MOLD) : '#222'; rr(9, 3, 42, 20, 2); if (fine) sheen(9, 3, 42);
       ctx.fillStyle = '#070707'; rr(12, 8, 36, 10, 1.6);
       if (on) { ctx.fillStyle = 'rgba(46,139,255,.55)'; rr(12.6, 8.6, 18, 8.8, 1.2); }                 // the slot the knob has left shows blue for a 1
       ctx.fillStyle = fine ? lgrad('swknob', 0, 7, 0, 19, TIN) : '#c8c8c8'; rr(on ? 31 : 13, 6.4, 16, 13.2, 1.6);
@@ -73,7 +73,7 @@ Object.assign(LAYFETS, { FLASH: () => 1, WRITER: () => 1 });
     print(String(p.mark), 15, 11, 13);
   }; }
 
-/* the parts of a flash memory, and connectors.  A memory transistor that holds a 1 carries a red mark, the colour of
+/* the parts of a flash memory, and connectors.  A memory transistor that holds a 1 carries a red mark, the color of
    every cell that remembers; it shines blue while it is read */
 const FL1 = [];
 { const base = drawPart, near = (x1, y1, x2, y2) => { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }, copper = (st) => { ctx.lineCap = 'round'; ctx.lineWidth = Math.max(0.9, 0.7 / S.s); ctx.strokeStyle = LOOK.traces && st === 1 ? COL.litTop : LOOK.traces ? COL.cuTop : PLAIN.top; }, st = (n) => stateOf(nidx(n)),
@@ -187,7 +187,7 @@ function resize() {
 function buttons(places) {
   const bar = $('.tools'), add = (id, text, title) => H('button', { type: 'button', id, title }, bar, text);
   for (const [id, text, title, go] of places) add(id, text, title).addEventListener('click', go);
-  for (const [k, text, title] of [['leds', 'LEDs', 'The LED on the output of every gate and register cell; its colour is the kind of gate'], ['lights', 'Transistors', 'The switched-on transistors of every gate that puts out a 1 shine blue'], ['traces', 'Traces', 'Copper turns orange while it carries a 1'], ['gates', 'Gates', 'Gate symbols fill in while their output is 1'], ['labels', 'Labels', 'Block names over the board']]) {
+  for (const [k, text, title] of [['leds', 'LEDs', 'The LED on the output of every gate and register cell; its color is the kind of gate'], ['lights', 'Transistors', 'The switched-on transistors of every gate that puts out a 1 shine blue'], ['traces', 'Traces', 'Copper turns orange while it carries a 1'], ['gates', 'Gates', 'Gate symbols fill in while their output is 1'], ['labels', 'Labels', 'Block names over the board']]) {
     const b = add('t_' + k, text, title); b.classList.add('tog'); b.setAttribute('aria-pressed', String(LOOK[k]));
     b.addEventListener('click', () => { LOOK[k] = !LOOK[k]; b.setAttribute('aria-pressed', String(LOOK[k])); legend(); requestDraw(); });
   }
@@ -211,7 +211,7 @@ fitRect = (x, y, w, h, margin = 1.12) => { const T = MC.top.L, r = x + w > T.w *
 
 /* ---------------------------------------------------------------- beside the board: what the lights say in everyday numbers.
    The green board is the machine and holds nothing but its parts.  Help for the reader stands to the right of it, level with
-   the lights it is about, in plain grey and white.  ASIDE: { w, rows: () => [{ y0, y1, t: [[text, x, y, size, color], ...] }] }
+   the lights it is about, in plain gray and white.  ASIDE: { w, rows: () => [{ y0, y1, t: [[text, x, y, size, color], ...] }] }
    in board units; y0 to y1 is the height a reading speaks for, and gets a bracket. */
 let ASIDE = null; MC.top.t.level = 'the whole machine';
 const ASIDE_GAP = 46, ASIDE_FONT = 'system-ui, "Segoe UI", Roboto, "Noto Sans", sans-serif', asideW = () => ASIDE ? ASIDE_GAP + ASIDE.w : 0;
@@ -227,7 +227,7 @@ function drawAside() {
 function reading(y0, y1, big, small, fz, fs, ink = 'big') { const y = (y0 + y1) / 2 + fz * 0.36 - fs * 0.62; return { y0, y1, t: [[big, 0, y, fz, ink], [small, 0, y + fs * 1.35, fs, 'small']] }; }
 /* lay the board out, count its parts, and show the whole of it clear of the buttons */
 function startBoard(places) {
-  lay(MC.top); place(MC.top, 0, 0); indexGates();
+  lay(MC.top); neat(MC.top); place(MC.top, 0, 0); indexGates();
   buttons(places); new ResizeObserver(resize).observe($('#stage')); resize(); Object.assign(S, wholeRect());
   $('#fitB').addEventListener('click', () => { if (innerWidth < 900) $('#info').hidden = true; });   // on a small screen the card would cover the panel
   $('#hideF').addEventListener('click', () => showPanel(false)); $('#showF').addEventListener('click', () => showPanel(true));

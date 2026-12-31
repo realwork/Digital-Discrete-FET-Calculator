@@ -5,7 +5,7 @@ The aim: rebuild the calculator as the real 1972 HP-35, from US patent 4,001,569
 ## Sources
 - US 4,001,569 (Google Patents).
 - Rob Weinstein, "Patently Obvious" (gitlab.com/robweinstein/patently-obvious): Verilog of every HP-35 chip worked out
-  from the patent, built and tested as a hardware replica. OpenBSD licence; the notice is at the top of hp35/machine.js.
+  from the patent, built and tested as a hardware replica. OpenBSD license; the notice is at the top of hp35/machine.js.
 - The program: HP's original ROM code. `rom_hp35_fixed.obj` (later, bug-fixed version, from Tony Nixon via the HP
   Museum forum, as collected by Weinstein) is what is built in; `rom_hp35_1972.obj` (Peter Monta's dump of the first
   version, with the e^(ln 2.02) bug) can be built instead: `python3 hp35/build.py rom_hp35_1972.obj`.
@@ -92,7 +92,7 @@ its text is found, so a change in the first version cannot slip past). The machi
 - Floorplan (FLOOR), first row: display over keyboard, the Arithmetic & Register chip, the Control & Timing chip; then
   ROMs 0 and 1; then ROM 2. The arithmetic is between the other two, to watch it work next to the keys.
 - User interface: LED digits (three times the size) in one row, their segment gates stacked above them (layDigits), the
-  drivers above those folded to the same width, the keyboard with keys three times the size centred right under them. The
+  drivers above those folded to the same width, the keyboard with keys three times the size centered right under them. The
   two blocks share a silkscreen outline and name, USER INTERFACE (display and buttons together;
   groupUI). It is drawing only, the machine has no such block; from afar the two go by that name, closer each shows its own.
 - Arithmetic chip: control on top; below it, at the edge facing the keyboard and level with the digits and keys, register
@@ -102,7 +102,7 @@ its text is found, so a change in the first version cannot slip past). The machi
 - The "User interface" button zooms to digits, keys, adder and register A on a wide screen, to digits and keys on a tall
   one, clear of the buttons however many rows they wrap onto (barFoot), and closes the cards that would cover them.
 - Names of units go along their top edge once they are tall enough to watch, so they do not cover what is inside.
-- LEDs: every gate and every register cell has one SMD LED with 1 kΩ at its output, lit while it puts out a 1. Its colour
+- LEDs: every gate and every register cell has one SMD LED with 1 kΩ at its output, lit while it puts out a 1. Its color
   is the kind of gate: AND/NAND green, OR/NOR yellow, XOR pink, NOT/buffer white, register cell red (and on the other
   machines orange for a named line: a switch, a bus, an answer). From far away the LED is all there is of a gate, at least
   2.4 pixels. One look for all of them, on every board; blue is kept for transistors and diodes. (led(), LEDS, LEDOF)
@@ -113,3 +113,23 @@ its text is found, so a change in the first version cannot slip past). The machi
   The registers are therefore mid-rotation between frames: read numbers from `snapshot` or `shown`, never MC.regText().
 - `hp35/app/build_discrete.sh` writes Discrete-HP35.html (any computer with a browser) and Discrete-HP35-x86_64.AppImage.
   Checked offline in Chromium, Firefox and WebKitGTK; not on a real Mac or Windows PC.
+
+## Real boards, and phones (2026-12-30, for all four machines)
+- Scale: 1 unit is 2.9 mm / 8, a SOT-23 as it is drawn. Traces are 0.27 mm wide, signal holes 0.65 mm across with their
+  ring. Two copper sides; 5 V and 0 V are planes inside.
+- `hp35/neaten.py` opens the built pages without their routes and lets `router.js` look for a better way for every trace, one
+  after the other (A* on the lines that matter, clear of parts, names and outlines). It keeps a new way only when it is
+  clearly shorter or has fewer corners, and writes `routes.json`, found again by the ends of the trace. Run it after any
+  change of a floorplan, then build again; a trace whose ends have moved simply keeps its old way.
+- `neat.js` (in the page) puts those ways in, chooses the side of the board for each run (across on top, down at the
+  bottom, unless one side can carry the whole trace), puts a hole only where the side changes and cuts corners at 45°.
+- Legs stand on the top side: `surface()` in discrete.js brings a trace up through a hole just before a leg.
+- `hp35/boardcheck.py` checks the result without using any of that: distances (at least 0.127 mm), shorts, copper across
+  parts, every leg and pin on its own trace, every trace in one piece, no loose end.
+- Phones (`phone.js`, `phone.css`): the board takes the fingers itself, so the page never zooms. Where drawing is slow the
+  finished picture is slid and stretched while fingers move and drawn anew when they rest. On a small screen the panel keeps
+  only what is needed to use the machine, and the calculator takes the lower part of the screen, or the left one, with the
+  board fitted into the rest (`room()`). Its key names stand on the keys there, to save height.
+- `logic/fastsim.js` stands in for the inner loop of the simulator in all four machines (build2.fast()): flat tables, and all
+  register cells on one clock line in one go. Every line was compared with the plain loop after each clock, on all four. The
+  HP-35 runs 2 to 2.5 times faster with it. The first version keeps the plain loop.

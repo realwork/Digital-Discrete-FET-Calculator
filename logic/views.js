@@ -56,7 +56,7 @@ const kindBase = (k) => k.replace(/\d+$/, '');
 const FETS = (k) => { const b = kindBase(k), n = +(k.match(/\d+$/) || [1])[0]; return { NOT: 2, BUF: 4, DRIVER: 1, AND: 2 * n + 2, OR: 2 * n + 2, NAND: 2 * n, NOR: 2 * n, XOR: 12 }[b] || 0; };
 const isGate = (p) => !!GATE[p.kind];
 
-/* ================================================================ the machine and live colouring */
+/* ================================================================ the machine and live coloring */
 const MC = new Calculator();
 const R = MC.rep;
 const live = { map: new Map(), bus: [], text: [], fn: [] };
@@ -336,7 +336,7 @@ function autoLayout(V, hints = {}) {
   const ncol = maxL + 2, cols = Array.from({ length: ncol }, () => []);
   for (const it of all) cols[lvl.get(it)].push(it);
   if (hints.order) for (const c of cols) c.sort((a, b) => (hints.order.indexOf(a.name) + 1 || 999) - (hints.order.indexOf(b.name) + 1 || 999));
-  // vertical placement: stack, then pull each item towards the pins that feed it
+  // vertical placement: stack, then pull each item toward the pins that feed it
   const gap = hints.gap || 18, top = 26;
   const place = (c, desire) => {
     let y = top;

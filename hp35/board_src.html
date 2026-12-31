@@ -64,7 +64,7 @@ canvas.dragging { cursor: grabbing; }
 .status b { color: var(--silk); }
 /* ---- the calculator itself, built to look like the 1972 HP-35 pocket calculator: textured black case,
    red LED window, silver trim, brown key deck with the function names printed above the keys, and
-   sculpted black, grey, blue and cream keys. (Look only, no maker's name: our machine is algebraic, so
+   sculpted black, gray, blue and cream keys. (Look only, no maker's name: our machine is algebraic, so
    the wide blue key is = where the HP-35 had ENTER.) Drawn 340 px wide and scaled to fit the screen. */
 .calc { position: absolute; left: max(10px, env(safe-area-inset-left, 0px)); bottom: 10px; width: 340px; transform-origin: 0 100%; filter: drop-shadow(0 16px 22px rgba(0, 0, 0, .65));
   --print: #ede7d7; --hps: 'Arimo', 'Liberation Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif; --hpr: 'Tinos', 'Liberation Serif', 'Times New Roman', Times, serif;
@@ -353,7 +353,7 @@ function front() {
 }
 function act(fn) { const before = VALS.slice(); fn(); lastAct = performance.now(); markActivity(before); front(); requestDraw(); }
 function clocks(n) { for (let i = 0; i < n; i++) { MC.clock(); sampleDisplay(); if (releaseAt && MC.clocks >= releaseAt) { MC.release(); releaseAt = 0; } } }
-// The HP-35 keyboard.  [printed label (html), key colour, machine key, label style, words for screen readers, text on the key]
+// The HP-35 keyboard.  [printed label (html), key color, machine key, label style, words for screen readers, text on the key]
 const HPROWS = [
   [['x<sup>y</sup>', 'blk', 'pow', 's', 'x to the y'], ['log', 'blk', 'log'], ['ln', 'blk', 'ln'], ['e<sup>x</sup>', 'blk', 'exp', 's', 'e to the x'], ['CLR', 'blu', 'clr', 'u', 'clear all']],
   [['√<span class="ov">x</span>', 'blk', 'sqrt', 's', 'square root'], ['arc', 'gry', 'arc', null, 'arc (inverse trig)'], ['sin', 'gry', 'sin'], ['cos', 'gry', 'cos'], ['tan', 'gry', 'tan']],

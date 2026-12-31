@@ -7,38 +7,54 @@
      than a pixel or two: blue while its output is 1, dark while it is 0;
    - copper and gate outlines stay plain unless their button (Traces, Gates) is pressed. */
 
-/* what the buttons switch: lamps, copper coloured by its 1s, gate symbols filled while their output is 1, block names */
+/* what the buttons switch: lamps, copper colored by its 1s, gate symbols filled while their output is 1, block names */
 const LOOK = { lights: true, leds: true, traces: false, gates: false, labels: true };
 const BLUE = { on: '#2e8bff', hot: '#a8d4ff', off: '#0a1a30', rgb: '30,120,255' };
 
 /* No loose ends.  A line stays on top of the board where nothing is in its way, there is a hole wherever it changes sides, a
    supply line ends at its last part, and every end at 5 V or 0 V shows its hole down to that layer from as far away as the
    line itself can be seen.  `key` tells the lines apart. */
-const holeR = (s) => Math.min(3, Math.max(1.6, 1.7 / s));
-function tidy(segs, vias, key, power, signal) {
+const HOLER = 0.9, holeR = (s) => Math.min(3, Math.max(1.2, 2.2 / s));   // a hole that joins the two sides: 0.65 mm across, as any board house makes them; one that ends in the 5 V or 0 V plane is drawn larger from afar
+function tidy(segs, vias, key, power, signal, w, legs) {
   const E = 0.05, on = (q, x, y) => x > Math.min(q[0], q[2]) - E && x < Math.max(q[0], q[2]) + E && y > Math.min(q[1], q[3]) - E && y < Math.max(q[1], q[3]) + E;
   const meets = (a, b) => Math.min(Math.max(a[0], a[2]), Math.max(b[0], b[2])) - Math.max(Math.min(a[0], a[2]), Math.min(b[0], b[2])) > -0.8 && Math.min(Math.max(a[1], a[3]), Math.max(b[1], b[3])) - Math.max(Math.min(a[1], a[3]), Math.min(b[1], b[3])) > -0.8;
   for (const a of segs) if (a[4] === 1 && !segs.some((b) => b[4] === 0 && key(b) !== key(a) && meets(a, b))) a[4] = 0;
   for (const a of segs) if (power(a) && a[1] === a[3]) for (const e of [0, 2]) {   // a supply line that runs on past its last part
-    const x = a[e], y = a[1]; if (vias.some((v) => Math.abs(v[0] - x) < E && Math.abs(v[1] - y) < E) || segs.some((q) => q !== a && key(q) === key(a) && on(q, x, y))) continue;
+    const x = a[e], y = a[1]; if (x === 0 || x === w || legs.some(([p, q]) => Math.abs(p - x) < 1.2 && Math.abs(q - y) < 1.3)) continue;   // it goes on outside the part, or stands under a leg
+    if (vias.some((v) => Math.abs(v[0] - x) < E && Math.abs(v[1] - y) < E) || segs.some((q) => q !== a && key(q) === key(a) && on(q, x, y))) continue;
     const xs = [...vias.map((v) => [v[0], v[1]]), ...segs.filter((q) => q !== a && key(q) === key(a)).flatMap((q) => [[q[0], q[1]], [q[2], q[3]]])].filter(([px, py]) => Math.abs(py - y) < E && on(a, px, py)).map(([px]) => px); if (xs.length) a[e] = xs.reduce((m, v) => (Math.abs(v - x) < Math.abs(m - x) ? v : m));
   }
   const holes = []; for (const a of segs) if (a[4] === 1) for (const b of segs) if (b[4] === 0 && key(a) === key(b)) for (const [x, y] of [[a[0], a[1]], [a[2], a[3]], [b[0], b[1]], [b[2], b[3]]]) if (on(a, x, y) && on(b, x, y) && !holes.some((h) => Math.abs(h[0] - x) < 0.5 && Math.abs(h[1] - y) < 0.5)) holes.push([x, y, a]);
   return holes.map(([x, y, a]) => signal(x, y, a));
 }
+/* the legs stand on the top: a line that comes to one on the bottom surfaces just before it */
+function surface(segs, vias, legs, key) {
+  const holes = [], on = (q, [x, y]) => Math.min(Math.max(q[0], q[2]), x + 1.1) >= Math.max(Math.min(q[0], q[2]), x - 1.1) - 0.01 && Math.min(Math.max(q[1], q[3]), y + 1.2) >= Math.max(Math.min(q[1], q[3]), y - 1.2) - 0.01;
+  for (const p of legs) {
+    const at = segs.filter((q) => on(q, p)); if (!at.length || at.some((q) => !q[4])) continue; const a = at[0], e = Math.abs(a[1] - p[1]) < Math.abs(a[3] - p[1]) ? 0 : 2, x = a[e], y = a[e + 1], d = Math.sign(a[3 - e] - y), far = Math.abs(a[3 - e] - y), s = a.slice();
+    if (far < 2.2) { holes.push([x, y, a]); continue; } a[e + 1] = y + 1.1 * d; s[0] = s[2] = x; s[1] = y; s[3] = y + 1.1 * d; s[4] = 0; segs.push(s); holes.push([x, y + 1.1 * d, a]);
+  }
+  return holes;
+}
+/* where the legs of the transistors [x, y, flipped] stand: a corner there stays square */
+const fetPads = (list) => list.flatMap(([x, y, up]) => { const d = up ? -1 : 1; return [[x - 2.6, y - d * 3.5], [x + 2.6, y - d * 3.5], [x, y + d * 3.5]]; });
 { const done = finishLay; finishLay = (T) => {
-  done(T); const pw = T.vias.filter((v) => v[3] === 1); T.vias = [...pw, ...tidy(T.segs, pw, (q) => q[5], (q) => q[5] === T.k.VDD || q[5] === T.k.GND, (x, y, a) => [x, y, a[5], 0]).filter((h) => !pw.some((v) => Math.hypot(v[0] - h[0], v[1] - h[1]) < 1))];
+  done(T); const pw = T.vias.filter((v) => v[3] === 1);
+  for (const [x, y, k] of pw) for (const q of T.segs) if (q[5] === k) for (const e of [0, 2]) if (q[0] === q[2] ? q[0] === x && Math.abs(q[e + 1] - y) < 1.6 : q[1] === y && Math.abs(q[e] - x) < 1.6) { q[e] = x; q[e + 1] = y; }   // a supply line runs right into its hole
+  T.vias = [...pw, ...tidy(T.segs, pw, (q) => q[5], (q) => q[5] === T.k.VDD || q[5] === T.k.GND, (x, y, a) => [x, y, a[5], 0], T.w, fetPads(T.fets)).filter((h) => !pw.some((v) => Math.hypot(v[0] - h[0], v[1] - h[1]) < 1))];
+  T.vias.push(...surface(T.segs, T.vias, fetPads(T.fets), (q) => q[5]).map(([x, y, a]) => [x, y, a[5], 0]));
+  bevel(T.segs, [...T.vias, ...fetPads(T.fets), ...T.chips.flatMap(([, x, y, up]) => (up ? [[x, y - 3], [x, y + 3]] : [[x - 3, y], [x + 3, y]]))], (q) => q[5], 1.6);
   const edge = (q) => q[0] === 0 || q[2] === 0 || q[0] === T.w || q[2] === T.w; T.byLayer = [T.segs.filter((q) => q[4] === 1), T.segs.filter((q) => q[4] === 0)]; T.edgeByLayer = T.byLayer.map((l) => l.filter(edge)); return T; }; }
 drawVias = (T, s) => {
   for (const pw of [0, 1]) {
-    if (!pw && s <= 0.9) continue; ctx.beginPath(); let any = false; const r = pw ? holeR(s) : 1.3;
+    if (!pw && s <= 0.9) continue; ctx.beginPath(); let any = false; const r = pw ? holeR(s) : HOLER;
     for (const v of T.vias) { if (v[3] !== pw) continue; ctx.moveTo(v[0] + r, v[1]); ctx.arc(v[0], v[1], r, 0, 6.29); any = true; } if (!any) continue;
     ctx.fillStyle = pw ? '#1d2a22' : COL.board; ctx.fill(); ctx.strokeStyle = COL.via; ctx.lineWidth = Math.max(pw ? 0.7 : 0.4, (pw ? 0.9 : 0.6) / s); ctx.stroke();
   }
 };
 
 /* The LEDs: one small SMD LED with its resistor on the output of every gate and every register cell, lit while that output
-   is a 1.  Its colour says what kind of gate it is; blue is kept for the transistors.  [name, lit, middle, off, rgb] */
+   is a 1.  Its color says what kind of gate it is; blue is kept for the transistors.  [name, lit, middle, off, rgb] */
 const LEDS = { and: ['AND', '#25e85c', '#dcffe6', '#0f3a1c', '37,232,92'], or: ['OR', '#ffd21a', '#fff6cf', '#3d3208', '255,210,26'], xor: ['XOR', '#ff57d0', '#ffe3f7', '#3f1433', '255,87,208'],
   not: ['NOT', '#f4f4ee', '#ffffff', '#3a3c3a', '240,240,230'], mem: ['memory', '#ff3b2f', '#ffe8de', '#4a1611', '255,59,47'], line: ['line', '#ff9420', '#ffe9c9', '#40240a', '255,148,32'] };
 const LEDOF = { AND: 'and', NAND: 'and', OR: 'or', NOR: 'or', XOR: 'xor', NOT: 'not', BUF: 'not' };
@@ -46,15 +62,17 @@ const LEDON = {}, LEDOFF = []; for (const k in LEDS) LEDON[k] = [];
 { const bare = gateGeo;      // output -> LED -> 1 kΩ -> 0 V, in the free corner of the gate below its output line
   gateGeo = (p) => {
     const g = bare(p), y = g.out[1], x = g.cols[g.cols.length - 1].x + 12.2, o = [g.outIdx, 0], seg = (y1, y2, n) => g.segs.push([x, y1, x, y2, 0, n[0], n[1]]);
-    seg(y, y + 1, o); seg(y + 7.8, y + 9, [-2, 0]); seg(y + 13, y + 14, [1, 0]); g.vias.push([x, y + 15.3, 1, 0, 1]);
-    const pw = g.vias.filter((v) => v[4] === 1); g.vias = [...pw, ...tidy(g.segs, pw, (q) => q[5] * 2 + q[6], (q) => !q[6] && (q[5] === 0 || q[5] === 1), (sx, sy, a) => [sx, sy, a[5], a[6]])];
+    seg(y, y + 1, o); seg(y + 7.8, y + 9, [-2, 0]); seg(y + 13, y + 15.3, [1, 0]); g.vias.push([x, y + 15.3, 1, 0, 1]);
+    const pw = g.vias.filter((v) => v[4] === 1), legs = fetPads(g.cols.flatMap((c) => [[c.x, g.py, false], [c.x, g.ny, true]])); g.vias = [...pw, ...tidy(g.segs, pw, (q) => q[5] * 2 + q[6], (q) => !q[6] && (q[5] === 0 || q[5] === 1), (sx, sy, a) => [sx, sy, a[5], a[6]], g.w, legs)];
+    g.vias.push(...surface(g.segs, g.vias, legs, (q) => q[5] * 2 + q[6]).map(([sx, sy, a]) => [sx, sy, a[5], a[6]]));
+    bevel(g.segs, [...g.vias, ...legs, [x, y + 1], [x, y + 7.8], [x, y + 9], [x, y + 13]], (q) => q[5] * 2 + q[6], 1.6);
     return Object.assign(g, { led: [x, y + 4.4], res: [x, y + 11] });
   }; }
 /* a part made of gates that has one output (oscillator, power-on reset, debounce) gets its LED behind that output */
 function ledTail(T, kind = 'not') {
   if (T.tail) return T; const o = T.k.o, y = T.pinY.o, x = T.w + 1, w = T.w + 9, end = (q) => (q[0] === T.w ? 0 : q[2] === T.w ? 2 : -1);
   for (const q of T.segs) if (q[5] === o && end(q) >= 0) q[end(q)] = w;
-  T.segs.push([x, y, x, y + 1.6, 0, o], [x, y + 7.4, x, y + 9, 0, T.k.INT], [x, y + 14.9, x, y + 16.4, 0, T.k.GND]); T.vias.push([x, y + 17.4, T.k.GND, 1]);
+  T.segs.push([x, y, x, y + 1.6, 0, o], [x, y + 7.4, x, y + 9, 0, T.k.INT], [x, y + 14.9, x, y + 17.4, 0, T.k.GND]); T.vias.push([x, y + 17.4, T.k.GND, 1]);
   T.chips.push(['LED', x, y + 4.5, true, o, kind], ['R', x, y + 12, true, -1, '102']);
   const h = Math.max(T.h, y + 20), edge = (q) => q[0] === 0 || q[2] === 0 || q[0] === w || q[2] === w;
   T.byLayer = [T.segs.filter((q) => q[4] === 1), T.segs.filter((q) => q[4] === 0)]; T.edgeByLayer = T.byLayer.map((l) => l.filter(edge));
@@ -175,7 +193,7 @@ function led(x, y, i, kind, vert = true, L = 6.8, W = 4.2) {
 }
 { const chip = drawChip; drawChip = (c, st, s, fine) => { if (c[0] !== 'LED') chip(c, st, s, fine); }; }   // the LEDs of parts are drawn by led() too
 const fresh = (i) => calm && i >= 0 && NOW - NETT[i] < 170;
-/* a lamp for a part (w, h: its size on the board) centred at (cx, cy) */
+/* a lamp for a part (w, h: its size on the board) centered at (cx, cy) */
 function lamp(cx, cy, w, h, i, dark = true) {
   const s = S.s, on = stateOf(i) === 1; if (!on && !dark) return;
   const lw = Math.min(9, Math.max(2, w * s * 0.7)) / s, lh = Math.min(7, Math.max(2, h * s * 0.7)) / s;
@@ -223,10 +241,10 @@ function paintLights() {
     ctx.strokeStyle = '#a9d3ff'; ctx.lineWidth = Math.max(0.3, 0.8 / s); ctx.beginPath(); ctx.roundRect(cx - 4, cy - 2.3, 8, 4.6, 0.7); ctx.stroke();
   }; }
 
-/* copper of a block: plain (its paths are kept), or coloured by its 1s as on the first board when Traces is on */
-{ const coloured = drawSegs;
+/* copper of a block: plain (its paths are kept), or colored by its 1s as on the first board when Traces is on */
+{ const colored = drawSegs;
   drawSegs = (I) => {
-    if (LOOK.traces) { coloured(I); return; }
+    if (LOOK.traces) { colored(I); return; }
     const L = I.L, s = S.s;
     if (!L.plain) {
       const P = (L.plain = [new Path2D(), new Path2D(), new Path2D(), new Path2D()]), a = 2.4;
@@ -234,7 +252,7 @@ function paintLights() {
         const p = P[g[4] ? 1 : 0]; p.moveTo(I.ax + g[0], I.ay + g[1]); p.lineTo(I.ax + g[2], I.ay + g[3]);
         if (g[6] === 2 && g[0] !== g[2]) { const d = Math.sign(g[2] - g[0]), x = I.ax + g[2], y = I.ay + g[3]; P[2].moveTo(x, y); P[2].lineTo(x - d * a * 1.6, y - a * 0.8); P[2].lineTo(x - d * a * 1.6, y + a * 0.8); P[2].closePath(); }
       }
-      for (const v of L.vias) if (!v[3]) { P[3].moveTo(I.ax + v[0] + 1.5, I.ay + v[1]); P[3].arc(I.ax + v[0], I.ay + v[1], 1.5, 0, 6.29); }
+      for (const v of L.vias) if (!v[3]) { P[3].moveTo(I.ax + v[0] + HOLER, I.ay + v[1]); P[3].arc(I.ax + v[0], I.ay + v[1], HOLER, 0, 6.29); }
     }
     ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1.1, 0.75 / s);
     ctx.strokeStyle = s < 0.15 ? PLAIN.far : PLAIN.bot; ctx.stroke(L.plain[1]); ctx.strokeStyle = s < 0.15 ? PLAIN.far : PLAIN.top; ctx.stroke(L.plain[0]);
@@ -243,7 +261,8 @@ function paintLights() {
       for (const g of L.segs) if (g[5] === pinnedNet) { ctx.moveTo(I.ax + g[0], I.ay + g[1]); ctx.lineTo(I.ax + g[2], I.ay + g[3]); any = true; }
       if (any) { ctx.strokeStyle = COL.pin; ctx.lineWidth = Math.max(0.7, 0.75 / s) * 3; ctx.stroke(); }
     }
-    if (s > 0.5) { ctx.fillStyle = PLAIN.top; ctx.fill(L.plain[2]); ctx.fill(L.plain[3]); }
+    if (s > 0.5) { ctx.fillStyle = PLAIN.top; ctx.fill(L.plain[2]); }
+    if (s > 0.9) { ctx.fillStyle = COL.board; ctx.fill(L.plain[3]); ctx.strokeStyle = COL.via; ctx.lineWidth = Math.max(0.4, 0.6 / s); ctx.stroke(L.plain[3]); }   // the holes, like those in the gates
     if (s > 0.2) {
       const r = holeR(s);
       for (const v of L.vias) if (v[3]) {
@@ -252,9 +271,9 @@ function paintLights() {
       }
     }
   };
-  const colouredLead = lead;
+  const coloredLead = lead;
   lead = (x1, y1, x2, y2, i) => {
-    if (LOOK.traces) { colouredLead(x1, y1, x2, y2, i); return; }
+    if (LOOK.traces) { coloredLead(x1, y1, x2, y2, i); return; }
     ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.strokeStyle = i === pinnedNet ? COL.pin : PLAIN.top; ctx.lineWidth = Math.max(1.1, 0.75 / S.s); ctx.stroke();
   }; }
 
@@ -277,7 +296,7 @@ drawGate = (it) => {
     ctx.beginPath(); ctx.moveTo(x + sg[0], y + sg[1]); ctx.lineTo(x + sg[2], y + sg[3]); ctx.stroke();
   }
   ctx.globalAlpha = 1;
-  if (detail) for (const pw of [0, 1]) { if (!pw && s <= 0.9) continue; const r = pw ? holeR(s) : 1.3; ctx.beginPath(); for (const v of g.vias) if ((v[4] === 1) === !!pw) { ctx.moveTo(x + v[0] + r, y + v[1]); ctx.arc(x + v[0], y + v[1], r, 0, 6.29); } ctx.fillStyle = pw ? '#1d2a22' : COL.board; ctx.fill(); ctx.strokeStyle = COL.via; ctx.lineWidth = Math.max(pw ? 0.7 : 0.4, (pw ? 0.9 : 0.6) / s); ctx.stroke(); }
+  if (detail) for (const pw of [0, 1]) { if (!pw && s <= 0.9) continue; const r = pw ? holeR(s) : HOLER; ctx.beginPath(); for (const v of g.vias) if ((v[4] === 1) === !!pw) { ctx.moveTo(x + v[0] + r, y + v[1]); ctx.arc(x + v[0], y + v[1], r, 0, 6.29); } ctx.fillStyle = pw ? '#1d2a22' : COL.board; ctx.fill(); ctx.strokeStyle = COL.via; ctx.lineWidth = Math.max(pw ? 0.7 : 0.4, (pw ? 0.9 : 0.6) / s); ctx.stroke(); }
   g.ins.forEach(([px, py_], k) => lead(x + px, y + py_, x + g.x0 + 5, y + py_, g.insIdx[k]));
   lead(x + g.bodyEnd + (g.inv ? 6 : 0), y + g.h / 2, x + g.w, y + g.h / 2, g.outIdx);
   ctx.globalAlpha = s < 0.5 ? 0.5 : 0.85; silk(0.9); gateShape(x, y, g); ctx.globalAlpha = 1;
@@ -332,7 +351,14 @@ drawFets = (T, st, s) => {
 { const outline = drawOutline;
   drawOutline = (I, hl) => { if (!hl && I.L.tier < 5 && S.s < 0.3) ctx.globalAlpha = I.L.tier < 4 ? 0.4 : 0.7; outline(I, hl); ctx.globalAlpha = 1; }; }
 /* a block's name: across its middle while it is small; once there is something to watch inside, along its top edge */
-const nameMid = bigLabel;
+const nameOne = bigLabel, SANS = '"IBM Plex Sans Condensed", "Arial Narrow", sans-serif';
+function nameMid(I) {   // in two lines when one would run over the blocks beside it, as on a phone
+  const L = I.L, s = S.s, W = L.w * s, at = [...L.name.matchAll(/ (?!&)/g)].map((m) => m.index).sort((a, b) => Math.abs(a - L.name.length / 2) - Math.abs(b - L.name.length / 2))[0];
+  ctx.font = `700 ${11 / s}px ${SANS}`; if (at === undefined || L.h * s < 34 || ctx.measureText(L.name).width * s + 7 <= W) { nameOne(I); return; }
+  const two = [L.name.slice(0, at), L.name.slice(at + 1)], wide = Math.max(...two.map((t) => ctx.measureText(t).width * s)), px = Math.min(11, Math.max(8, 11 * (W - 6) / wide)), fz = px / s, tw = wide / 11 * px / s, cx = I.ax + L.w / 2, cy = I.ay + L.h / 2;
+  ctx.font = `700 ${fz}px ${SANS}`; ctx.fillStyle = 'rgba(7,26,16,.82)'; ctx.fillRect(cx - tw / 2 - fz * 0.3, cy - fz * 1.15, tw + fz * 0.6, fz * 2.3);
+  ctx.fillStyle = I === hoverI ? COL.hl : COL.silk; ctx.textAlign = 'center'; two.forEach((t, k) => ctx.fillText(t, cx, cy + fz * (k ? 0.9 : -0.2))); ctx.textAlign = 'start';
+}
 function nameBlock(I) {
   const L = I.L, s = S.s; if (L.tier !== 3 || L.h * s < 120) { nameMid(I); return; }
   const fz = Math.max(11, Math.min(17, (L.w * s) / (L.name.length * 0.62) * 0.85)) / s, x = I.ax + L.pad, y = I.ay + 4 / s;
@@ -396,7 +422,7 @@ function lightsButtons() {
   const bar = document.querySelector('.tools'), add = (id, text, title) => { const b = H('button', { type: 'button', id, title }, bar, text); return b; };
   add('frontB', 'User interface', 'Zoom to the display and the keys, with the ALU beside them').addEventListener('click', () => { showCalc(false); $('#info').hidden = true; focusI = UI; pinnedNet = -1; goTo(frontRect()); });
   add('regsB', 'Registers', 'Zoom to the registers and the program as numbers, beside the board').addEventListener('click', () => { showCalc(false); $('#info').hidden = true; focusI = MC.top; pinnedNet = -1; goTo(tableRect()); });
-  for (const [k, text, title] of [['leds', 'LEDs', 'The LED on the output of every gate and register cell; its colour is the kind of gate'], ['lights', 'Transistors', 'The switched-on transistors of every gate that puts out a 1 shine blue'], ['traces', 'Traces', 'Copper turns orange while it carries a 1'], ['gates', 'Gates', 'Gate symbols fill in while their output is 1'], ['labels', 'Labels', 'Block names over the board']]) {
+  for (const [k, text, title] of [['leds', 'LEDs', 'The LED on the output of every gate and register cell; its color is the kind of gate'], ['lights', 'Transistors', 'The switched-on transistors of every gate that puts out a 1 shine blue'], ['traces', 'Traces', 'Copper turns orange while it carries a 1'], ['gates', 'Gates', 'Gate symbols fill in while their output is 1'], ['labels', 'Labels', 'Block names over the board']]) {
     const b = add('t_' + k, text, title); b.classList.add('tog'); b.setAttribute('aria-pressed', String(LOOK[k]));
     b.addEventListener('click', () => { LOOK[k] = !LOOK[k]; b.setAttribute('aria-pressed', String(LOOK[k])); legend(); requestDraw(); });
   }

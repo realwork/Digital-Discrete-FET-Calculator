@@ -2,8 +2,8 @@
       <div class="ph"><h2>Program</h2><small class="cap">blue = the same in binary</small><button class="hide" id="hideF" type="button">hide ▾</button></div>
       <select id="prog" aria-label="Choose a program"></select>
       <div class="list" id="list" role="group" aria-label="The sixteen bytes of memory. Choose one to change it."></div>
-      <div class="row"><button class="btn go" type="button" id="runB">Run</button><button class="btn" type="button" id="stepB" title="One tick of the clock">Step</button><button class="btn" type="button" id="instB" title="On to the start of the next instruction">Instruction</button><button class="btn" type="button" id="resetB" title="Back to address 0">Reset</button></div>
+      <div class="row main"><button class="btn go" type="button" id="runB">Run</button><button class="btn" type="button" id="stepB" title="One tick of the clock">Step</button><button class="btn" type="button" id="instB" title="On to the start of the next instruction">Instruction</button><button class="btn" type="button" id="resetB" title="Back to address 0">Reset</button></div>
       <div class="row seg" role="group" aria-label="Clock speed"><button class="btn" type="button" data-hz="1.5">Slow</button><button class="btn" type="button" data-hz="12">Medium</button><button class="btn" type="button" data-hz="250">Fast</button><button class="btn" type="button" data-hz="20000">Full</button></div>
       <dl class="regs" id="regs"></dl>
-      <div class="now" aria-live="off"><b id="nowT"></b><p id="say"></p></div>
+      <div class="now main" aria-live="off"><b id="nowT"></b><p id="say"></p></div>
     </div>

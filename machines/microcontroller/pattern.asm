@@ -1,4 +1,4 @@
-; Pattern.  Every row is made from the one above: a dot is dark if just one of its two upper neighbours is.
+; Pattern.  Every row is made from the one above: a dot is dark if just one of its two upper neighbors is.
 ; One dot at the top is enough to make triangles inside triangles.  Press any button to start again.
 .def tmp   = r16
 .def keys  = r17

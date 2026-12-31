@@ -1,4 +1,4 @@
-; Draw.  The arrows move a pen, and it leaves a line.  Draw over a line to rub it out.
+; Draw.  The arrows move a pen, and it leaves a line.  Draw over a line to erase it.
 .def tmp   = r16
 .def keys  = r17
 .def pos   = r18        ; where the pen is: row and column
